@@ -31,6 +31,8 @@ def httpjson(url):
 
 
 def candles(symbol, interval):
+    """Use only finished candles. BingX `time` is the candle OPEN timestamp."""
+    interval_ms = {"1h": 3600000, "4h": 14400000}[interval]
     query = urllib.parse.urlencode({"symbol": symbol, "interval": interval, "limit": 110})
     payload = httpjson(f"{BASE}/openApi/swap/v3/quote/klines?{query}")
     if str(payload.get("code", "0")) not in ("0", "200"):
@@ -39,6 +41,7 @@ def candles(symbol, interval):
     if not isinstance(rows, list) or len(rows) < 55:
         raise ValueError(f"Insufficient {interval} candles")
     parsed = []
+    now_ms = int(time.time() * 1000)
     for row in rows:
         try:
             if isinstance(row, dict):
@@ -47,18 +50,18 @@ def candles(symbol, interval):
             else:
                 t = int(row[0])
                 c = float(row[4])
-            if math.isfinite(c) and c > 0:
+            if math.isfinite(c) and c > 0 and t > 0 and t + interval_ms <= now_ms - 5000:
                 parsed.append((t, c))
         except (ValueError, KeyError, TypeError, IndexError):
             continue
     parsed = sorted(set(parsed))
     latest_timestamp=parsed[-1][0] if parsed else 0
-    if latest_timestamp < (time.time()-7*3600)*1000 or latest_timestamp > (time.time()+60)*1000:
+    if latest_timestamp < (now_ms - (interval_ms + 2 * 3600000)) or latest_timestamp > now_ms:
         raise ValueError(f"{interval} candles have no current timestamp")
     closes = [close for _, close in parsed]
     if len(closes) < 55:
         raise ValueError("Too few valid candles")
-    return closes
+    return {"closes": closes, "last_closed_at": datetime.fromtimestamp((latest_timestamp + interval_ms) / 1000, tz=timezone.utc).isoformat()}
 
 
 def ema(values, period):
@@ -88,21 +91,24 @@ def indicators(values):
 markets, errors = [], []
 for sym in SYMBOLS:
     try:
-        h1 = candles(sym, "1h")
+        h1_data = candles(sym, "1h")
+        h1 = h1_data["closes"]
         time.sleep(1.2)  # BingX klines endpoint: at most 1 req/s per IP
-        h4 = candles(sym, "4h")
+        h4_data = candles(sym, "4h")
+        h4 = h4_data["closes"]
         price = h1[-1]
         change24 = (price / h1[-25] - 1) * 100 if len(h1) >= 25 else None
         markets.append({
             "symbol": sym, "price": price, "change24h": round(change24, 3) if change24 is not None else None,
-            "h1": indicators(h1), "h4": indicators(h4), "source": "BingX public perpetual klines"
+            "h1": indicators(h1), "h4": indicators(h4), "closed_h1_at": h1_data["last_closed_at"], "closed_h4_at": h4_data["last_closed_at"],
+            "analysis_mode": "closed_candles_only", "source": "BingX public perpetual klines"
         })
     except Exception as exc:
         errors.append({"symbol": sym, "error": str(exc)[:140]})
     time.sleep(1.2)
 Path("market_snapshot.json").write_text(json.dumps({
     "generated_at": NOW, "markets": markets, "errors": errors,
-    "status": "ok" if markets else "unavailable", "source": "BingX public market API"
+    "status": "ok" if markets else "unavailable", "source": "BingX public market API", "analysis_mode": "closed_candles_only"
 }, ensure_ascii=False), encoding="utf-8")
 print("BingX verified markets:", len(markets), "errors:", len(errors))
 
