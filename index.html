@@ -431,6 +431,23 @@ body.bingxFullscreenMode{overflow:hidden!important}
 #labView-markets .bingxFullscreenPanel #bingxChart iframe{height:100%!important;min-height:100%!important}
 @media(max-width:550px){#labView-markets>.livePanel{padding:10px}#labView-markets .liveControls select{flex:1 1 43%}#labView-markets #bingxChart{height:max(520px,67dvh)}#labView-markets .bingxFullscreenPanel .liveHeader .eyebrow{display:none}#labView-markets .bingxFullscreenPanel .liveHeader h2{font-size:17px!important}#labView-markets .bingxFullscreenPanel .liveControls{gap:5px!important}#labView-markets .bingxFullscreenPanel .liveControls select{flex:1 1 40%;min-width:100px;padding:7px}#labView-markets .bingxFullscreenPanel button{padding:8px}}
 </style>
+<style id="cryptoTickerStyles">
+#labCryptoTicker{background:#101a2d;border:1px solid #354460;border-radius:13px;margin:9px 0 17px;overflow:hidden;cursor:pointer;min-height:79px}
+#labCryptoTicker .tickerMeta{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 13px 5px;color:#a8bcd5;font-size:11px;font-weight:650}
+#labCryptoTicker .tickerWindow{overflow:hidden;mask-image:linear-gradient(to right,transparent,#000 3%,#000 97%,transparent);width:100%}
+#labCryptoTicker .tickerTrack{display:flex;width:max-content;align-items:center;animation:labCryptoScroll 40s linear infinite;will-change:transform}
+#labCryptoTicker .tickerGroup{display:flex;align-items:center;flex:none;gap:28px;padding:7px 14px 13px}
+#labCryptoTicker .tickerCoin{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
+#labCryptoTicker .tickerCoin b{color:#d7e5fb}#labCryptoTicker .tickerCoin strong{font-weight:750;color:#f2f6ff}
+#labCryptoTicker .tickerCoin em{font-size:12px;font-style:normal;font-weight:700}
+#labCryptoTicker .tickerCoin em.up{color:#51d5a5}#labCryptoTicker .tickerCoin em.down{color:#f07883}#labCryptoTicker .tickerCoin em.unknown{color:#b4bfd0}
+#labCryptoTicker .tickerStale .tickerCoin{opacity:.6}
+#labCryptoTicker .tickerPlaceholder{padding:10px 15px 15px;display:block;font-size:12px;color:#b9c9df}
+#labCryptoTicker:hover .tickerTrack,#labCryptoTicker:focus-within .tickerTrack{animation-play-state:paused}
+@keyframes labCryptoScroll{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){#labCryptoTicker .tickerTrack{animation:none;max-width:100%;overflow-x:auto}}
+@media(max-width:550px){#labCryptoTicker{margin:8px -2px 14px}#labCryptoTicker .tickerMeta{font-size:10px;padding-inline:10px}#labCryptoTicker .tickerCoin{font-size:12px}}
+</style>
 <style id="market-intel-styles">
 #marketScanner{border:1px solid #29344a;background:#141b2e;border-radius:16px;padding:14px;margin:12px 0}
 #marketScanner .scanHeader{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
