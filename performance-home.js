@@ -78,7 +78,7 @@ function render(){
   const v=String(raw||'').trim();
   if(!v)return NaN;
   const normalized=v.replace(' ','T');
-  return Date.parse(normalized+(normalized.endsWith('Z')||/[+-]\\d{2}:?\\d{2}$/.test(normalized)?'':'+08:00'));
+  return Date.parse(normalized+(normalized.endsWith('Z')||/[+-]\d{2}:?\d{2}$/.test(normalized)?'':'+08:00'));
  };
  const inRange=raw=>range==='all'||when(raw)>=cutoff;
  const orders=get('trading-lab-exchange-orders-v1').filter(o=>o.quote==='USDT'&&inRange(o.date));
@@ -113,7 +113,6 @@ function render(){
  }
  const days={};
  const weekday=[0,0,0,0,0,0,0],weekCounts=[0,0,0,0,0,0,0];
- const weekIndex=[6,0,1,2,3,4,5]; // JS Sunday=0 -> Monday first
  for(const e of used){
   const day=String(e.time||'').slice(0,10);
   if(day)days[day]=(days[day]||0)+n(e.amount);
@@ -141,7 +140,7 @@ function render(){
  const pwin=closes.filter(o=>n(o.pnl)+n(o.fee)>0).length,pLoss=closes.filter(o=>n(o.pnl)+n(o.fee)<0).length;
  const winMoney=sum(wins,o=>n(o.pnl)+n(o.fee)), lossMoney=-sum(losses,o=>n(o.pnl)+n(o.fee));
  const donuts=$('pDonuts');
- if(donuts)donuts.innerHTML=donut(pwin,pLoss,'Schließungsorders: Gewinner vs. Verlierer','Gewinner','Verlierer','')+donut(winMoney,lossMoney,'Beträge: Gewinne vs. Verluste','Gewinnbetrag','Verlustbetrag','USDT');
+ if(donuts)donuts.innerHTML=donut(pwin,pLoss,'Schließungsorders: Gewinner vs. Verlierer','Gewinner','Verlierer','')+donut(winMoney,lossMoney,'Anteile am P&L der Schließungsorders (nicht Netto-Rendite)','Gewinnsumme','Verlustsumme','USDT');
  const readout=$('pLines');
  if(!readout.dataset.listenerAttached){
    readout.addEventListener('click',e=>showPoint(e.target.closest('.pChartPoint')));
