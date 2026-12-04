@@ -184,6 +184,50 @@ function initFreeMarketScanner(){
 }
 setTimeout(initFreeMarketScanner,0);
 
+function initCryptoTicker(){
+ const nav=document.getElementById("labTabNavigation");
+ if(!nav||document.getElementById("labCryptoTicker"))return;
+ const wrapper=document.createElement("section");wrapper.id="labCryptoTicker";
+ wrapper.setAttribute("aria-label","Laufendes Krypto-Kursband");
+ wrapper.innerHTML='<div class="tickerMeta"><span>◉ Krypto-Kurse · BingX</span><span id="tickerDataAge">Daten werden geladen …</span></div><div class="tickerWindow"><div id="tickerTrack" class="tickerTrack"><span class="tickerPlaceholder">BTC · ETH · SOL · XRP · ADA · HYPE · ZEC – Marktdaten werden geladen …</span></div></div>';
+ nav.insertAdjacentElement("afterend",wrapper);
+ const track=wrapper.querySelector("#tickerTrack"),meta=wrapper.querySelector("#tickerDataAge");
+ let busy=false;
+ const esc=x=>String(x??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ function formatPrice(n){return Number(n).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:Number(n)<1?5:2})}
+ function formatAge(ms){return ms<60000?"unter 1 Min.":Math.floor(ms/60000)+" Min."}
+ async function refreshTicker(){
+  if(busy)return;busy=true;
+  try{
+   const url="https://frankspindler1985-droid.github.io/trading-research-lab-web/market_snapshot.json?t="+Date.now();
+   const res=await fetch(url,{cache:"no-store"});
+   if(!res.ok)throw Error("Feed "+res.status);
+   const payload=await res.json(),age=Date.now()-new Date(payload.generated_at).getTime();
+   if(payload.status!=="ok"||!Array.isArray(payload.markets)||!Number.isFinite(age)||age < -120000)throw Error("Kursdaten nicht verifiziert");
+   const markets=payload.markets.filter(m=>Number.isFinite(Number(m.price))&&Number(m.price)>0);
+   if(!markets.length)throw Error("Keine Kurse verfügbar");
+   const stale=age>35*60000;
+   meta.textContent=(stale?"⚠ Veraltet · ":"Momentaufnahme · ")+formatAge(Math.max(0,age))+" alt";
+   const parts=markets.map(m=>{
+    const change=Number(m.change24h),isChange=Number.isFinite(change);
+    return '<span class="tickerCoin"><b>'+esc(m.symbol.replace("-USDT",""))+'</b><strong>'+esc(formatPrice(m.price))+' USDT</strong><em class="'+(isChange?(change>=0?"up":"down"):"unknown")+'">'+(isChange?(change>=0?"+":"")+change.toLocaleString("de-DE",{maximumFractionDigits:2})+" %":"–")+'</em></span>';
+   }).join("");
+   track.innerHTML='<div class="tickerGroup">'+parts+'</div><div class="tickerGroup" aria-hidden="true">'+parts+'</div>';
+   track.classList.toggle("tickerStale",stale);
+  }catch(err){
+   meta.textContent="⚠ Kursdaten nicht verfügbar";
+   track.innerHTML='<span class="tickerPlaceholder">Aktuelle Kurse konnten nicht geladen werden – keine Schätzwerte.</span>';
+  }finally{busy=false}
+ }
+ wrapper.addEventListener("click",()=>document.getElementById("labTab-markets")?.click());
+ wrapper.title="BingX-Märkte öffnen. Kurse sind 15-Minuten-Momentaufnahmen, keine Realtime-Ticks.";
+ refreshTicker();
+ setInterval(()=>{if(!document.hidden)refreshTicker()},300000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshTicker()});
+}
+setTimeout(initCryptoTicker,0);
+
+
 window.TradingLabLive={refreshChart:render,refreshCalendar:embedCalendar};
 render();embedCalendar();
 })();
