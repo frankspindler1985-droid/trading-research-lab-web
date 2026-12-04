@@ -189,7 +189,7 @@ class Dashboard(unittest.TestCase):
         self.page.locator('#taxYear').select_option('2026')
         self.assertEqual(self.page.locator('#taxCapital').input_value(),'725')
 
-    def test_scanner_ranks_volume_without_promoting_order_book_snapshots(self):
+    def test_scanner_shows_verified_context_without_ranking_or_fake_zones(self):
         now=self.now()
         def market(sym,price,up):
             h4={'ema20':price-2 if up else price-1,'ema50':price-4 if up else price+1,
@@ -209,8 +209,11 @@ class Dashboard(unittest.TestCase):
         zec['liquidity']['asks'][0].update(low=938.49,high=939.83,distance_pct=0.12)
         btc=market('BTC-USDT',100,True)
         del btc['liquidity']
+        btc['change24h']=0
+        sol=market('SOL-USDT',1.6,False)
+        sol['change24h']=None
         payload={'status':'ok','analysis_mode':'closed_candles_only','fetch_mode':'live_request',
-                 'generated_at':now,'markets':[market('SOL-USDT',1.6,False),btc,zec]}
+                 'generated_at':now,'markets':[sol,btc,zec]}
         self.page.route('**/functions/v1/live-market*',lambda route:route.fulfill(json=payload))
         self.page.route('**/macro_research.json*',lambda route:route.fulfill(json={
             'status':'ok','generated_at':now,'series':{},'fed_releases':[]}))
@@ -222,18 +225,30 @@ class Dashboard(unittest.TestCase):
         self.page.wait_for_function("document.querySelectorAll('#scanGrid .scanCard[data-symbol]').length===3")
         cards=self.page.locator('#scanGrid .scanCard[data-symbol]')
         self.assertEqual(cards.evaluate_all("(cards) => cards.map(c => c.dataset.symbol)"),
-                         ['BTC-USDT','ZEC-USDT','SOL-USDT'])
+                         ['BTC-USDT','SOL-USDT','ZEC-USDT'])
         for sym in ['BTC-USDT','ZEC-USDT']:
             card=self.page.locator(f'#scanGrid [data-symbol="{sym}"]')
-            self.assertIn('Prüfpriorität 85 Punkte',card.inner_text())
-            self.assertIn('Keine belastbare Intraday-Zone',card.inner_text())
+            self.assertIn('Aufwärtstrend',card.inner_text())
+        sol_card=self.page.locator('#scanGrid [data-symbol="SOL-USDT"]')
+        self.assertIn('Richtung nicht bestätigt',sol_card.inner_text())
+        self.assertNotRegex(sol_card.inner_text(),r'(?i)balance|seitwärts')
+        self.page.locator("#scanMarketDetails > summary").click()
+        heat=self.page.locator('#scannerHeat')
+        self.assertEqual(heat.locator('.heatCell').count(),3)
+        self.assertEqual(heat.locator('[data-heat-symbol="SOL-USDT"] span').inner_text(),'–')
+        self.assertRegex(heat.locator('[data-heat-symbol="BTC-USDT"] span').inner_text(),
+                         r'^\+?0,00\s*%$')
+        self.assertNotIn('0,00 %',sol_card.inner_text())
+        self.assertIn('24 h –',sol_card.inner_text())
         grid=self.page.locator('#scanGrid').inner_text()
+        scanner=self.page.locator('#marketScanner').inner_text()
         for misleading in ['Kauflimit-Bereich','Verkaufslimit-Bereich','934,32','935,53',
                            '938,49','939,83','nahe Orderbuch-Liquiditätszone']:
             self.assertNotIn(misleading,grid)
-        self.assertIn('RVOL',self.page.locator('#scanGrid').inner_text())
-        self.assertNotIn('EMA20',self.page.locator('#scanGrid').inner_text())
-        self.assertEqual(self.page.locator('#scannerHeat .heatCell').count(),3)
+        self.assertNotRegex(scanner,r'(?i)prüfpriorität|markt-ranking|\brang\b|\bpunkte\b')
+        self.assertEqual(scanner.count('Keine belastbare Intraday-Zone'),1)
+        self.assertNotIn('Keine belastbare Intraday-Zone',grid)
+        self.assertNotIn('EMA20',grid)
         self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
         self.assertEqual(self.errors,[])
 

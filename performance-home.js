@@ -199,7 +199,7 @@ $('pTaxYear').addEventListener('change',render);
 $('pFx').addEventListener('input',render);
 render();
 })();
-/* Verified BingX futures research: show facts, rank setups, never invent a probability. */
+/* Verified BingX futures research: show data coverage and context, not a setup ranking. */
 (()=>{
 "use strict";
 const endpoint="https://frankspindler1985-droid.github.io/trading-research-lab-web/";
@@ -216,136 +216,132 @@ async function json(url,timeout=14000){
  if(!response.ok)throw Error("HTTP "+response.status);
  return response.json();
 }
-function assess(m,eventsKnown,nearEvent){
+function describeTrend(m){
  const h=m.h4,o=m.h1;
  const validBars=isFresh(m.closed_h1_at,110*60000)&&isFresh(m.closed_h4_at,350*60000);
  const complete=validBars&&h&&o&&[h.ema20,h.ema50,h.rsi14,o.ema20,o.ema50,o.rsi14,m.price].every(Number.isFinite);
- if(!complete)return {bias:"neutral",label:"Daten unvollständig",points:0,tier:3,reason:"Trendbestätigung auf H1/H4 nicht ausreichend verifiziert."};
+ if(!complete)return {tone:"none",label:"Trenddaten fehlen"};
  const bull=h.ema20>h.ema50&&o.ema20>o.ema50&&m.price>h.ema20&&h.rsi14>51&&o.rsi14>50;
  const bear=h.ema20<h.ema50&&o.ema20<o.ema50&&m.price<h.ema20&&h.rsi14<49&&o.rsi14<50;
- const bias=bull?"long":bear?"short":"neutral";
- const rvol=Number(h.rvol);
- const validRvol=Number.isFinite(rvol)&&rvol>0;
- const points=(bias==="neutral"?0:50)+(validRvol&&rvol>=1.3?20:validRvol&&rvol>=1?10:0)
-    +(Number.isFinite(m.change24h)&&((bull&&m.change24h>0)||(bear&&m.change24h<0))?10:0)
-    +(Number.isFinite(m.funding_rate)?5:0);
- let label=bull?"Aufwärtstrend":bear?"Abwärtstrend":"Seitwärts / uneinheitlich";
- let reason=bull?"H1 und H4 zeigen eine übereinstimmende Aufwärtsstruktur.":bear?"H1 und H4 zeigen eine übereinstimmende Abwärtsstruktur.":"H1 und H4 liefern derzeit keine übereinstimmende Trendbestätigung.";
- reason+=" "+(validRvol?(rvol>=1.3?"Erhöhte Handelsaktivität (RVOL "+nf(rvol,2)+"×).":rvol<0.8?"Unterdurchschnittliches Volumen (RVOL "+nf(rvol,2)+"×).":"Volumen im üblichen Bereich (RVOL "+nf(rvol,2)+"×)."):"Relatives Handelsvolumen derzeit nicht bestätigt.");
- if(nearEvent)reason+=" Wichtiges US-Ereignis steht unmittelbar bevor; eine Reaktion sollte abgewartet werden.";
- if(!eventsKnown)reason+=" US-Ereignisrisiko nicht vollständig geprüft.";
- return {bias:nearEvent?"neutral":bias,label:nearEvent?"Eventrisiko":label,points,tier:(nearEvent||!eventsKnown)?2:(bias==="neutral"?1:0),reason};
+ return bull?{tone:"long",label:"Aufwärtstrend"}:bear?{tone:"short",label:"Abwärtstrend"}:{tone:"none",label:"Richtung nicht bestätigt"};
 }
+const pct24=value=>Number.isFinite(value)?(value>0?"+":"")+nf(value)+" %":"–";
 function ready(){
  const host=document.getElementById("labView-setups");
  if(!host||document.getElementById("marketScanner"))return;
  const style=document.createElement("style");style.id="researchScannerV2";
  style.textContent=`
- #marketScanner{margin:0 0 12px;border:0;background:transparent;padding:0}
- #marketScanner .scanHeader{align-items:center}
- #marketScanner .researchTitle{font-size:clamp(20px,4vw,27px);margin:0}
- #marketScanner .researchPanel{background:#131e32;border:1px solid #344763;border-radius:13px;padding:13px;margin:9px 0}
- #marketScanner .scanGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- #marketScanner .scanCard{border-radius:14px;padding:14px}
- #marketScanner .scanCard h3{font-size:17px}
- #marketScanner .scanCard p{line-height:1.55;margin:9px 0}
- #marketScanner .scanPrice{margin:8px 0 4px;font-size:clamp(21px,3vw,26px)}
- #marketScanner .scanReason{font-size:13px;color:#dae4f6;line-height:1.55}
- #marketScanner .scanZone{margin:7px 0;padding:9px;background:#1a2841;border-left:3px solid #77a5ff;border-radius:5px;font-size:12px}
- #marketScanner .scanZone.bid{border-left-color:#51d5a5}#marketScanner .scanZone.ask{border-left-color:#f07883}
- #marketScanner .scannerHeat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px}
- #marketScanner .heatCell{color:#eef5ff;text-decoration:none;text-align:left;cursor:pointer;border:1px solid #3b5273;border-radius:9px;padding:10px;background:#233551;min-width:0}
+ #marketScanner{margin:0 0 16px;border:0;background:transparent;padding:0;min-width:0}
+ #marketScanner .scan-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+ #marketScanner .scan-header>div{min-width:0}
+ #marketScanner #scanRefresh{width:auto;flex:0 0 auto;min-height:44px;padding-inline:12px;white-space:nowrap;font-size:12px}
+ #marketScanner .scan-eyebrow{display:block;color:#a6bad3;font:700 11px/1.3 system-ui;text-transform:uppercase;letter-spacing:.11em}
+ #marketScanner .researchTitle{font-size:clamp(23px,5vw,32px);line-height:1.13;margin:3px 0 0}
+ #marketScanner .scan-hero{padding:16px;border:1px solid #405876;border-radius:16px;background:linear-gradient(125deg,#17263e,#10203a);margin:0 0 12px}
+ #marketScanner .scan-status{margin:10px 0 0;color:#d2e0f3;font-size:12px}
+ #marketScanner .scan-prep{margin:7px 0 0;color:#bacbe0;font-size:12px;line-height:1.5}
+ #marketScanner #scanOpenPlan{margin-top:8px;min-height:44px;font-size:12px}
+ #marketScanner .scan-risk{padding:10px 12px;margin:0 0 12px;border:1px solid #4d5670;border-left:3px solid #8da7cf;border-radius:9px;background:#1a2539;color:#e2ecfe;font-size:13px;line-height:1.45}
+ #marketScanner .scan-risk.alert{border-left-color:#f6bf66;background:#342b20}
+ #marketScanner .scanGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #marketScanner .scanCard{border-radius:12px;padding:12px;background:#141e31;border:1px solid #344763;min-width:0;scroll-margin-top:125px}
+ #marketScanner .scanCard:focus{outline:2px solid #70a5ff;outline-offset:1px}
+ #marketScanner .scanCard h3{margin:0;font-size:15px;line-height:1.3}
+ #marketScanner .scan-amount{text-align:right;font-size:18px;font-weight:720;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+ #marketScanner .scan-split{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+ #marketScanner .scanBias{display:inline-flex;font-size:11px;font-weight:700;padding:4px 7px;line-height:1.2;border:1px solid #4a6080;border-radius:20px;color:#c6d6ee}
+ #marketScanner .scanBias.long{color:#7eeac7;border-color:#2b7e67}
+ #marketScanner .scanBias.short{color:#ff9daf;border-color:#8b4552}
+ #marketScanner .scan-chart,#marketScanner .scan-fold summary{display:inline-flex;align-items:center;min-height:44px}
+ #marketScanner .scan-chart{padding:0 5px;color:#a9cbff;font-size:12px;white-space:nowrap}
+ #marketScanner .scan-fold{margin:8px 0;border-radius:11px;border:1px solid #344763;background:#131e32;padding:0 12px}
+ #marketScanner .scan-fold summary{display:list-item;padding:12px 0;cursor:pointer;font-size:13px;color:#deebff}
+ #marketScanner .scannerHeat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 0 10px}
+ #marketScanner .heatCell{color:#eef5ff;text-align:left;cursor:pointer;border:1px solid #3b5273;border-radius:8px;padding:8px;background:#233551;min-width:0;min-height:44px}
  #marketScanner .heatCell.up{background:#164b42}#marketScanner .heatCell.down{background:#522536}
  #marketScanner .heatCell b,#marketScanner .heatCell span{display:block}
- #marketScanner .heatCell span{font-size:12px;margin-top:4px}
- #marketScanner .scanMicro{font-size:11px;color:#a6bad3}
- #marketScanner .scanScore{font-size:12px;color:#aec4e4;font-weight:650}
- #marketScanner .scannerMetaRow{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between}
- #marketScanner .scannerSources{font-size:11px;color:#a8bcd5}
- @media(max-width:750px){#marketScanner .scanGrid{grid-template-columns:1fr}#marketScanner .scannerHeat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+ #marketScanner .heatCell span{font-size:12px;margin-top:3px}
+ #marketScanner .scanMicro{font-size:12px;color:#bacce3}
+ #marketScanner .scan-detail-line{margin:0 0 10px;line-height:1.45}
+ #marketScanner .scan-sources{font-size:11px;color:#a8bcd5}
+ @media(max-width:660px){#marketScanner .scanGrid{grid-template-columns:1fr}#marketScanner .scannerHeat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+ @media(max-width:360px){#marketScanner .scan-hero{padding:12px}#marketScanner .scan-hero .btn{font-size:11px;padding-inline:7px}}
  `;
  document.head.append(style);
  const section=document.createElement("section");section.id="marketScanner";
- section.innerHTML='<header class="scanHeader"><h2 class="researchTitle">BingX Futures · Markt-Scanner</h2><button class="btn primary" id="scanRefresh" type="button">↻ Live prüfen</button></header>'+
- '<p class="scanMicro" id="scanStatus" role="status">Marktdaten werden überprüft …</p>'+
- '<div class="researchPanel"><div class="scannerMetaRow"><strong>Markt-Heatmap · 24 h</strong><span class="scanMicro">BingX Perpetuals</span></div><div class="scannerHeat" id="scannerHeat"><span class="scanMicro">Lade Kurse …</span></div></div>'+
- '<div class="researchPanel" id="scannerMacro"><strong>Makro & Fed</strong><p class="scanMicro">Offizielle Daten werden geprüft …</p></div>'+
- '<div class="scannerMetaRow"><strong>Markt-Ranking</strong><span class="scanMicro">Setup-Prüfpriorität, keine Trefferwahrscheinlichkeit</span></div>'+
+ section.innerHTML='<header class="scan-hero"><div class="scan-header"><div><span class="scan-eyebrow">BingX Perpetuals</span><h2 class="researchTitle">Markt-Scanner</h2></div><button class="btn primary" id="scanRefresh" type="button">↻ Live prüfen</button></div>'+
+ '<p class="scan-status" id="scanStatus" role="status">Marktdaten werden überprüft …</p>'+
+ '<p class="scan-prep">Keine belastbare Intraday-Zone aus dem Feed. Nutze deine vorbereiteten Chart-Zonen und prüfe beim Alarm deine Bestätigung.</p><button class="btn" id="scanOpenPlan" type="button">Meine Zonen öffnen</button></header>'+
+ '<p class="scan-risk" id="scanEvents">US-Termine werden geladen …</p>'+
  '<div id="scanGrid" class="scanGrid"></div>'+
- '<p class="scannerSources">Quellen: BingX Perpetuals · FRED · Federal Reserve · US-Wirtschaftskalender. Die Prüfpriorität ist keine Handelsempfehlung. Orderbuch-Momentaufnahmen werden nicht als Intraday-Zonen gewertet.</p>';
- host.insertBefore(section,host.querySelector(".marketZoneDetails")||host.firstChild.nextSibling);
+ '<details class="scan-fold" id="scanMarketDetails"><summary>24-Stunden-Bewegung · Heatmap</summary><div class="scannerHeat" id="scannerHeat"><span class="scanMicro">Lade Kurse …</span></div></details>'+
+ '<details class="scan-fold"><summary>Makro &amp; Fed · Details</summary><div id="scannerMacro"><p class="scanMicro">Quellen werden geladen …</p></div></details>'+
+ '<p class="scan-sources">Trendhinweis aus H1/H4. Kein Handelssignal und keine Aussage zu Markt-Balance.</p>';
+ const plan=host.querySelector(".marketZoneDetails");
+ host.insertBefore(section,plan||host.firstChild.nextSibling);
+ const planButton=section.querySelector("#scanOpenPlan");
+ if(plan)planButton.addEventListener("click",()=>{
+  plan.open=true;
+  const summary=plan.querySelector("summary");
+  summary?.focus({preventScroll:true});
+  summary?.scrollIntoView({block:"start"});
+ });
+ else planButton.hidden=true;
  let refreshing=false,previousMarkets=[];
- function renderMacro(macro,calendar,upcoming,validMacro,validEvents){
+ function renderMacro(macro,validMacro){
   const box=document.getElementById("scannerMacro");
-  const parts=['<strong>Makro & Fed</strong>'];
+  const parts=[];
+  let fredShown=false;
   if(validMacro){
-   const series=macro.series||{};
    for(const key of ["DFEDTARU","DGS2","DGS10","DTWEXBGS"]){
-    const row=series[key];
+    const row=macro.series?.[key];
     if(!row||!Number.isFinite(row.value)||!row.date)continue;
-    const diff=Number(row.change_5_observations),sign=Number.isFinite(diff)?(diff>0?"+":"")+nf(diff,Math.abs(diff)<1?3:2):"–";
-    parts.push('<div class="scanMicro">'+esc(row.label)+': <b>'+nf(row.value,key==="DTWEXBGS"?2:3)+'</b> · Änderung über 5 Beobachtungen: '+esc(sign)+' · Stand '+esc(row.date)+'</div>');
+    fredShown=true;
+    parts.push('<p class="scanMicro scan-detail-line">'+esc(row.label)+': <b>'+nf(row.value,key==="DTWEXBGS"?2:3)+'</b> · Stand '+esc(row.date)+'</p>');
    }
-   const release=macro.fed_releases?.[0];
-   if(release?.title&&/^https:\/\/www\.federalreserve\.gov\//.test(release.url)){
-    parts.push('<p class="scanMicro">Letzte Fed-Mitteilung: <a href="'+esc(release.url)+'" target="_blank" rel="noopener noreferrer">'+esc(release.title)+'</a></p>');
-   }
-   parts.push('<p class="scanMicro">Fed-Tonfall: Nicht bewertet – ohne validierten Originaltext und Erwartungsvergleich keine hawkish/dovish-Aussage.</p>');
-  }else{
-   parts.push('<p class="scanMicro">Aktuelle Primärquellenlage nicht vollständig verfügbar – keine abgeleitete Makro-Richtung.</p>');
   }
-  if(validEvents&&upcoming.length){
-   const e=upcoming[0];
-   parts.push('<div class="scanZone ask">Nächstes relevantes US-Ereignis: '+esc(e.title)+' · '+esc(when(e.date))+' Uhr</div>');
-  }else if(!validEvents){
-   parts.push('<div class="scanMicro">Wirtschaftskalender derzeit nicht validiert.</div>');
-  }
+  if(!fredShown)parts.push('<p class="scanMicro scan-detail-line">FRED-Zeitreihen nicht verfügbar.</p>');
+  const release=validMacro?macro.fed_releases?.[0]:null;
+  if(release?.title&&/^https:\/\/www\.federalreserve\.gov\//.test(release.url)){
+   parts.push('<p class="scanMicro scan-detail-line">Letzte Fed-Mitteilung: <a href="'+esc(release.url)+'" target="_blank" rel="noopener noreferrer">'+esc(release.title)+'</a></p>');
+  }else parts.push('<p class="scanMicro scan-detail-line">Keine geprüfte Fed-Mitteilung im Feed.</p>');
   box.innerHTML=parts.join('');
  }
- function shortMacroContext(macro,valid){
-  if(!valid)return "Makrodaten aktuell nicht unabhängig bestätigt.";
-  const two=macro.series?.DGS2,usd=macro.series?.DTWEXBGS;
-  if(!two||!usd||![two.value,two.change_5_observations,usd.value,usd.change_5_observations].every(Number.isFinite))
-   return "Makroquellen teilweise geprüft; für eine Richtungsinterpretation fehlen aktuelle Vergleichswerte.";
-  const dy=two.change_5_observations,du=usd.change_5_observations;
-  let context="Makro: US-2J-Rendite "+(dy>=0?"+":"")+nf(dy,3)+" Prozentpunkte, USD-Index "+(du>=0?"+":"")+nf(du,2)+" Punkte (je 5 Beobachtungen).";
-  if(dy>0&&du>0)context+=" Beides kann Risikoanlagen belasten; eine Coin-Reaktion ist nicht bewiesen.";
-  else if(dy<0&&du<0)context+=" Beides kann Risikoanlagen unterstützen; eine Coin-Reaktion ist nicht bewiesen.";
-  else context+=" Uneinheitlicher Makrokontext, keine klare Richtungsbestätigung.";
-  return context;
+ function renderEvents(upcoming,validEvents){
+  const box=document.getElementById("scanEvents"), e=upcoming[0];
+  const near=!!e&&Date.parse(e.date)-Date.now()<75*60000;
+  box.classList.toggle("alert",near);
+  box.textContent=e
+   ? (near?"Bald: ":"Nächster US-Termin im Feed: ")+e.title+" · "+when(e.date)+" Uhr. Kalender kann unvollständig sein."
+   : validEvents?"Keine wichtigen US-Termine im Feed. Kalender kann unvollständig sein.":"US-Termine nicht verifiziert.";
  }
  function heat(markets){
   const box=document.getElementById("scannerHeat");
-  box.innerHTML=markets.filter(m=>Number.isFinite(m.price)&&m.price>0).map(m=>{
-   const c=Number(m.change24h),cl=Number.isFinite(c)?c>0?"up":c<0?"down":"flat":"flat";
-   const pct=Number.isFinite(c)?(c>=0?"+":"")+nf(c)+" %":"–";
-   return '<button class="heatCell '+cl+'" type="button" data-heat-symbol="'+esc(m.symbol)+'"><b>'+esc(m.symbol.split("-")[0])+'</b><span>'+esc(pct)+'</span></button>';
+  box.innerHTML=markets.map(m=>{
+   const c=m.change24h,cl=Number.isFinite(c)?c>0?"up":c<0?"down":"flat":"flat";
+   return '<button class="heatCell '+cl+'" type="button" data-heat-symbol="'+esc(m.symbol)+'"><b>'+esc(m.symbol.split("-")[0])+'</b><span>'+esc(pct24(c))+'</span></button>';
   }).join('')||'<span class="scanMicro">Keine verifizierten Kurse.</span>';
  }
- function render(markets,macro,events,live){
-  const time=new Date(markets.generated_at),validMacro=!!macro&&macro.status==="ok"&&isFresh(macro.generated_at,8*3600000);
-  const validEvents=!!events&&events.status==="ok"&&isFresh(events.generated_at,3*3600000)&&events.weekly_status!=="unavailable"&&!events.error;
-  const upcoming=(validEvents&&Array.isArray(events.upcoming)?events.upcoming:validEvents&&Array.isArray(events.events)?events.events:[]).filter(e=>e.currency==="USD"&&e.impact==="High"&&Date.parse(e.date)>Date.now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
-  const near=upcoming.some(e=>Date.parse(e.date)-Date.now()<75*60000);
-  const matched=watch.map(symbol=>markets.markets.find(m=>m.symbol===symbol)).filter(m=>m&&Number.isFinite(m.price)&&m.price>0);
-  const macroContext=shortMacroContext(macro,validMacro);
-  const ranked=matched.map(m=>({...m,...assess(m,validEvents,near)})).sort((a,b)=>a.tier-b.tier||b.points-a.points||a.symbol.localeCompare(b.symbol));
-  previousMarkets=ranked;
-  document.getElementById("scanStatus").textContent=(live?"✓ Live bei BingX geprüft: ":"BingX-Daten: ")+when(time)+" Uhr · "+ranked.length+" Futures-Märkte · "+(validMacro?"FRED/Fed geprüft":"Makrodaten eingeschränkt")+' · '+(validEvents?"US-Termine geprüft":"Termine unvollständig");
-  renderMacro(macro,events,upcoming,validMacro,validEvents);
-  heat(ranked);
-  document.getElementById("scanGrid").innerHTML=ranked.map((m,i)=>{
-   const pct=Number.isFinite(m.change24h)?(m.change24h>=0?"+":"")+nf(m.change24h)+" %":"–";
-   const rvol=m.h4?.rvol;
-   const dir=m.bias==="long"?"long":m.bias==="short"?"short":"none";
-   const volText=Number.isFinite(rvol)&&rvol>0?'H4-RVOL '+nf(rvol,2)+'×':'H4-RVOL nicht verfügbar';
-   const funding=Number.isFinite(m.funding_rate)?'Funding '+nf(m.funding_rate*100,4)+' %':'Funding –';
-   const strength=m.tier===0?'Trend konsistent':m.tier===2?'Vorsicht':'Beobachten';
-   return '<article class="scanCard" data-symbol="'+esc(m.symbol)+'"><div class="scanHeader"><div><h3>'+esc(names[m.symbol]||m.symbol)+'</h3><span class="scanMicro">'+esc(m.symbol)+' · Rang '+(i+1)+'</span></div><span class="scanBias '+dir+'">'+esc(strength)+'</span></div>'+
-    '<div class="scanPrice">'+formatPrice(m.price)+' USDT</div><div class="scanMicro">'+esc(pct)+' (24 h) · '+esc(volText)+' · '+esc(funding)+'</div>'+
-    '<p class="scanReason">'+esc(m.reason)+'</p><p class="scanMicro">'+esc(macroContext)+'</p><p class="scanMicro">Keine belastbare Intraday-Zone aus den verfügbaren Daten.</p>'+
-    '<div class="scanScore">Prüfpriorität '+m.points+' Punkte · '+esc(m.label)+'</div>'+
-    '<div class="scanActions"><a class="btn" target="_blank" rel="noopener noreferrer" href="https://bingx.com/en/perpetual/'+encodeURIComponent(m.symbol)+'">BingX-Chart</a></div></article>';
+ function renderContext(macro,events){
+  const validMacro=!!macro&&macro.status==="ok"&&isFresh(macro.generated_at,8*3600000);
+  const eventList=Array.isArray(events?.upcoming)?events.upcoming:Array.isArray(events?.events)?events.events:null;
+  const validEvents=!!eventList&&events.status==="ok"&&isFresh(events.generated_at,3*3600000)&&events.weekly_status!=="unavailable"&&!events.error;
+  const upcoming=(validEvents?eventList:[]).filter(e=>e?.currency==="USD"&&e.impact==="High"&&typeof e.title==="string"&&Date.parse(e.date)>Date.now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
+  renderMacro(macro,validMacro);
+  renderEvents(upcoming,validEvents);
+ }
+ function render(markets,live){
+  const time=new Date(markets.generated_at);
+  const matched=watch.map(symbol=>markets.markets.find(m=>m?.symbol===symbol)).filter(m=>m&&Number.isFinite(m.price)&&m.price>0);
+  previousMarkets=matched;
+  document.getElementById("scanStatus").textContent=(live?"BingX Live-Abfrage · ":"BingX-Momentaufnahme · ")+when(time)+" Uhr · "+matched.length+"/"+watch.length+" Kurse";
+  heat(matched);
+  document.getElementById("scanGrid").innerHTML=matched.map(m=>{
+   const trend=describeTrend(m), rvol=m.h4?.rvol;
+   const volText=Number.isFinite(rvol)&&rvol>0?' · RVOL '+nf(rvol,2)+'×':'';
+   return '<article class="scanCard" data-symbol="'+esc(m.symbol)+'" tabindex="-1"><div class="scan-header"><div><h3>'+esc(names[m.symbol]||m.symbol)+'</h3><span class="scanMicro">'+esc(m.symbol)+'</span></div><div class="scan-amount">'+formatPrice(m.price)+' <span class="scanMicro">USDT</span></div></div>'+
+    '<div class="scan-split"><div><span class="scanBias '+trend.tone+'">'+esc(trend.label)+'</span><div class="scanMicro">24 h '+esc(pct24(m.change24h))+esc(volText)+'</div></div>'+
+    '<a class="scan-chart" target="_blank" rel="noopener noreferrer" href="https://bingx.com/en/perpetual/'+encodeURIComponent(m.symbol)+'">Chart öffnen ↗</a></div></article>';
   }).join('')||'<div class="scanCard">Keine aktuell verifizierten Futures-Kurse.</div>';
  }
  async function refresh(){
@@ -365,19 +361,21 @@ function ready(){
     json(endpoint+"us_events.json").catch(()=>null),
     json(endpoint+"market_snapshot.json").catch(()=>null)
    ]);
+   renderContext(macro,events);
    if(prepared?.status==="ok"&&prepared.analysis_mode==="closed_candles_only"&&isFresh(prepared.generated_at,35*60000)&&Array.isArray(prepared.markets)){
-    render(prepared,macro,events,false);cached=true;
+    render(prepared,false);cached=true;
    }
    const liveResult=await livePending;
    if(liveResult.error)throw liveResult.error;
    const snap=liveResult.data;
-   if(snap.status!=="ok"||snap.analysis_mode!=="closed_candles_only"||snap.fetch_mode!=="live_request"||!isFresh(snap.generated_at,5*60000))
+   if(!Array.isArray(snap?.markets)||snap.status!=="ok"||snap.analysis_mode!=="closed_candles_only"||snap.fetch_mode!=="live_request"||!isFresh(snap.generated_at,5*60000))
     throw Error("Keine aktuelle, vollständig validierte Live-Antwort");
-   render(snap,macro,events,true);
+   render(snap,true);
   }catch(e){
    status.textContent="⚠ Live-Prüfung nicht bestätigt: "+String(e.message||"Netzwerkfehler")+(cached?". Die angezeigte Momentaufnahme ist nicht live.":". Keine alten Ergebnisse als live ausgegeben.");
    if(!cached){
     document.getElementById("scanGrid").innerHTML='<div class="scanCard">Aktuell keine verifizierte Marktanalyse. Später erneut prüfen.</div>';
+    previousMarkets=[];
     document.getElementById("scannerHeat").innerHTML='<span class="scanMicro">Live-Kurse nicht bestätigt.</span>';
    }
   }finally{refreshing=false;button.disabled=false;button.textContent="↻ Live prüfen";}
@@ -387,7 +385,8 @@ function ready(){
   const sym=event.target.closest("[data-heat-symbol]")?.dataset.heatSymbol;
   if(!sym)return;
   const card=[...document.querySelectorAll("#scanGrid .scanCard")].find(el=>el.dataset.symbol===sym);
-  card?.scrollIntoView({behavior:"smooth",block:"center"});
+  card?.focus({preventScroll:true});
+  card?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
  });
  document.getElementById("labTab-setups")?.addEventListener("click",()=>{
   if(!previousMarkets.length)refresh();
