@@ -50,9 +50,9 @@ function calculate(list){
  return totals;
 }
 function render(){
- $("exchangeCount").textContent=rows.length+" Orders lokal gespeichert";
+ $("exchangeCount").textContent=rows.filter(o=>o.quote==="USDT").length+" USDT-Orders lokal gespeichert";
  if(!rows.length){$("exchangeOverview").innerHTML='<p class="taxMuted">Noch keine Börsenorders importiert. Hier kannst du die Original-CSV importieren.</p>';$("exchangePairs").innerHTML="";return;}
- const totals=calculate(rows);
+ const totals=calculate(rows.filter(o=>o.quote==='USDT'));
  $("exchangeOverview").innerHTML=Object.entries(totals).map(([quote,t])=>'<div class="subtlebox"><div class="taxMuted">'+esc(quote)+' · '+t.orders+' Orders · '+t.closes+' Schließungsorders</div><div style="font-size:23px;font-weight:800;color:'+(t.pnl+t.fees>=0?'#51d5a5':'#f07883')+'">'+fixed(t.pnl+t.fees)+' '+quote+'</div><div class="taxMuted">Realisierter P&L '+fixed(t.pnl)+' · Gebühren '+fixed(t.fees)+' · positive Schließungsorders '+(t.closes?(100*t.wins/t.closes).toFixed(1):'–')+' %</div></div>').join("");
  $("exchangePairs").innerHTML=Object.entries(totals).flatMap(([quote,t])=>Object.entries(t.byPair).map(([pair,p])=>({quote,pair,...p}))).sort((a,b)=>(a.pnl+a.fees)-(b.pnl+b.fees)).map(p=>'<tr data-pair="'+esc(p.pair)+'"><td>'+esc(labelMarket(p.pair))+'</td><td>'+p.closes+'</td><td>'+(p.closes?(100*p.wins/p.closes).toFixed(1)+' %':'–')+'</td><td>'+fixed(p.pnl+p.fees)+' '+esc(p.quote)+'</td></tr>').join("");
 }
