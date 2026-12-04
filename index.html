@@ -17,15 +17,16 @@
 <section class="panel" id="performanceHome">
  <div class="panelhead"><div><div class="eyebrow">DEIN TRADING-JOURNAL</div><h2>Performance auf einen Blick</h2><div id="pUpdated" class="muted mini">Lokale Daten</div></div><button id="pRefresh" class="btn" type="button">Daten aktualisieren</button></div>
  <div class="pTiles">
- <div class="pTile"><small>Netto nach Gebühren &amp; Funding</small><strong id="pNet">–</strong></div>
+ <div class="pTile"><small>Netto nach Gebühren &amp; Funding (USDT)</small><strong id="pNet">–</strong></div>
  <div class="pTile"><small>Close-Win-Rate (netto*)</small><strong id="pWinrate">–</strong></div>
  <div class="pTile"><small>Schließungsorders</small><strong id="pCloseCount">–</strong></div>
  <div class="pTile"><small>Profit Factor (Schließungen*)</small><strong id="pPF">–</strong></div>
  <div class="pTile"><small>Ø Gewinn / Ø Verlust (Schließungen*)</small><strong><span id="pAvgWin">–</span> / <span id="pAvgLoss">–</span></strong></div>
  <div class="pTile"><small>Ø Gewinn-/Verlust-R-Verhältnis (Journal)</small><strong id="pCRV">–</strong></div>
  </div>
- <div class="pGraphs">
- <div class="pGraph"><h3 style="margin:0 0 8px;font-size:15px">Gewinn-/Verlustverlauf</h3><div id="pLines"></div></div>
+ <div id="pDonuts" class="pDonuts" aria-label="Gewinn- und Verlustverteilung"></div>
+<div class="pGraphs">
+ <div class="pGraph"><h3 style="margin:0 0 8px;font-size:15px">Gewinn-/Verlustverlauf (USDT)</h3><div id="pLines"></div></div>
  <div class="pGraph"><h3 style="margin:0 0 8px;font-size:15px">Beste Märkte nach Order-P&amp;L</h3><div id="pBest"></div><h3 style="margin:16px 0 8px;font-size:15px">Schwächste Märkte</h3><div id="pWorst"></div></div>
  </div>
  <div class="pGraph"><h3 style="margin:0 0 8px;font-size:15px">Steuer-Planung aus importierten Daten</h3>
@@ -204,7 +205,7 @@ calculate();
  <p id="exchangeCount" class="taxMuted"></p>
  <div id="exchangeOverview" class="exchangeGrid" style="margin:15px 0"></div>
  <div style="overflow:auto"><table><thead><tr><th>Markt</th><th>Schließungen</th><th>Positiv*</th><th>Netto P&L inkl. Gebühren</th></tr></thead><tbody id="exchangePairs"></tbody></table></div>
- <p class="taxMuted">* Die Quote bezieht sich auf Schließungsorders mit positivem realisiertem P&L vor Gebühren, nicht auf vollständig rekonstruierte Trades. Das Netto-Ergebnis ist realisierter P&L plus Gebühren der importierten Orders, getrennt nach USDT/USDC. Funding, offene Positionen und mögliche weitere Buchungen fehlen. Ein Risiko in R ist aus dieser Datei nicht ableitbar. Die Daten fließen deshalb nicht in die R-Statistik des Trading-Journals ein. Steuerwerte in EUR erfordern zusätzlich eine datumsbezogene Umrechnung und eine separate Transaction History.</p>
+ <p class="taxMuted">* Die Quote bezieht sich auf Schließungsorders mit positivem realisiertem P&L vor Gebühren, nicht auf vollständig rekonstruierte Trades. Das Netto-Ergebnis ist realisierter P&L plus Gebühren der importierten Orders, getrennt nach USDT und weitere Stablecoins. Funding, offene Positionen und mögliche weitere Buchungen fehlen. Ein Risiko in R ist aus dieser Datei nicht ableitbar. Die Daten fließen deshalb nicht in die R-Statistik des Trading-Journals ein. Steuerwerte in EUR erfordern zusätzlich eine datumsbezogene Umrechnung und eine separate Transaction History.</p>
 </div></section>
 <script src="./exchange-import.js"></script>
 <style>
@@ -362,7 +363,7 @@ if(anchors.taxes)taxes.appendChild(anchors.taxes);
 const quickTax=document.getElementById('pTaxYear')?.closest('.pGraph');
 if(quickTax)taxes.appendChild(quickTax);
 const support=element('div','labTopNotice');
-support.innerHTML='<strong>Steuern sind Schätzungen.</strong><p class="labSmallDisclaimer">Die verfügbaren BingX-CSVs enthalten USDT-/USDC-Buchungen. Ohne historische EUR-Umrechnung, vollständige Jahresdaten und steuerliche Einordnung lässt sich daraus keine verbindliche Steuerlast ableiten.</p>';
+support.innerHTML='<strong>Steuern sind Schätzungen.</strong><p class="labSmallDisclaimer">Die verfügbaren BingX-CSVs enthalten Stablecoin-Buchungen. Ohne historische EUR-Umrechnung, vollständige Jahresdaten und steuerliche Einordnung lässt sich daraus keine verbindliche Steuerlast ableiten.</p>';
 taxes.prepend(support);
 const tools=element('div','labToolbar');
 const top=document.querySelector('header.top .actions');
@@ -442,5 +443,27 @@ body.bingxFullscreenMode{overflow:hidden!important}
 #labView-calendar .econEvent strong{font-size:15px}
 #labView-calendar .econErr{padding:16px;border:1px dashed #755b30;border-radius:12px;color:#f6bf66}
 @media(max-width:700px){#marketScanner .scanGrid{grid-template-columns:1fr}}
+</style>
+
+<style id="perfVisualUpdate">
+#performanceHome .pDonuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:14px 0}
+#performanceHome .pDonutCard{border:1px solid #33425d;border-radius:16px;background:#111b2d;padding:15px;min-width:0}
+#performanceHome .pDonutTitle{font-weight:750;font-size:15px;margin-bottom:12px}
+#performanceHome .pDonutBody{display:flex;align-items:center;gap:14px;min-width:0}
+#performanceHome .pDonutRing{width:128px;height:128px;max-width:45%;aspect-ratio:1;border-radius:50%;background:conic-gradient(#51d5a5 0 var(--donut-pct),#f07883 var(--donut-pct) 100%);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 0 2px #29344a}
+#performanceHome .pDonutCenter{width:74%;height:74%;background:#111b2d;border-radius:50%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:5px}
+#performanceHome .pDonutCenter strong{font-size:clamp(16px,2.4vw,25px);line-height:1.2}
+#performanceHome .pDonutCenter span{font-size:10px;color:#aab8ca}
+#performanceHome .pDonutLegend{font-size:12px;line-height:2;color:#cbd5e1;min-width:0;overflow-wrap:anywhere}
+#performanceHome .pDonutLegend b{white-space:nowrap}
+#performanceHome .pSwatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#performanceHome .pChartFrame{width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+#performanceHome .pEquitySvg{display:block;width:100%;min-width:490px;height:auto;touch-action:pan-x pan-y}
+#performanceHome .pChartPoint{cursor:pointer;transition:r .15s,opacity .15s}
+#performanceHome .pChartPoint.selected,#performanceHome .pChartPoint:focus{fill:#fff;stroke:#356ee0;stroke-width:3;opacity:1;outline:none}
+#performanceHome .pPointReadout{min-height:44px;background:#1a2740;color:#eaf0fa;border:1px solid #35445c;border-radius:11px;padding:12px;margin:8px 0 0;font-size:13px}
+#performanceHome .pDonutEmpty{color:#91a0b7;padding:15px}
+@media(max-width:850px){#performanceHome .pDonuts{grid-template-columns:1fr}#performanceHome .pDonutRing{width:112px;height:112px}}
+@media(max-width:400px){#performanceHome .pDonutBody{gap:9px}#performanceHome .pDonutRing{width:100px;height:100px}#performanceHome .pDonutCenter strong{font-size:17px}}
 </style>
 </body></html>
