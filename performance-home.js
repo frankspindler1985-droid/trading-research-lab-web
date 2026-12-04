@@ -251,6 +251,8 @@ function ready(){
  #marketScanner .scanCard p{line-height:1.55;margin:9px 0}
  #marketScanner .scanPrice{margin:8px 0 4px;font-size:clamp(21px,3vw,26px)}
  #marketScanner .scanReason{font-size:13px;color:#dae4f6;line-height:1.55}
+ #marketScanner .scanZone{margin:7px 0;padding:9px;background:#1a2841;border-left:3px solid #77a5ff;border-radius:5px;font-size:12px}
+ #marketScanner .scanZone.bid{border-left-color:#51d5a5}#marketScanner .scanZone.ask{border-left-color:#f07883}
  #marketScanner .scannerHeat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:8px}
  #marketScanner .heatCell{color:#eef5ff;text-decoration:none;text-align:left;cursor:pointer;border:1px solid #3b5273;border-radius:9px;padding:10px;background:#233551;min-width:0}
  #marketScanner .heatCell.up{background:#164b42}#marketScanner .heatCell.down{background:#522536}
