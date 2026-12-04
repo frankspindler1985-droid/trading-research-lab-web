@@ -306,6 +306,18 @@ function ready(){
   }
   box.innerHTML=parts.join('');
  }
+ function shortMacroContext(macro,valid){
+  if(!valid)return "Makrodaten aktuell nicht unabhängig bestätigt.";
+  const two=macro.series?.DGS2,usd=macro.series?.DTWEXBGS;
+  if(!two||!usd||![two.value,two.change_5_observations,usd.value,usd.change_5_observations].every(Number.isFinite))
+   return "Makroquellen teilweise geprüft; für eine Richtungsinterpretation fehlen aktuelle Vergleichswerte.";
+  const dy=two.change_5_observations,du=usd.change_5_observations;
+  let context="Makro: US-2J-Rendite "+(dy>=0?"+":"")+nf(dy,3)+" Prozentpunkte, USD-Index "+(du>=0?"+":"")+nf(du,2)+" Punkte (je 5 Beobachtungen).";
+  if(dy>0&&du>0)context+=" Beides kann Risikoanlagen belasten; eine Coin-Reaktion ist nicht bewiesen.";
+  else if(dy<0&&du<0)context+=" Beides kann Risikoanlagen unterstützen; eine Coin-Reaktion ist nicht bewiesen.";
+  else context+=" Uneinheitlicher Makrokontext, keine klare Richtungsbestätigung.";
+  return context;
+ }
  function zones(m){
   if(!m.liquidity||!isFresh(m.liquidity.collected_at,180000))return "";
   return [["bids","bid","Kauflimit-Bereich"],["asks","ask","Verkaufslimit-Bereich"]].map(([key,cls,label])=>{
@@ -329,6 +341,7 @@ function ready(){
   const upcoming=(validEvents&&Array.isArray(events.upcoming)?events.upcoming:validEvents&&Array.isArray(events.events)?events.events:[]).filter(e=>e.currency==="USD"&&e.impact==="High"&&Date.parse(e.date)>Date.now()).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
   const near=upcoming.some(e=>Date.parse(e.date)-Date.now()<75*60000);
   const matched=watch.map(symbol=>markets.markets.find(m=>m.symbol===symbol)).filter(m=>m&&Number.isFinite(m.price)&&m.price>0);
+  const macroContext=shortMacroContext(macro,validMacro);
   const ranked=matched.map(m=>({...m,...assess(m,validEvents,near)})).sort((a,b)=>a.tier-b.tier||b.points-a.points||a.symbol.localeCompare(b.symbol));
   previousMarkets=ranked;
   document.getElementById("scanStatus").textContent=(live?"✓ Live bei BingX geprüft: ":"BingX-Daten: ")+when(time)+" Uhr · "+ranked.length+" Futures-Märkte · "+(validMacro?"FRED/Fed geprüft":"Makrodaten eingeschränkt")+' · '+(validEvents?"US-Termine geprüft":"Termine unvollständig");
@@ -343,7 +356,7 @@ function ready(){
    const strength=m.tier===0?'Trend konsistent':m.tier===2?'Vorsicht':'Beobachten';
    return '<article class="scanCard" data-symbol="'+esc(m.symbol)+'"><div class="scanHeader"><div><h3>'+esc(names[m.symbol]||m.symbol)+'</h3><span class="scanMicro">'+esc(m.symbol)+' · Rang '+(i+1)+'</span></div><span class="scanBias '+dir+'">'+esc(strength)+'</span></div>'+
     '<div class="scanPrice">'+formatPrice(m.price)+' USDT</div><div class="scanMicro">'+esc(pct)+' (24 h) · '+esc(volText)+' · '+esc(funding)+'</div>'+
-    '<p class="scanReason">'+esc(m.reason)+'</p>'+zones(m)+
+    '<p class="scanReason">'+esc(m.reason)+'</p><p class="scanMicro">'+esc(macroContext)+'</p>'+zones(m)+
     '<div class="scanScore">Prüfpriorität '+m.points+' Punkte · '+esc(m.label)+'</div>'+
     '<div class="scanActions"><a class="btn" target="_blank" rel="noopener noreferrer" href="https://bingx.com/en/perpetual/'+encodeURIComponent(m.symbol)+'">BingX-Chart</a></div></article>';
   }).join('')||'<div class="scanCard">Keine aktuell verifizierten Futures-Kurse.</div>';
