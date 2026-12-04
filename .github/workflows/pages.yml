@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '5,35 * * * *'
 permissions:
   contents: read
   pages: write
@@ -36,10 +38,12 @@ jobs:
               data=Path(path).read_bytes()
               if len(data)>2_000_000: raise RuntimeError(f'{path} is too large')
               hashes[path]=hashlib.sha256(data).hexdigest()
-          Path('manifest.json').write_text(json.dumps({'version':9,'files':hashes},indent=2)+'\n',encoding='utf-8')
+          Path('manifest.json').write_text(json.dumps({'version':10,'files':hashes},indent=2)+'\n',encoding='utf-8')
           Path('.nojekyll').touch()
-          print('Created dashboard v9 manifest')
+          print('Created dashboard v10 manifest')
           PY
+      - name: Fetch public BingX prices and US high-impact events
+        run: python3 tools/generate_feeds.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
