@@ -516,7 +516,18 @@ try{config=JSON.parse(localStorage.getItem(configKey)||"null")}catch{}
 const projectDefaults={url:"https://pgtolcxkbzbbhvhfzehb.supabase.co",key:"sb_publishable_uK2Yoo0WGKNPCxa6C5BuMw_6JHYOc7g"};
 if(!config||config.url!==projectDefaults.url){config=projectDefaults;localStorage.setItem(configKey,JSON.stringify(config));}
 try{token=JSON.parse(sessionStorage.getItem(sessionKey)||"null")}catch{}
-function status(t){$("cloudStatus").textContent=t;}
+function status(t){const el=$("cloudStatus");if(el)el.textContent=t;}
+async function restoreWorkspace(){
+ const found=await rpc("lab_my_workspaces",{});
+ if(!Array.isArray(found))throw Error("Bestehende Cloud-Bereiche konnten nicht geprüft werden.");
+ const existing=found.filter(x=>x.workspace_id);
+ if(!existing.length)return false;
+ const known=existing.find(x=>x.workspace_id===workspace);
+ workspace=(known||existing[0]).workspace_id;
+ localStorage.setItem(workspaceKey,workspace);
+ status("✅ Angemeldet. Vorhandener gemeinsamer Bereich wurde gefunden.\n"+(existing.length>1?"Es gibt "+existing.length+" bereits angelegte Bereiche. Wir verwenden den ältesten bzw. vorher gewählten Bereich.\n":"")+"Nächster Schritt: Tippe auf „Lokale Daten in Cloud speichern“, um deine BingX-Daten einmalig hochzuladen.");
+ return true;
+}
 function setup(){
  const perf=$("labView-cloud")||$("labView-performance");
  if(!perf||$("labCloudPanel"))return;
@@ -541,8 +552,9 @@ function setup(){
  '<p class="muted mini">Deine lokalen BingX-CSV-Dateien bleiben vorhanden, bis du selbst Daten hochlädst oder herunterlädst.</p>';
  perf.appendChild(root);
  if(config){$("cUrl").value=config.url||"";$("cKey").value=config.key||"";}
- status((config?"Supabase-Server bereit. ":"Projekt noch nicht konfiguriert. ")+(token?.access_token?"✅ Anmeldung vorhanden. ":"Nicht angemeldet. ")+(workspace?"Gemeinsamer Bereich verknüpft.":""));
+ status((config?"Supabase-Server bereit. ":"Projekt noch nicht konfiguriert. ")+(token?.access_token?"✅ Sitzung vorhanden. ":"Nicht angemeldet. ")+(workspace?"Gemeinsamer Bereich verknüpft.":""));
  bind();
+ if(token?.access_token)guard(async()=>{await restoreWorkspace()});
 }
 function validConfig(){
  if(!config?.url||!config?.key)throw Error("Zuerst Projekt-URL und Publishable-/Anon-Key eingeben.");
@@ -602,14 +614,17 @@ function bind(){
   token={access_token:r.access_token,refresh_token:r.refresh_token,expires_at:Date.now()+Number(r.expires_in||3600)*1000};
   sessionStorage.setItem(sessionKey,JSON.stringify(token));$("cPass").value="";
   versions={};sessionStorage.removeItem(versionKey);
-  status("✅ Anmeldung erfolgreich: "+email+"\nNächster Schritt: Tippe auf „Gemeinsamen Bereich erstellen“.");
+  status("✅ Anmeldung erfolgreich: "+email+". Vorhandene Cloud-Bereiche werden geprüft …");
+  const existing=await restoreWorkspace();
+  if(!existing)status("✅ Anmeldung erfolgreich: "+email+"\nEs gibt noch keinen gemeinsamen Bereich. Tippe auf „Gemeinsamen Bereich erstellen“.");
  });
  on("cLogout",async()=>{token=null;versions={};sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(versionKey);status("Abgemeldet. Lokale Daten bleiben erhalten.");});
  on("cCreate",async()=>{
+  if(await restoreWorkspace())return;
   workspace=await rpc("lab_create_workspace",{});
   if(!workspace)throw Error("Kein Workspace zurückgegeben.");
   localStorage.setItem(workspaceKey,workspace);versions={};sessionStorage.removeItem(versionKey);
-  status("Privaten Bereich erstellt. Jetzt Daten hochladen, danach Einladung für zweites Gerät erzeugen.");
+  status("✅ Privater Bereich erstellt. Jetzt einmal „Lokale Daten in Cloud speichern“ wählen. Danach Einladung für das zweite Gerät erzeugen.");
  });
  on("cInvite",async()=>{
   if(!workspace)throw Error("Kein gemeinsamer Bereich gewählt.");
