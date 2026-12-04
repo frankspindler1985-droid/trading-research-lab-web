@@ -41,5 +41,20 @@ jobs:
                   age=(now-ts).total_seconds()
                   limit= (1 if key=='closed_h1_at' else 4)*3600+45*60
                   assert 0<=age<=limit, f'Stale candle {key}: {age}'
-          print('Verified',len(verified),'of',len(markets),'BingX markets; errors:',body.get('errors'))
+          # Additional validation: sourced traded volume and the order-book
+          # snapshot must be internally consistent; no invented liquidity.
+          rv=[m for m in verified if isinstance(m.get('h4',{}).get('rvol'), (int,float))
+              and m['h4']['rvol']>0]
+          depth=[m for m in verified if isinstance(m.get('liquidity'), dict)
+                 and (m['liquidity'].get('bids') or m['liquidity'].get('asks'))]
+          assert rv, 'Relative candle volume unavailable: '+str(body.get('errors'))
+          assert depth, 'No verified order-book liquidity areas: '+str(body.get('errors'))
+          for m in depth:
+              at=datetime.datetime.fromisoformat(m['liquidity']['collected_at'].replace('Z','+00:00'))
+              assert abs((now-at).total_seconds())<180, 'Stale order book'
+              for side in ('bids','asks'):
+                  for z in m['liquidity'][side]:
+                      assert z['low']<=z['high'] and z['notional_quote']>0, 'Invalid liquidity band'
+                      assert z['distance_pct']<=4.2, 'Zone too far from current price'
+          print('Verified',len(verified),'of',len(markets),'BingX markets;',len(rv),'RVOL,',len(depth),'liquidity books; errors:',body.get('errors'))
           PY
