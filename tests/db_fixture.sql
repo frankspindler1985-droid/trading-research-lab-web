@@ -11,7 +11,7 @@ grant usage on schema auth to authenticated;
 -- An incompatible CREATE OR REPLACE must fail the CI migration test.
 create function public.lab_my_workspaces()
 returns table(workspace_id uuid, joined_at timestamptz)
-language sql stable as $ select null::uuid, null::timestamptz where false; $;
+language sql stable as 'select null::uuid, null::timestamptz where false';
 
 insert into auth.users values
  ('00000000-0000-0000-0000-000000000001'),
