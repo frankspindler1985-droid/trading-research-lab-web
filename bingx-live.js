@@ -158,13 +158,7 @@ function embedCalendar(){
   host.innerHTML=events.map(e=>{
    const d=new Date(e.date),past=d.getTime()<now.getTime();
    const hasActual=e.actual!==null&&e.actual!==undefined&&String(e.actual).trim()!=="";
-   const readable=n=>{
-    const raw=String(n??"").trim(),match=raw.match(/^([+-]?\d+(?:[.,]\d+)?)\s*K$/i);
-    if(!match)return raw||"–";
-    const number=Number(match[1].replace(",","."))*1000;
-    return Number.isFinite(number)?number.toLocaleString("de-DE",{maximumFractionDigits:0}):raw;
-   };
-   const value=(label,n,extra="")=>'<div class="econValue '+extra+'"><span class="econLabel">'+label+'</span><b>'+esc(readable(n))+'</b></div>';
+   const value=(label,n,extra="")=>'<div class="econValue '+extra+'"><span class="econLabel">'+label+'</span><b>'+esc(String(n??"–"))+'</b></div>';
    return '<div class="econEvent"><time>'+esc(time(d))+'</time><div><span class="econDate">'+esc(shortDay(d))+'</span><strong>'+esc(e.title)+'</strong><small>🇺🇸 ★★★'+(!past?' · geplant':hasActual?' · veröffentlicht':' · Ist-Wert fehlt')+'</small>'+
       '<div class="econValues">'+value("Tatsächlich",hasActual?e.actual:"–",hasActual?"actual":"missing")+value("Erwartet",e.forecast)+value("Vorher",e.previous)+'</div></div></div>';
   }).join("");
