@@ -165,3 +165,67 @@ function ready(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ready);else ready();
 })();
+
+/* Automatic *provisional* annual tax inputs from local ledger + historical FX reference feed. */
+(()=>{
+"use strict";
+const SOURCE="https://frankspindler1985-droid.github.io/trading-research-lab-web/fx_rates.json";
+const key="trading-lab-futures-ledger-v1";
+const num=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
+const fmt=v=>new Intl.NumberFormat("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
+const getRows=()=>{try{const v=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(v)?v:[]}catch{return []}};
+let fx=null;
+function setup(){
+ const section=document.getElementById("taxModule"),panel=section?.querySelector(".panel");
+ if(!panel||document.getElementById("autoTaxBasis"))return;
+ const box=document.createElement("div");box.className="subtlebox";box.id="autoTaxBasis";box.style.marginBottom="14px";
+ box.innerHTML='<strong>Automatische BingX-Jahresauswertung</strong><p id="autoTaxText" class="taxMuted">Importierte Buchungen werden geprüft …</p><p class="taxMuted">Nur eine Steuerschätzung. USDT/USDC sind nicht immer exakt USD wert; Referenzkurse sind keine tatsächlichen Börsenumrechnungskurse. Andere Konten und steuerliche Verluste können fehlen.</p>';
+ panel.insertBefore(box,panel.children[1]||null);
+ const year=document.getElementById("taxYear");
+ year.addEventListener("change",()=>{const p=document.getElementById("pTaxYear");if(p)p.value=year.value;compute();});
+ window.addEventListener("lab-data-imported",()=>{
+  document.getElementById("pRefresh")?.click();
+  compute();
+ });
+ document.getElementById("pFx")?.addEventListener("change",compute);
+ compute();
+ refreshFx();
+}
+async function refreshFx(){
+ try{
+  const res=await fetch(SOURCE+"?v="+Date.now(),{cache:"no-store"});
+  if(!res.ok)throw Error("HTTP "+res.status);
+  const data=await res.json();
+  const stamp=new Date(data.generated_at);
+  if(data.status!=="ok"||!Number.isFinite(stamp.getTime())||Date.now()-stamp.getTime()>7*86400000)throw Error("Referenzkurse nicht aktuell");
+  fx=data.rates;compute();
+ }catch(e){fx=null;compute();}
+}
+function compute(){
+ const year=document.getElementById("taxYear")?.value;
+ const out=document.getElementById("autoTaxText"),field=document.getElementById("taxCapital");
+ if(!year||!out||!field)return;
+ const rows=getRows().filter(x=>String(x.time||"").startsWith(year)&&x.type!=="Transfer"&&["USDT","USDC"].includes(x.asset));
+ if(!rows.length){out.textContent="Für "+year+" sind keine Futures-Kontobuchungen importiert. Bitte Transaction History importieren. Spot-Krypto wird nicht automatisch erfasst.";return;}
+ const currencies={};
+ for(const x of rows)currencies[x.asset]=(currencies[x.asset]||0)+num(x.amount);
+ const source=Object.entries(currencies).map(([k,v])=>fmt(v)+" "+k).join(" · ");
+ if(!fx){out.textContent=rows.length+" importierte Buchungen in "+year+": "+source+". Historische USD/EUR-Referenzkurse nicht verfügbar – EUR-Steuerfeld bleibt unverändert.";return;}
+ const dayRates=Object.keys(fx).sort();
+ let euro=0,unmatched=0;
+ for(const x of rows){
+  const date=String(x.time).slice(0,10);
+  let lo=0,hi=dayRates.length-1,idx=-1;
+  while(lo<=hi){const mid=(lo+hi)>>1;if(dayRates[mid]<=date){idx=mid;lo=mid+1}else hi=mid-1}
+  if(idx<0||(Date.parse(date)-Date.parse(dayRates[idx]))>5*86400000){unmatched++;continue;}
+  euro+=num(x.amount)*num(fx[dayRates[idx]]);
+ }
+ if(unmatched){out.textContent=source+" · "+unmatched+" Buchungen ohne passenden EUR-Referenzkurs. EUR-Steuerfeld wird aus Sicherheitsgründen nicht automatisch überschrieben.";return;}
+ field.value=Math.max(0,euro).toFixed(2);
+ field.dispatchEvent(new Event("input",{bubbles:true}));
+ const sign=euro<0?"Verlust (keine automatische Erstattung)":"positives vorläufiges Ergebnis";
+ const dates=rows.map(x=>String(x.time).slice(0,10)).sort();
+ out.innerHTML='<strong>'+fmt(euro)+' €</strong> indikatives Netto-Jahresergebnis ('+sign+').<br>'+source+' · '+rows.length+' Buchungen · Zeitraum '+dates[0]+' bis '+dates[dates.length-1]+'.<br>Taggenahe USD/EUR-Referenzkurse (vorheriger Werktag falls nötig); kein steuerlich geprüftes Ergebnis. Für geschätzte Kapitalertragsteuer wurde nur der positive Betrag übernommen.';
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup);else setup();
+})();
