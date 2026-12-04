@@ -155,11 +155,20 @@ function ready(){
    const price=Number.isFinite(m.price)?nf(m.price,m.price<1?5:2)+" USDT":"Kein geprüfter Live-Kurs";
    const dir=m.label||"Keine Empfehlung";
    const meta=Number.isFinite(m.h4?.rsi14)?"H4 RSI "+nf(m.h4.rsi14,1)+" · H4 EMA20 "+nf(m.h4.ema20):"Kein Indikatorsignal";
-   return '<article class="scanCard"><div class="scanHeader"><div><h3>'+esc(label)+'</h3><span class="scanMeta">'+esc(m.symbol)+'</span></div><span class="scanBias '+esc(m.kind||"none")+'">'+esc(dir)+'</span></div><div class="scanPrice">'+esc(price)+'</div><div class="scanMeta">'+pct+'</div><p class="scanMeta">'+esc(m.reason||"")+'</p><div class="scanMeta">'+esc(meta)+'</div></article>';
+   return '<article class="scanCard"><div class="scanHeader"><div><h3>'+esc(label)+'</h3><span class="scanMeta">'+esc(m.symbol)+'</span></div><span class="scanBias '+esc(m.kind||"none")+'">'+esc(dir)+'</span></div><div class="scanPrice">'+esc(price)+'</div><div class="scanMeta">'+pct+'</div><p class="scanMeta">'+esc(m.reason||"")+'</p><div class="scanMeta">'+esc(meta)+'</div>'+(m.price?'<div class="scanActions"><button type="button" class="btn" data-scan-chart="'+esc(m.symbol)+'">BingX-Chart öffnen</button></div>':'')+'</article>';
   }).join("");
   previous=snapshot;
  }
- document.getElementById("scanRefresh").addEventListener("click",refresh);
+ grid.addEventListener("click",event=>{
+ const button=event.target.closest("[data-scan-chart]");
+ if(!button)return;
+ const picker=document.getElementById("bingxPair"),symbol=button.dataset.scanChart;
+ if(picker && [...picker.options].some(o=>o.value===symbol)){
+  picker.value=symbol;picker.dispatchEvent(new Event("change",{bubbles:true}));
+  document.getElementById("labTab-markets")?.click();
+ }
+});
+document.getElementById("scanRefresh").addEventListener("click",refresh);
  document.getElementById("labTab-setups")?.addEventListener("click",refresh);
  refresh();
 }
