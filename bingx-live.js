@@ -72,7 +72,7 @@ $("bingxReload").addEventListener("click",render);
 document.addEventListener("click",e=>{
  const tr=e.target.closest("#exchangePairs tr");
  if(!tr)return;
- const pair=(tr.querySelector("td")?.textContent||"").trim().toUpperCase();
+ const pair=(tr.dataset.pair||tr.querySelector("td")?.textContent||"").trim().toUpperCase();
  if(!safePair(pair))return;
  if(![...picker.options].some(o=>o.value===pair)){const opt=document.createElement("option");opt.value=pair;opt.textContent=pair;picker.appendChild(opt)}
  state.pair=pair;render();
