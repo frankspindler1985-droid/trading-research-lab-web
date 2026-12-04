@@ -502,8 +502,9 @@ body.bingxFullscreenMode{overflow:hidden!important}
 "use strict";
 const $=id=>document.getElementById(id);
 const keys={orders:"trading-lab-exchange-orders-v1",ledger:"trading-lab-futures-ledger-v1",journal:"trading-research-lab-v1"};
-const configKey="trl-cloud-pub-v1",sessionKey="trl-cloud-session-v1",workspaceKey="trl-cloud-ws-v1";
+const configKey="trl-cloud-pub-v1",sessionKey="trl-cloud-session-v1",workspaceKey="trl-cloud-ws-v1",versionKey="trl-cloud-versions-v1";
 let config=null,token=null,workspace=localStorage.getItem(workspaceKey),versions={},busy=false;
+try{versions=JSON.parse(sessionStorage.getItem(versionKey)||"{}")}catch{}
 try{config=JSON.parse(localStorage.getItem(configKey)||"null")}catch{}
 try{token=JSON.parse(sessionStorage.getItem(sessionKey)||"null")}catch{}
 function status(t){$("cloudStatus").textContent=t;}
@@ -590,13 +591,14 @@ function bind(){
   if(!r.access_token)throw Error("Login fehlgeschlagen.");
   token={access_token:r.access_token,refresh_token:r.refresh_token,expires_at:Date.now()+Number(r.expires_in||3600)*1000};
   sessionStorage.setItem(sessionKey,JSON.stringify(token));$("cPass").value="";
+  versions={};sessionStorage.removeItem(versionKey);
   status("Angemeldet. Gemeinsamen Bereich erstellen oder mit Einladung beitreten.");
  });
- on("cLogout",async()=>{token=null;versions={};sessionStorage.removeItem(sessionKey);status("Abgemeldet; lokale Daten bleiben erhalten.");});
+ on("cLogout",async()=>{token=null;versions={};sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(versionKey);status("Abgemeldet; lokale Daten bleiben erhalten.");});
  on("cCreate",async()=>{
   workspace=await rpc("lab_create_workspace",{});
   if(!workspace)throw Error("Kein Workspace zurückgegeben.");
-  localStorage.setItem(workspaceKey,workspace);versions={};
+  localStorage.setItem(workspaceKey,workspace);versions={};sessionStorage.removeItem(versionKey);
   status("Privaten Bereich erstellt. Jetzt Daten hochladen, danach Einladung für zweites Gerät erzeugen.");
  });
  on("cInvite",async()=>{
@@ -608,7 +610,7 @@ function bind(){
   const invite=$("cCode").value.trim();
   if(!/^[a-f0-9]{36}$/.test(invite))throw Error("Ungültiges Codeformat.");
   workspace=await rpc("lab_join_workspace",{invite});
-  localStorage.setItem(workspaceKey,workspace);versions={};$("cCode").value="";
+  localStorage.setItem(workspaceKey,workspace);versions={};sessionStorage.removeItem(versionKey);$("cCode").value="";
   status("Gleichberechtigt beigetreten. Nun gemeinsame Daten herunterladen.");
  });
  on("cPush",async()=>{
@@ -622,6 +624,7 @@ function bind(){
    const updated=await rpc("lab_save_doc",{w:workspace,k:row.doc_key,content,expected_version:row.version});
    versions[row.doc_key]=updated;
   }
+  sessionStorage.setItem(versionKey,JSON.stringify(versions));
   status("Gemeinsame Daten hochgeladen. Auf dem zweiten Gerät nun Cloud-Daten laden.");
  });
  on("cPull",async()=>{
@@ -633,6 +636,7 @@ function bind(){
    if(row.doc_key!=="journal"&&!Array.isArray(row.payload))continue;
    localStorage.setItem(keys[row.doc_key],JSON.stringify(row.payload));versions[row.doc_key]=row.version;
   }
+  sessionStorage.setItem(versionKey,JSON.stringify(versions));
   status("Daten übernommen. Dashboard wird neu geladen.");location.reload();
  });
  window.addEventListener("lab-data-imported",()=>{
