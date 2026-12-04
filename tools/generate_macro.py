@@ -4,16 +4,20 @@ import csv
 import io
 import zipfile
 import json
+import re
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from xml.etree import ElementTree
 
-FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS2,DGS10,DFEDTARU,DTWEXBGS"
+FRED_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS2,DGS10,DFEDTARL,DFEDTARU,DTWEXBGS"
+HISTORY_URL = "https://fred.stlouisfed.org/graph/fredgraph.csv?id={}&cosd={}"
 FED_RSS = "https://www.federalreserve.gov/feeds/press_monetary.xml"
 SERIES = {
     "DGS2": "US-Staatsanleihe 2 Jahre (%)",
     "DGS10": "US-Staatsanleihe 10 Jahre (%)",
+    "DFEDTARL": "Fed-Leitzins-Zielkorridor: Untergrenze (%)",
     "DFEDTARU": "Fed-Leitzins-Zielkorridor: Obergrenze (%)",
     "DTWEXBGS": "Breiter handelsgewichteter US-Dollar-Index",
 }
@@ -64,16 +68,38 @@ def parse_fred(data):
                 continue
         if not valid:
             continue
+        valid = sorted(dict(valid).items())
         latest = valid[-1]
-        previous = valid[max(0, len(valid)-6)]
+        previous = valid[-6] if len(valid) >= 6 else None
         if (today - datetime.strptime(latest[0], "%Y-%m-%d").date()).days > 14:
             continue
         out[key] = {"label":title, "value":latest[1], "date":latest[0],
-                    "change_5_observations":round(latest[1]-previous[1], 4),
-                    "previous_date":previous[0],
+                    "change_5_observations":round(latest[1]-previous[1], 4) if previous else None,
+                    "previous_date":previous[0] if previous else None,
                     "source": "FRED / Federal Reserve Bank of St. Louis",
                     "source_url":f"https://fred.stlouisfed.org/series/{key}"}
     return out
+
+def parse_yoy(data, today=None, key="CPIAUCNS"):
+    today = today or datetime.now(timezone.utc).date()
+    months = {}
+    for row in csv.DictReader(io.StringIO(data.decode("utf-8-sig"))):
+        try:
+            month = datetime.strptime(row.get("observation_date") or row.get("DATE") or "", "%Y-%m-%d").date()
+            value = float(row.get(key) or "")
+        except (ValueError, TypeError):
+            continue
+        if month.day == 1 and month <= today and 0 < value < 10000:
+            months[(month.year, month.month)] = value
+    if not months:
+        return None
+    y, m = max(months)
+    latest = datetime(y, m, 1).date()
+    if (today - latest).days > 75 or (y-1, m) not in months:
+        return None
+    return {"date": latest.isoformat(),
+            "value": round(100 * (months[y,m] / months[y-1,m] - 1), 2),
+            "source_url": f"https://fred.stlouisfed.org/series/{key}"}
 
 def parse_fed(data):
     root=ElementTree.fromstring(data)
@@ -86,7 +112,22 @@ def parse_fed(data):
             continue
         items.append({"title":title[:170], "url":link, "published":published,
                       "source": "Federal Reserve / offizielle Pressemitteilung"})
-    return items[:5]
+    return items
+
+def last_fomc_statement(items):
+    candidates = []
+    for item in items:
+        if not re.fullmatch(r"https://www\.federalreserve\.gov/newsevents/pressreleases/monetary\d{8}[a-z]\.htm", item["url"]):
+            continue
+        if not re.search(r"\bissues FOMC statement\b", item["title"], re.I):
+            continue
+        try:
+            published = parsedate_to_datetime(item["published"])
+            if published.tzinfo and published <= datetime.now(timezone.utc):
+                candidates.append((published, item))
+        except (TypeError, ValueError):
+            continue
+    return max(candidates, key=lambda x:x[0])[1] if candidates else None
 
 def main():
     report={"generated_at":datetime.now(timezone.utc).isoformat(),
@@ -100,8 +141,21 @@ def main():
             report["sources_failed"].append("FRED: keine ausreichend aktuellen Werte")
     except Exception as exc:
         report["sources_failed"].append("FRED: "+str(exc)[:100])
+    history_start = (datetime.now(timezone.utc).date() - timedelta(days=500)).isoformat()
+    for source_key, output_key in (("CPIAUCNS", "CPI_YOY"), ("PCEPI", "PCE_YOY")):
+        try:
+            inflation = parse_yoy(download(HISTORY_URL.format(source_key, history_start)), key=source_key)
+            if inflation:
+                report["series"][output_key] = inflation
+                report["sources_ok"].append("FRED / " + source_key)
+                break
+            report["sources_failed"].append(f"FRED / {source_key}: kein aktueller Vorjahresvergleich")
+        except Exception as exc:
+            report["sources_failed"].append(f"FRED / {source_key}: "+str(exc)[:100])
     try:
-        report["fed_releases"]=parse_fed(download(FED_RSS))
+        notices = parse_fed(download(FED_RSS))
+        report["fed_releases"] = notices[:5]
+        report["fomc_statement"] = last_fomc_statement(notices)
         if report["fed_releases"]:
             report["sources_ok"].append("Federal Reserve RSS")
         else:

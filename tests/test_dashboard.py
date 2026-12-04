@@ -252,6 +252,44 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
         self.assertEqual(self.errors,[])
 
+    def test_macro_cards_distinguish_direction_missing_and_stale(self):
+        from datetime import date, timedelta
+        today=date.today()
+        stamp=lambda n:(today-timedelta(days=n)).isoformat()
+        prev=stamp(8)
+        fed_url='https://www.federalreserve.gov/newsevents/pressreleases/monetary20260101a.htm'
+        payload={'status':'ok','generated_at':self.now(),'series':{
+            'DFEDTARL':{'date':stamp(1),'value':3.75}, 'DFEDTARU':{'date':stamp(1),'value':4},
+            'CPI_YOY':{'date':stamp(32),'value':3.1},'DGS10':{'date':stamp(1),'value':5.08},
+            'DGS2':{'date':stamp(1),'value':4.86,'previous_date':prev,'change_5_observations':0.08},
+            'DTWEXBGS':{'date':stamp(2),'value':124,'previous_date':prev,'change_5_observations':1}},
+            'fomc_statement':{'title':'Federal Reserve issues FOMC statement','url':fed_url,
+                'published':'Thu, 01 Jan 2026 12:00:00 GMT'}}
+        self.page.route('**/macro_research.json*',lambda route:route.fulfill(json=payload))
+        self.page.locator('summary',has_text='Bitcoin-Kontext').click()
+        box=self.page.locator('#scannerMacro')
+        from playwright.sync_api import expect
+        def check(headline):
+            button=self.page.locator('#scanRefresh')
+            expect(button).to_be_enabled()
+            button.click()
+            expect(box.locator('.macro-btc strong')).to_have_text(headline)
+        check('Eher Gegenwind')
+        self.assertIn('3,75–4,00 %',box.inner_text())
+        self.assertIn('3,10 %',box.inner_text())
+        self.assertEqual(box.get_by_text('Letztes geprüftes FOMC-Statement ↗').get_attribute('href'),fed_url)
+        payload['series']['DTWEXBGS']['change_5_observations']=-1
+        check('Gemischtes Umfeld')
+        payload['series']['DGS2']['change_5_observations']=-0.08
+        check('Eher Rückenwind')
+        payload['series']['DTWEXBGS']['date']=stamp(10)
+        check('Nicht beurteilbar')
+        payload['generated_at']='2020-01-01T00:00:00Z'
+        check('Nicht beurteilbar')
+        expect(box.get_by_text('Makro-Feed fehlt',exact=False)).to_be_visible()
+        self.assertNotIn('3,10 %',box.inner_text())
+        self.assertEqual(self.errors,[])
+
     def test_market_scanner_hides_manual_setup_without_dropping_saved_state(self):
         self.page.locator('#marketScanner').wait_for(state='visible')
         self.assertEqual(self.page.locator('#scanOpenPlan').count(),0)

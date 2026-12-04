@@ -262,6 +262,20 @@ function ready(){
  #marketScanner .heatCell span{font-size:12px;margin-top:3px}
  #marketScanner .scanMicro{font-size:12px;color:#bacce3}
  #marketScanner .scan-detail-line{margin:0 0 10px;line-height:1.45}
+ #marketScanner .macro-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #marketScanner .macro-card,#marketScanner .macro-fed,#marketScanner .macro-btc{min-width:0;padding:12px;border:1px solid #3b5273;border-radius:10px;background:#1a2940;overflow-wrap:anywhere}
+ #marketScanner .macro-fed,#marketScanner .macro-btc{margin-top:8px}
+ #marketScanner .macro-card h3,#marketScanner .macro-fed h3,#marketScanner .macro-btc h3{margin:0 0 6px;font-size:13px;color:#cbd9ee}
+ #marketScanner .macro-card p,#marketScanner .macro-fed p,#marketScanner .macro-btc p{margin:5px 0;font-size:12px;line-height:1.45;color:#c1d0e4}
+ #marketScanner .macro-card a,#marketScanner .macro-fed a{font-size:12px;color:#bfdaff;text-decoration:underline}
+ #marketScanner .macro-value,#marketScanner .macro-btc strong{font-size:18px;color:#f4f8ff;font-variant-numeric:tabular-nums}
+ #marketScanner .macro-btc{border-left:4px solid #d5aa62;background:#222933}
+ #marketScanner .macro-btc.tailwind{border-left-color:#58d4af}
+ #marketScanner .macro-btc.headwind{border-left-color:#fc91a3}
+ #marketScanner .macro-btc.unknown{border-left-color:#91a5bd}
+ #marketScanner .macro-btc summary{min-height:0;padding:5px 0;font-size:12px}
+ #marketScanner .macro-stamp{margin:8px 0 12px}
+ @media(max-width:350px){#marketScanner .macro-grid{grid-template-columns:1fr}}
  #marketScanner .scan-sources{font-size:11px;color:#a8bcd5}
  @media(max-width:660px){#marketScanner .scanGrid{grid-template-columns:1fr}#marketScanner .scannerHeat{grid-template-columns:repeat(3,minmax(0,1fr))}}
  @media(max-width:360px){#marketScanner .scan-hero{padding:12px}#marketScanner .scan-hero .btn{font-size:11px;padding-inline:7px}}
@@ -274,28 +288,59 @@ function ready(){
  '<p class="scan-risk" id="scanEvents">US-Termine werden geladen …</p>'+
  '<div id="scanGrid" class="scanGrid"></div>'+
  '<details class="scan-fold" id="scanMarketDetails"><summary>24-Stunden-Bewegung · Heatmap</summary><div class="scannerHeat" id="scannerHeat"><span class="scanMicro">Lade Kurse …</span></div></details>'+
- '<details class="scan-fold"><summary>Makro &amp; Fed · Details</summary><div id="scannerMacro"><p class="scanMicro">Quellen werden geladen …</p></div></details>'+
+ '<details class="scan-fold"><summary>Makro &amp; Fed · Bitcoin-Kontext</summary><div id="scannerMacro"><p class="scanMicro">Quellen werden geladen …</p></div></details>'+
  '<p class="scan-sources">Trendhinweis aus H1/H4. Kein Handelssignal und keine Aussage zu Markt-Balance.</p>';
  host.insertBefore(section,host.querySelector("#legacyManualSetup")||null);
  let refreshing=false,previousMarkets=[];
  function renderMacro(macro,validMacro){
   const box=document.getElementById("scannerMacro");
-  const parts=[];
-  let fredShown=false;
-  if(validMacro){
-   for(const key of ["DFEDTARU","DGS2","DGS10","DTWEXBGS"]){
-    const row=macro.series?.[key];
-    if(!row||!Number.isFinite(row.value)||!row.date)continue;
-    fredShown=true;
-    parts.push('<p class="scanMicro scan-detail-line">'+esc(row.label)+': <b>'+nf(row.value,key==="DTWEXBGS"?2:3)+'</b> · Stand '+esc(row.date)+'</p>');
-   }
+  const series=validMacro?macro.series:null;
+  const day=(date)=>/^\d{4}-\d{2}-\d{2}$/.test(date||"")?Date.parse(date+"T00:00:00Z"):NaN;
+  const today=Math.floor(Date.now()/86400000)*86400000;
+  const row=(key,maxAge=14)=>{
+   const r=series?.[key], t=day(r?.date);
+   return Number.isFinite(r?.value)&&t<=today&&today-t<=maxAge*86400000?r:null;
+  };
+  const lower=row("DFEDTARL"),upper=row("DFEDTARU"), cpi=row("CPI_YOY",75), pce=row("PCE_YOY",75), inflation=cpi||pce;
+  const two=row("DGS2"), ten=row("DGS10"), dollar=row("DTWEXBGS");
+  const dateText=r=>r?new Date(day(r.date)).toLocaleDateString("de-DE",{timeZone:"UTC",day:"2-digit",month:"2-digit",year:"numeric"}):"";
+  const monthText=r=>r?new Date(day(r.date)).toLocaleDateString("de-DE",{timeZone:"UTC",month:"long",year:"numeric"}):"";
+  const fmt=(r,suffix=" %")=>r?nf(r.value,2)+suffix:"Nicht verfügbar";
+  const rate=upper&&lower&&upper.date===lower.date&&lower.value<=upper.value?
+   nf(lower.value,2)+"–"+nf(upper.value,2)+" %":upper?fmt(upper):"Nicht verfügbar";
+  const rangeLabel=upper&&lower&&upper.date===lower.date&&lower.value<=upper.value?"Fed-Zielspanne":"Nur Obergrenze im Feed";
+  const delta=(r)=>{
+   const interval=(day(r?.date)-day(r?.previous_date))/86400000;
+   return interval>=5&&interval<=12&&Number.isFinite(r?.change_5_observations)?r.change_5_observations:null;
+  };
+  const yieldMove=delta(two), dollarMove=delta(dollar);
+  const dollarBase=dollar?.value-dollarMove;
+  const dollarPct=dollarMove!==null&&dollarBase>0?100*dollarMove/dollarBase:null;
+  const sign=(v,d=2)=>Number.isFinite(v)?(v>0?"+":"")+nf(v,d):"";
+  const aligned=two&&dollar&&Math.abs(day(two.date)-day(dollar.date))<=3*86400000&&today-Math.min(day(two.date),day(dollar.date))<=7*86400000;
+  let tone="mixed",headline="Gemischtes Umfeld",reason="Dollar und US-Zweijahresrendite zeigen keine gemeinsame klare Richtung.";
+  if(!aligned||yieldMove===null||dollarPct===null){
+   tone="unknown";headline="Nicht beurteilbar";reason="Für Dollar und Zweijahresrendite fehlen ausreichend zeitnahe, vergleichbare Verlaufsdaten.";
+  }else if(yieldMove>=0.05&&dollarPct>=0.25){
+   tone="headwind";headline="Eher Gegenwind";reason="Dollar und US-Zweijahresrendite sind im kurzen Vergleich gestiegen.";
+  }else if(yieldMove<=-0.05&&dollarPct<=-0.25){
+   tone="tailwind";headline="Eher Rückenwind";reason="Dollar und US-Zweijahresrendite sind im kurzen Vergleich gefallen.";
   }
-  if(!fredShown)parts.push('<p class="scanMicro scan-detail-line">FRED-Zeitreihen nicht verfügbar.</p>');
-  const release=validMacro?macro.fed_releases?.[0]:null;
-  if(release?.title&&/^https:\/\/www\.federalreserve\.gov\//.test(release.url)){
-   parts.push('<p class="scanMicro scan-detail-line">Letzte Fed-Mitteilung: <a href="'+esc(release.url)+'" target="_blank" rel="noopener noreferrer">'+esc(release.title)+'</a></p>');
-  }else parts.push('<p class="scanMicro scan-detail-line">Keine geprüfte Fed-Mitteilung im Feed.</p>');
-  box.innerHTML=parts.join('');
+  const link=(url,label)=>'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>';
+  const fred=key=>"https://fred.stlouisfed.org/series/"+key;
+  const card=(title,value,detail,source)=>'<div class="macro-card"><h3>'+esc(title)+'</h3><div class="macro-value">'+esc(value)+'</div><p>'+esc(detail)+'</p>'+source+'</div>';
+  const release=validMacro?(macro.fomc_statement||macro.fed_releases?.find(x=>/\bissues FOMC statement\b/i.test(x?.title||""))):null;
+  const fedOK=release&&/^https:\/\/www\.federalreserve\.gov\/newsevents\/pressreleases\/monetary\d{8}[a-z]\.htm$/.test(release.url||"")&&/\bissues FOMC statement\b/i.test(release.title||"")&&Date.parse(release.published)<=Date.now();
+  const fedCalendar=link("https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm","Offizieller Fed-Kalender ↗");
+  const stamp=validMacro?"Quellen geprüft: "+new Date(macro.generated_at).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})+" Uhr":"Makro-Feed fehlt oder ist veraltet. Keine alten Werte als aktuell angezeigt.";
+  box.innerHTML='<div class="macro-grid">'+
+   card("Fed-Leitzins",rate,upper?rangeLabel+" · Stand "+dateText(upper):"Keine geprüfte Zinsangabe.",link(fred("DFEDTARU"),"FRED ↗"))+
+   card("US-Inflation",fmt(inflation),inflation?(cpi?"CPI":"PCE (CPI-Vergleich fehlt)")+" zum Vorjahr · "+monthText(inflation):"Kein aktueller Vorjahresvergleich im Feed.",link(fred(!cpi&&pce?"PCEPI":"CPIAUCNS"),"FRED ↗"))+
+   card("US-Renditen",fmt(two),two?"2 Jahre · "+dateText(two)+(yieldMove!==null?" · "+sign(yieldMove*100,0)+" bp":""):"2 Jahre · kein geprüfter Wert",ten?link(fred("DGS10"),"10 Jahre: "+fmt(ten)+" · "+dateText(ten)+" ↗"):link(fred("DGS2"),"FRED ↗"))+
+   card("US-Dollar",fmt(dollar,""),dollar?"Breiter Dollarindex · "+dateText(dollar)+(dollarPct!==null?" · "+sign(dollarPct)+" %":""):"Kein geprüfter Dollarindexwert.",link(fred("DTWEXBGS"),"FRED ↗"))+
+   '</div><div class="macro-fed"><h3>Fed-Kommunikation</h3><p>'+(fedOK?link(release.url,"Letztes geprüftes FOMC-Statement ↗")+" · "+esc(new Date(release.published).toLocaleDateString("de-DE",{timeZone:"America/New_York"})):"Kein geprüftes FOMC-Statement im Feed.")+'</p>'+fedCalendar+'</div>'+
+   '<div class="macro-btc '+tone+'"><h3>₿ Bitcoin · Makrobild</h3><strong>'+headline+'</strong><p>'+reason+'</p><p>Nur Umfeld. Für deinen Bias zählt die H4/H1-Preisstruktur, nicht diese Karte.</p><details><summary>Wie entsteht das Makrobild?</summary><p>Vergleich über fünf Beobachtungen je Reihe. Ab 5 Basispunkten bei der Zweijahresrendite und 0,25 % beim Dollar in derselben Richtung wird das Umfeld eingeordnet. Inflation und Fed bleiben separat sichtbar. Keine Kursprognose.</p></details></div>'+
+   '<p class="scanMicro macro-stamp">'+esc(stamp)+'</p>';
  }
  function renderEvents(upcoming,validEvents){
   const box=document.getElementById("scanEvents"), e=upcoming[0];
