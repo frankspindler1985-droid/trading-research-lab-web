@@ -5,7 +5,11 @@ const quoteMap={
  "BTC-USDT":"BTCUSDT.P","SOL-USDT":"SOLUSDT.P","ETH-USDT":"ETHUSDT.P","XRP-USDT":"XRPUSDT.P","HYPE-USDT":"HYPEUSDT.P","ADA-USDT":"ADAUSDT.P","ZEC-USDT":"ZECUSDT.P","XAUT-USDT":"XAUTUSDT.P",
  "BTC-USDC":"BTCUSDC.P"
 };
-const state={pair:"BTC-USDT",interval:"60"};
+const validIntervals=new Set(["5","15","60","240","D","W"]);
+let savedInterval="15";
+try{const v=localStorage.getItem("labChartInterval");if(validIntervals.has(v))savedInterval=v;}catch(e){}
+const state={pair:"BTC-USDT",interval:savedInterval};
+let fullscreen=false;
 function safePair(x){return /^[A-Z0-9]+-(USDT|USDC)$/.test(x);}
 function chartSymbol(pair){const t=quoteMap[pair];return t?"BINGX:"+t:null;}
 function url(pair){return "https://bingx.com/en/perpetual/"+encodeURIComponent(pair);}
@@ -49,7 +53,20 @@ function render(){
 const picker=$("bingxPair");
 Object.keys(quoteMap).forEach(p=>{const o=document.createElement("option");o.value=p;o.textContent=p;picker.append(o)});
 picker.addEventListener("change",()=>{state.pair=picker.value;render()});
-$("bingxTimeframe").addEventListener("change",()=>{state.interval=$("bingxTimeframe").value;render()});
+$("bingxTimeframe").addEventListener("change",()=>{state.interval=$("bingxTimeframe").value;try{localStorage.setItem("labChartInterval",state.interval)}catch(e){}render()});
+const chartPanel=$("bingxChart").closest(".livePanel");
+const fullButton=$("bingxFullscreen");
+function toggleFullscreen(force){
+ fullscreen=(typeof force==="boolean")?force:!fullscreen;
+ chartPanel.classList.toggle("bingxFullscreenPanel",fullscreen);
+ document.body.classList.toggle("bingxFullscreenMode",fullscreen);
+ fullButton.textContent=fullscreen?"✕ Vollbild beenden":"⛶ Vollbild";
+ fullButton.setAttribute("aria-pressed",String(fullscreen));
+ // Reinitialize TradingView after the container has its new dimensions.
+ requestAnimationFrame(()=>requestAnimationFrame(render));
+}
+fullButton.addEventListener("click",()=>toggleFullscreen());
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fullscreen)toggleFullscreen(false)});
 $("bingxReload").addEventListener("click",render);
 // Order History row click: use the actual pair from the row, no proxy symbols.
 document.addEventListener("click",e=>{
@@ -59,7 +76,9 @@ document.addEventListener("click",e=>{
  if(!safePair(pair))return;
  if(![...picker.options].some(o=>o.value===pair)){const opt=document.createElement("option");opt.value=pair;opt.textContent=pair;picker.appendChild(opt)}
  state.pair=pair;render();
- $("bingxLiveModule").scrollIntoView({behavior:"smooth",block:"start"});
+ const marketTab=document.getElementById("labTab-markets");
+ if(marketTab)marketTab.click();
+ else document.getElementById("bingxChart")?.scrollIntoView({behavior:"smooth",block:"start"});
 });
 // Watchlist shortcut: clicking a known crypto instrument selects its BingX contract.
 document.addEventListener("click",e=>{
