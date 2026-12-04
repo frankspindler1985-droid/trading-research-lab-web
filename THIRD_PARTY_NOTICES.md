@@ -3,7 +3,7 @@
 Coin marks in the BingX ticker only identify the quoted assets. Trademark
 rights, where applicable, remain with their respective owners.
 
-- BTC, SOL, ETH, XRP, ADA, ZEC: [Cryptocurrency Icons](https://github.com/spothq/cryptocurrency-icons/tree/1a63530be6e374711a8554f31b17e4cb92c25fa5), [CC0 1.0](https://github.com/spothq/cryptocurrency-icons/blob/1a63530be6e374711a8554f31b17e4cb92c25fa5/LICENSE.md).
+- BTC, SOL, ETH, XRP, ADA, ZEC, BNB: [Cryptocurrency Icons](https://github.com/spothq/cryptocurrency-icons/tree/1a63530be6e374711a8554f31b17e4cb92c25fa5), [CC0 1.0](https://github.com/spothq/cryptocurrency-icons/blob/1a63530be6e374711a8554f31b17e4cb92c25fa5/LICENSE.md).
 - HYPE: [Crypto-logo-cdn](https://github.com/madenix/Crypto-logo-cdn/blob/3582a997395b7d4ca1af086cb192fdd85bc1a1d8/Logos/HYPE.svg) by madenix. The upstream [README](https://github.com/madenix/Crypto-logo-cdn/blob/3582a997395b7d4ca1af086cb192fdd85bc1a1d8/README.md#-license) declares the MIT license. The icon is rasterized and embedded locally.
 
 ## MIT license for the HYPE icon
