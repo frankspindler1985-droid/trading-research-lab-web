@@ -27,11 +27,11 @@ jobs:
       - name: Package dashboard files and version manifest
         run: python3 tools/build_dashboard.py _site
       - name: Fetch public BingX prices and US high-impact events
-        run: cd _site && python3 ../tools/generate_feeds.py
+        run: cd _site && python3 ../tools/generate_feeds.py && python3 ../tools/generate_macro.py
       - name: Validate dashboard JavaScript and embedded scripts
         run: |
           set -e
-          python3 -m py_compile tools/generate_feeds.py
+          python3 -m py_compile tools/generate_feeds.py tools/generate_macro.py
           for file in exchange-import.js ledger-import.js bingx-live.js performance-home.js; do node --check "$file"; done
           python3 - <<'PY'
           from html.parser import HTMLParser
