@@ -1,0 +1,31 @@
+name: Dashboard health checks
+on:
+  pull_request:
+    paths:
+      - 'tools/check_dashboard_health.py'
+      - 'tests/test_dashboard_health.py'
+      - '.github/workflows/dashboard-health.yml'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Publish Dashboard for In-App Updates']
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  health:
+    if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -p test_dashboard_health.py
+      - name: Verify the deployed package and market feed
+        if: github.event_name != 'pull_request'
+        run: |
+          python3 tools/build_dashboard.py /tmp/expected-dashboard
+          python3 tools/check_dashboard_health.py --expected-manifest /tmp/expected-dashboard/manifest.json --attempts 2
