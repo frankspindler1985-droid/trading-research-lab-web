@@ -1,6 +1,7 @@
 -- Trading Research Lab: private family workspace schema.
 -- Run in a private Supabase project SQL editor; NEVER publish your CSV data or service-role key.
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 create table if not exists public.lab_workspaces (
   id uuid primary key default gen_random_uuid(),
   created_by uuid not null references auth.users(id),
@@ -64,9 +65,9 @@ returns text language plpgsql security definer set search_path = '' as $$
 declare invite text;
 begin
   if not public.lab_is_member(w) then raise exception 'Access denied'; end if;
-  invite := encode(gen_random_bytes(18),'hex');
+  invite := encode(extensions.gen_random_bytes(18),'hex');
   insert into public.lab_invitations(code_hash,workspace_id,expires_at,created_by)
-     values(encode(digest(invite,'sha256'),'hex'),w,now()+interval '7 days',auth.uid());
+     values(encode(extensions.digest(invite,'sha256'),'hex'),w,now()+interval '7 days',auth.uid());
   return invite;
 end;
 $$;
@@ -76,12 +77,12 @@ declare w uuid;
 begin
   if auth.uid() is null then raise exception 'Login required'; end if;
   select workspace_id into w from public.lab_invitations
-    where code_hash=encode(digest(invite,'sha256'),'hex') and expires_at>now();
+    where code_hash=encode(extensions.digest(invite,'sha256'),'hex') and expires_at>now();
   if w is null then raise exception 'Invalid or expired invitation'; end if;
   insert into public.lab_members(workspace_id,user_id,role)
      values(w,auth.uid(),'editor') on conflict do nothing;
   -- Single-use invite avoids uncontrolled sharing.
-  delete from public.lab_invitations where code_hash=encode(digest(invite,'sha256'),'hex');
+  delete from public.lab_invitations where code_hash=encode(extensions.digest(invite,'sha256'),'hex');
   return w;
 end;
 $$;
