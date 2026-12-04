@@ -569,6 +569,8 @@ function setup(){
  perf.appendChild(root);
  if(config){$("cUrl").value=config.url||"";$("cKey").value=config.key||"";}
  status((config?"Supabase-Server bereit. ":"Projekt noch nicht konfiguriert. ")+(token?.access_token?"✅ Sitzung vorhanden. ":"Nicht angemeldet. ")+(workspace?"Gemeinsamer Bereich verknüpft.":""));
+ const previous=sessionStorage.getItem("trl-last-cloud-download");
+ if(previous){uploadNotice(previous);sessionStorage.removeItem("trl-last-cloud-download");}
  bind();
  if(token?.access_token)guard(async()=>{await restoreWorkspace()});
 }
@@ -602,8 +604,11 @@ async function rpc(name,body){await refresh();return request("/rest/v1/rpc/"+nam
 async function docs(){
  await refresh();if(!workspace)throw Error("Zuerst gemeinsamen Bereich wählen.");
  const rows=await request("/rest/v1/lab_docs?workspace_id=eq."+encodeURIComponent(workspace)+"&select=doc_key,payload,version");
- if(!Array.isArray(rows)||rows.length!==3)throw Error("Kein Cloud-Zugriff oder Dokumente unvollständig.");
- return rows;
+ if(!Array.isArray(rows))throw Error("Cloud-Dokumente konnten nicht gelesen werden.");
+ for(const key of ["orders","ledger","journal"]){
+  if(!rows.some(row=>row.doc_key===key))throw Error("Cloud-Dokument fehlt: "+key);
+ }
+ return rows.filter(row=>["orders","ledger","journal","metrics"].includes(row.doc_key));
 }
 async function guard(fn){
  if(busy)return;busy=true;
@@ -656,35 +661,56 @@ function bind(){
  });
  on("cPush",async()=>{
   uploadNotice("Verbindung zur Cloud wird geprüft …");
-  const rows=await docs();
+  const rows=(await docs()).filter(row=>["orders","ledger","journal"].includes(row.doc_key));
   if(rows.some(r=>r.version>0&&versions[r.doc_key]===undefined))throw Error("Cloud enthält bereits Daten. Erst herunterladen, sonst droht Überschreiben.");
   if(rows.some(r=>versions[r.doc_key]!==undefined&&versions[r.doc_key]!==r.version))throw Error("Cloud wurde auf anderem Gerät bearbeitet. Bitte neu laden.");
-  if(!confirm("Lokale Trades, Buchungen und Journal ersetzen die gemeinsame Cloud-Version. Fortfahren?"))return;
+  const localOrderCount=JSON.parse(localStorage.getItem(keys.orders)||"[]").length;
+  const localLedgerCount=JSON.parse(localStorage.getItem(keys.ledger)||"[]").length;
+  if(!localOrderCount&&!localLedgerCount&&rows.some(r=>r.version>0))throw Error("Keine lokalen BingX-Daten: Bestehende Cloud-Daten werden nicht mit leeren Listen überschrieben.");
+  if(!confirm("Lokale Trading-Daten ("+localOrderCount+" Orders und "+localLedgerCount+" Buchungen) ersetzen die gemeinsame Cloud-Version. Fortfahren?")){uploadNotice("Upload abgebrochen. Cloud-Daten unverändert.");return;}
   let done=0;
   for(const row of rows){
-   uploadNotice("Übertrage "+(done+1)+" von "+rows.length+" Datensätzen …");
+   uploadNotice("Übertrage "+(done+1)+" von "+rows.length+" Dokumenten …");
    const key=keys[row.doc_key];
    const content=JSON.parse(localStorage.getItem(key)||(row.doc_key==="journal"?"{}":"[]"));
    const updated=await rpc("lab_save_doc",{w:workspace,k:row.doc_key,content,expected_version:row.version});
    versions[row.doc_key]=updated;done++;
   }
   sessionStorage.setItem(versionKey,JSON.stringify(versions));
-  const nOrders=JSON.parse(localStorage.getItem(keys.orders)||"[]").length;
-  const nLedger=JSON.parse(localStorage.getItem(keys.ledger)||"[]").length;
-  uploadNotice("✅ Upload erfolgreich: "+nOrders+" Orders und "+nLedger+" Transaktionsbuchungen gespeichert. Jetzt kannst du deinen Einladungscode erstellen.");
+  uploadNotice("✅ Upload erfolgreich: "+localOrderCount+" Orders und "+localLedgerCount+" Transaktionsbuchungen gespeichert.");
   status("✅ Gemeinsame Daten hochgeladen. Auf dem zweiten Gerät nun Cloud-Daten laden.");
  });
  on("cPull",async()=>{
+  uploadNotice("Cloud-Daten werden geprüft …");
   const rows=await docs();
-  if(rows.every(r=>r.version===0))throw Error("Cloud enthält noch keine hochgeladenen Daten.");
-  if(!confirm("Gemeinsame Cloud-Daten ersetzen lokale Trading-Daten. Hast du ein Backup erstellt? Fortfahren?"))return;
+  const orderDoc=rows.find(row=>row.doc_key==="orders");
+  const ledgerDoc=rows.find(row=>row.doc_key==="ledger");
+  if(!Array.isArray(orderDoc?.payload)||!Array.isArray(ledgerDoc?.payload))throw Error("Der Cloud-Datenbestand hat ein unerwartetes Format.");
+  const orderCount=orderDoc.payload.length, ledgerCount=ledgerDoc.payload.length;
+  if(!orderCount&&!ledgerCount)throw Error("Im gemeinsamen Bereich sind noch keine BingX-Daten gespeichert.");
+  uploadNotice("Bereit zum Laden: "+orderCount+" Orders und "+ledgerCount+" Buchungen in der Cloud gefunden.");
+  if(!confirm("Gemeinsame Daten laden: "+orderCount+" Orders und "+ledgerCount+" Buchungen. Diese ersetzen deine lokal gespeicherten Trading-Daten auf diesem Gerät. Vorher ggf. Backup erstellen. Fortfahren?")){uploadNotice("Download abgebrochen. Lokale Daten unverändert.");return;}
   for(const row of rows){
-   if(row.doc_key==="journal"&&!Array.isArray(row.payload?.assets))continue;
-   if(row.doc_key!=="journal"&&!Array.isArray(row.payload))continue;
-   localStorage.setItem(keys[row.doc_key],JSON.stringify(row.payload));versions[row.doc_key]=row.version;
+   if(row.doc_key==="metrics"){
+     if(row.payload&&typeof row.payload==="object"&&!Array.isArray(row.payload)){
+       localStorage.setItem("trading-lab-shared-volume-v1",JSON.stringify(row.payload));
+       versions.metrics=row.version;
+     }
+   }else if(row.doc_key==="journal"){
+     if(row.payload&&typeof row.payload==="object"&&!Array.isArray(row.payload)){
+       localStorage.setItem(keys.journal,JSON.stringify(row.payload));versions.journal=row.version;
+     }
+   }else if(["orders","ledger"].includes(row.doc_key)&&Array.isArray(row.payload)){
+     localStorage.setItem(keys[row.doc_key],JSON.stringify(row.payload));versions[row.doc_key]=row.version;
+   }
   }
   sessionStorage.setItem(versionKey,JSON.stringify(versions));
-  status("Daten übernommen. Dashboard wird neu geladen.");location.reload();
+  sessionStorage.setItem("trl-last-cloud-download","✅ Download erfolgreich: "+orderCount+" Orders und "+ledgerCount+" Buchungen übernommen.");
+  uploadNotice("✅ Download erfolgreich: "+orderCount+" Orders und "+ledgerCount+" Buchungen übernommen.");
+  status("✅ Gemeinsame Daten geladen. Performance wird aktualisiert.");
+  window.dispatchEvent(new Event("lab-volume-updated"));
+  window.dispatchEvent(new Event("lab-data-imported"));
+  setTimeout(()=>window.location.reload(),1200);
  });
  window.addEventListener("lab-data-imported",()=>{
   if(token&&workspace)status("Neue CSV-Daten importiert. Jetzt „Lokale Daten in Cloud speichern“ drücken, damit sie auch auf dem zweiten Gerät ankommen.");
