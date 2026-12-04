@@ -2,6 +2,7 @@
 """Verified macro context for the public futures scanner. Data, not unsourced narratives."""
 import csv
 import io
+import zipfile
 import json
 import urllib.request
 from datetime import datetime, timezone
@@ -27,7 +28,27 @@ def download(url):
         return res.read(1400000)
 
 def parse_fred(data):
-    rows = list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
+    # FRED sometimes ZIP-packages multiple frequencies into separate CSV files
+    # even when the graph download path ends in .csv. Do not decode ZIP as text.
+    if data.startswith(b"PK\\x03\\x04"):
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            members = [name for name in archive.namelist() if name.lower().endswith(".csv")]
+            if not members or len(members) > 30:
+                raise ValueError("Unexpected FRED archive layout")
+            rows_by_date = {}
+            for name in members:
+                if archive.getinfo(name).file_size > 3000000:
+                    raise ValueError("FRED archive member oversized")
+                chunk = archive.read(name).decode("utf-8-sig")
+                for row in csv.DictReader(io.StringIO(chunk)):
+                    date = row.get("observation_date") or row.get("DATE") or ""
+                    merged = rows_by_date.setdefault(date, {"observation_date": date})
+                    for key in SERIES:
+                        if row.get(key) not in (None, ""):
+                            merged[key] = row[key]
+            rows = list(rows_by_date.values())
+    else:
+        rows = list(csv.DictReader(io.StringIO(data.decode("utf-8-sig"))))
     out = {}
     today = datetime.now(timezone.utc).date()
     for key, title in SERIES.items():
