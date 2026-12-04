@@ -38,9 +38,9 @@ jobs:
               data=Path(path).read_bytes()
               if len(data)>2_000_000: raise RuntimeError(f'{path} is too large')
               hashes[path]=hashlib.sha256(data).hexdigest()
-          Path('manifest.json').write_text(json.dumps({'version':12,'files':hashes},indent=2)+'\n',encoding='utf-8')
+          Path('manifest.json').write_text(json.dumps({'version':13,'files':hashes},indent=2)+'\n',encoding='utf-8')
           Path('.nojekyll').touch()
-          print('Created dashboard v12 manifest')
+          print('Created dashboard v13 manifest')
           PY
       - name: Fetch public BingX prices and US high-impact events
         run: python3 tools/generate_feeds.py
