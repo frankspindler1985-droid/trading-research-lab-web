@@ -121,7 +121,7 @@ function embedCalendar(){
    const d=new Date(e.date),past=d.getTime()<now.getTime();
    const hasActual=e.actual!==null&&e.actual!==undefined&&String(e.actual).trim()!=="";
    const value=(label,n,extra="")=>'<div class="econValue '+extra+'"><span class="econLabel">'+label+'</span><b>'+esc(n||"–")+'</b></div>';
-   return '<div class="econEvent"><time>'+esc(time(d))+'</time><div><strong>'+esc(e.title)+'</strong><small>🇺🇸 ★★★'+(!past?' · geplant':hasActual?' · veröffentlicht':' · Ergebnis offen')+'</small>'+
+   return '<div class="econEvent"><time>'+esc(time(d))+'</time><div><strong>'+esc(e.title)+'</strong><small>🇺🇸 ★★★'+(!past?' · geplant':hasActual?' · veröffentlicht':' · Ist-Wert fehlt')+'</small>'+
       '<div class="econValues">'+value("Tatsächlich",hasActual?e.actual:"–",hasActual?"actual":"missing")+value("Erwartet",e.forecast)+value("Vorher",e.previous)+'</div></div></div>';
   }).join("");
   const future=events.find(e=>new Date(e.date)>=now);
