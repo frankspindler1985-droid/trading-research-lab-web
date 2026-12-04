@@ -1,0 +1,45 @@
+name: Live market on-demand smoke test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/live-market/index.ts'
+      - 'performance-home.js'
+      - '.github/workflows/live-market.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-live-market:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch live BingX research via deployed Supabase function
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, datetime
+          url='https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?test=1'
+          req=urllib.request.Request(url,headers={
+              'Origin':'https://frankspindler1985-droid.github.io',
+              'Accept':'application/json'})
+          with urllib.request.urlopen(req,timeout=45) as res:
+              assert res.status==200, res.status
+              assert res.headers.get('Access-Control-Allow-Origin')=='https://frankspindler1985-droid.github.io', 'CORS header missing'
+              body=json.load(res)
+          now=datetime.datetime.now(datetime.timezone.utc)
+          at=datetime.datetime.fromisoformat(body['generated_at'].replace('Z','+00:00'))
+          assert abs((now-at).total_seconds())<120, 'Response timestamp not recent'
+          assert body.get('fetch_mode')=='live_request', 'Not the live API'
+          assert body.get('analysis_mode')=='closed_candles_only', 'Wrong analysis mode'
+          markets=body.get('markets') or []
+          assert len(markets)==7, f'Expected 7 markets, got {len(markets)}'
+          verified=[m for m in markets if m.get('analysis_status')=='ok']
+          assert verified, 'No fully verified H1/H4 analyses: '+str(body.get('errors'))
+          for m in verified:
+              for key in ('closed_h1_at','closed_h4_at'):
+                  ts=datetime.datetime.fromisoformat(m[key].replace('Z','+00:00'))
+                  age=(now-ts).total_seconds()
+                  limit= (1 if key=='closed_h1_at' else 4)*3600+45*60
+                  assert 0<=age<=limit, f'Stale candle {key}: {age}'
+          print('Verified',len(verified),'of',len(markets),'BingX markets; errors:',body.get('errors'))
+          PY
