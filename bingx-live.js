@@ -234,6 +234,11 @@ function initCryptoTicker(){
  wrapper.innerHTML='<div class="tickerMeta"><span>◉ Krypto-Kurse · BingX</span><span id="tickerDataAge">Daten werden geladen …</span></div><div class="tickerWindow"><div id="tickerTrack" class="tickerTrack"><span class="tickerPlaceholder">BTC · ETH · SOL · XRP · ADA · HYPE · ZEC – Marktdaten werden geladen …</span></div></div>';
  nav.insertAdjacentElement("afterend",wrapper);
  const track=wrapper.querySelector("#tickerTrack"),meta=wrapper.querySelector("#tickerDataAge");
+
+ const symbols=["BTC-USDT","SOL-USDT","HYPE-USDT","ETH-USDT","XRP-USDT","ADA-USDT","ZEC-USDT"];
+ const placeholder=symbols.map(symbol=>'<span class="tickerCoin" data-symbol="'+symbol+'"><b>'+symbol.split("-")[0]+'</b><strong class="tickerPrice">–</strong><em class="unknown">–</em></span>').join("");
+ track.innerHTML='<div class="tickerGroup">'+placeholder+'</div><div class="tickerGroup" aria-hidden="true">'+placeholder+'</div>';
+
  let busy=false;
  const esc=x=>String(x??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
  function formatPrice(n){return Number(n).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:Number(n)<1?5:2})}
@@ -249,7 +254,7 @@ function initCryptoTicker(){
    const markets=payload.markets.filter(m=>Number.isFinite(Number(m.price))&&Number(m.price)>0);
    if(!markets.length)throw Error("Keine Kurse verfügbar");
    const stale=age>35*60000;
-   meta.textContent=(stale?"⚠ Veraltet · ":"Momentaufnahme · ")+formatAge(Math.max(0,age))+" alt";
+   if(Date.now()-liveReceivedAt>20000)meta.textContent=(stale?"⚠ Veraltet · ":"Momentaufnahme · ")+formatAge(Math.max(0,age))+" alt";
    const parts=markets.map(m=>{
     const change=Number(m.change24h),isChange=Number.isFinite(change);
     return '<span class="tickerCoin" data-symbol="'+esc(m.symbol)+'"><b>'+esc(m.symbol.replace("-USDT",""))+'</b><strong class="tickerPrice">'+esc(formatPrice(m.price))+' USDT</strong><em class="'+(isChange?(change>=0?"up":"down"):"unknown")+'">'+(isChange?(change>=0?"+":"")+change.toLocaleString("de-DE",{maximumFractionDigits:2})+" %":"–")+'</em></span>';
@@ -257,12 +262,12 @@ function initCryptoTicker(){
    track.innerHTML='<div class="tickerGroup">'+parts+'</div><div class="tickerGroup" aria-hidden="true">'+parts+'</div>';
    track.classList.toggle("tickerStale",stale);
   }catch(err){
-   meta.textContent="⚠ Kursdaten nicht verfügbar";
-   track.innerHTML='<span class="tickerPlaceholder">Aktuelle Kurse konnten nicht geladen werden – keine Schätzwerte.</span>';
+   if(Date.now()-liveReceivedAt>20000)meta.textContent="⚠ BingX-Kursfeed derzeit nicht verfügbar";
+   // Do not wipe verified live quotes or placeholders on snapshot failure.
   }finally{busy=false}
  }
 
- const symbols=["BTC-USDT","SOL-USDT","HYPE-USDT","ETH-USDT","XRP-USDT","ADA-USDT","ZEC-USDT"];
+
  let socket=null,retry=null,liveReceivedAt=0,retries=0;
  async function decodeFrame(payload){
   if(typeof payload==="string")return payload;
@@ -272,18 +277,20 @@ function initCryptoTicker(){
  }
  function displayLive(symbol,quote,percentage){
   if(!symbols.includes(symbol)||!Number.isFinite(quote)||quote<=0)return;
-  liveReceivedAt=Date.now();
+  let updated=0;
   for(const node of track.querySelectorAll(".tickerCoin")){
    if(node.dataset.symbol!==symbol)continue;
    const price=node.querySelector(".tickerPrice");
-   if(price)price.textContent=formatPrice(quote)+" USDT";
+   if(price){price.textContent=formatPrice(quote)+" USDT";updated++;}
    if(Number.isFinite(percentage)){
     const change=node.querySelector("em");
     if(change){change.className=percentage>=0?"up":"down";change.textContent=(percentage>=0?"+":"")+percentage.toLocaleString("de-DE",{maximumFractionDigits:2})+" %";}
    }
   }
+  if(!updated)return;
+  liveReceivedAt=Date.now();
   track.classList.remove("tickerStale");
-  meta.textContent="● LIVE · BingX Perpetual · Kursmeldungen";
+  meta.textContent="● LIVE · BingX Perpetual";
  }
  function stopSocket(){
   clearTimeout(retry);retry=null;
