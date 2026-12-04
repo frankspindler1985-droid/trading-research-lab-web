@@ -128,6 +128,62 @@ function embedCalendar(){
   headline("Kalenderdaten nicht erreichbar – vor dem Trading direkt prüfen.");
  });
 }
+
+function initFreeMarketScanner(){
+ const host=document.getElementById("labView-setups");
+ if(!host||document.getElementById("marketScanner"))return;
+ const panel=document.createElement("section");
+ panel.id="marketScanner";
+ panel.innerHTML='<div class="scanHeader"><div><h2 style="margin:0 0 4px">BingX-Marktübersicht</h2><p class="scanMeta">Kostenloser Scanner · H1/H4 nur abgeschlossene Kerzen · kein Handelssignal</p></div><button id="scanRefresh" class="btn" type="button">Daten prüfen</button></div><p id="scanFreshness" class="scanMeta" role="status">Marktdaten werden geladen …</p><div id="scanGrid" class="scanGrid"></div><p class="scanMeta">EMA 20/50 und RSI 14 sind rein technische Momentaufnahmen. Orderblöcke, VAH/VAL und AMT-Volumenprofile werden hier ausdrücklich noch nicht automatisch erkannt. Keine Anlageempfehlung.</p>';
+ host.prepend(panel);
+ const button=panel.querySelector("#scanRefresh"),output=panel.querySelector("#scanGrid"),fresh=panel.querySelector("#scanFreshness");
+ const escape=x=>String(x??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+ const ageFormat=ms=>ms<60000?"unter 1 Minute":ms<3600000?Math.floor(ms/60000)+" Minuten":(ms/3600000).toFixed(1).replace(".",",")+" Stunden";
+ const dateFormat=v=>{const d=new Date(v);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(d):"unbekannt"};
+ const priceFormat=v=>Number(v).toLocaleString("de-DE",{maximumFractionDigits:Number(v)<1?5:2});
+ let busy=false,lastFetch=0;
+ async function check(force=false){
+  if(busy||!force&&Date.now()-lastFetch<240000)return;
+  busy=true;button.disabled=true;fresh.textContent="Aktuellen Datenstand prüfen …";
+  try{
+   const url="https://frankspindler1985-droid.github.io/trading-research-lab-web/market_snapshot.json?t="+Date.now();
+   const res=await fetch(url,{cache:"no-store"});
+   if(!res.ok)throw Error("Feed HTTP "+res.status);
+   const data=await res.json(),stamp=new Date(data.generated_at),age=Date.now()-stamp.getTime();
+   if(!Number.isFinite(age)||age < -120000)throw Error("Ungültiger Zeitstempel im Marktdatenfeed.");
+   if(data.status!=="ok"||!Array.isArray(data.markets)||!data.markets.length)throw Error("Der BingX-Feed enthält keine gültigen Marktwerte.");
+   if(data.analysis_mode!=="closed_candles_only")throw Error("Der Feed wurde noch nicht auf abgeschlossene Kerzen umgestellt.");
+   const stale=age>35*60000;
+   fresh.textContent=(stale?"⚠ Veraltete Daten – nicht als aktuelles Marktsignal verwenden. ":"✅ Datenfeed verfügbar. ")+"Erstellt: "+dateFormat(stamp)+" · Datenalter: "+ageFormat(age)+" · Aktualisierung über GitHub Actions (geplant alle 15 Minuten, Ausführungen können verspätet sein).";
+   output.innerHTML=data.markets.map(m=>{
+     const h1=m.h1||{},h4=m.h4||{};
+     const valid=[h1.ema20,h1.ema50,h1.rsi14,h4.ema20,h4.ema50,h4.rsi14].every(Number.isFinite);
+     const bias=x=>Number(x.ema20)>Number(x.ema50)?"Aufwärts":Number(x.ema20)<Number(x.ema50)?"Abwärts":"Neutral";
+     const b1=valid?bias(h1):"Unbekannt",b4=valid?bias(h4):"Unbekannt";
+     const aligned=valid&&b1===b4;
+     const state=stale?"Daten veraltet":!valid?"Nicht verfügbar":aligned?"H1/H4 gleichgerichtet":"H1/H4 uneinheitlich";
+     const tone=stale||!valid?"none":aligned?(b1==="Aufwärts"?"long":b1==="Abwärts"?"short":"none"):"none";
+     return '<article class="scanCard"><h3>'+escape(m.symbol)+'</h3><div class="scanPrice">'+(Number.isFinite(Number(m.price))?escape(priceFormat(m.price)):"–")+' <span class="scanMeta">USDT</span></div><span class="scanBias '+tone+'">'+escape(state)+'</span>'+
+     '<div class="scanMeta" style="margin-top:12px">H1 EMA20/50: '+(valid?escape(priceFormat(h1.ema20))+' / '+escape(priceFormat(h1.ema50)):"–")+' · RSI '+(valid?escape(h1.rsi14):"–")+
+     '<div>H4 EMA20/50: '+(valid?escape(priceFormat(h4.ema20))+' / '+escape(priceFormat(h4.ema50)):"–")+' · RSI '+(valid?escape(h4.rsi14):"–")+'</div>'+
+     '<div>H1 geschlossen: '+escape(dateFormat(m.closed_h1_at))+' Uhr · H4: '+escape(dateFormat(m.closed_h4_at))+' Uhr</div></div>'+
+     '<div class="scanMeta">Bewertung: '+(valid?"EMA-Lage H1 "+escape(b1)+", H4 "+escape(b4)+".":"Indikatoren unvollständig.")+'</div></article>';
+   }).join("");
+   if(data.errors?.length)fresh.textContent+=" · "+data.errors.length+" Märkte nicht abrufbar.";
+   lastFetch=Date.now();
+  }catch(err){
+   fresh.textContent="⚠ Marktübersicht nicht aktuell verfügbar: "+err.message+" Keine Daten geschätzt.";
+   output.innerHTML="";
+  }finally{busy=false;button.disabled=false}
+ }
+ button.addEventListener("click",()=>check(true));
+ document.getElementById("labTab-setups")?.addEventListener("click",()=>check());
+ check(true);
+ // Refresh only while visible in the foreground. This does not claim background or push alerts.
+ setInterval(()=>{if(!document.hidden&&!host.hidden)check(true)},300000);
+}
+setTimeout(initFreeMarketScanner,0);
+
 window.TradingLabLive={refreshChart:render,refreshCalendar:embedCalendar};
 render();embedCalendar();
 })();
