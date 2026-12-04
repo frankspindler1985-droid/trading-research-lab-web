@@ -189,7 +189,7 @@ class Dashboard(unittest.TestCase):
         self.page.locator('#taxYear').select_option('2026')
         self.assertEqual(self.page.locator('#taxCapital').input_value(),'725')
 
-    def test_scanner_validates_ranked_volume_and_liquidity(self):
+    def test_scanner_ranks_volume_without_promoting_order_book_snapshots(self):
         now=self.now()
         def market(sym,price,up):
             h4={'ema20':price-2 if up else price-1,'ema50':price-4 if up else price+1,
@@ -204,9 +204,13 @@ class Dashboard(unittest.TestCase):
                                  'levels':2,'distance_pct':0.75}],
                         'asks':[{'low':price*1.005,'high':price*1.01,'notional_quote':9000,
                                  'levels':2,'distance_pct':0.75}]}}
+        zec=market('ZEC-USDT',938.00,True)
+        zec['liquidity']['bids'][0].update(low=934.32,high=935.53,distance_pct=0.33)
+        zec['liquidity']['asks'][0].update(low=938.49,high=939.83,distance_pct=0.12)
+        btc=market('BTC-USDT',100,True)
+        del btc['liquidity']
         payload={'status':'ok','analysis_mode':'closed_candles_only','fetch_mode':'live_request',
-                 'generated_at':now,'markets':[market('SOL-USDT',1.6,False),
-                    market('BTC-USDT',100,True)]}
+                 'generated_at':now,'markets':[market('SOL-USDT',1.6,False),btc,zec]}
         self.page.route('**/functions/v1/live-market*',lambda route:route.fulfill(json=payload))
         self.page.route('**/macro_research.json*',lambda route:route.fulfill(json={
             'status':'ok','generated_at':now,'series':{},'fed_releases':[]}))
@@ -215,12 +219,21 @@ class Dashboard(unittest.TestCase):
         self.page.locator('#scanRefresh').wait_for(state='visible')
         self.page.wait_for_function("!document.querySelector('#scanRefresh').disabled")
         self.page.locator('#scanRefresh').click()
-        self.page.wait_for_function("document.querySelectorAll('#scanGrid .scanCard[data-symbol]').length===2")
-        self.assertEqual(self.page.locator('#scanGrid .scanCard').first.get_attribute('data-symbol'),'BTC-USDT')
-        self.assertIn('Kauflimit-Bereich',self.page.locator('#scanGrid').inner_text())
+        self.page.wait_for_function("document.querySelectorAll('#scanGrid .scanCard[data-symbol]').length===3")
+        cards=self.page.locator('#scanGrid .scanCard[data-symbol]')
+        self.assertEqual(cards.evaluate_all("(cards) => cards.map(c => c.dataset.symbol)"),
+                         ['BTC-USDT','ZEC-USDT','SOL-USDT'])
+        for sym in ['BTC-USDT','ZEC-USDT']:
+            card=self.page.locator(f'#scanGrid [data-symbol="{sym}"]')
+            self.assertIn('Prüfpriorität 85 Punkte',card.inner_text())
+            self.assertIn('Keine belastbare Intraday-Zone',card.inner_text())
+        grid=self.page.locator('#scanGrid').inner_text()
+        for misleading in ['Kauflimit-Bereich','Verkaufslimit-Bereich','934,32','935,53',
+                           '938,49','939,83','nahe Orderbuch-Liquiditätszone']:
+            self.assertNotIn(misleading,grid)
         self.assertIn('RVOL',self.page.locator('#scanGrid').inner_text())
         self.assertNotIn('EMA20',self.page.locator('#scanGrid').inner_text())
-        self.assertEqual(self.page.locator('#scannerHeat .heatCell').count(),2)
+        self.assertEqual(self.page.locator('#scannerHeat .heatCell').count(),3)
         self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
         self.assertEqual(self.errors,[])
 
