@@ -114,11 +114,15 @@ grant execute on function public.lab_create_workspace(),public.lab_make_invite(u
 revoke execute on function public.lab_is_member(uuid),public.lab_create_workspace(),public.lab_make_invite(uuid),public.lab_join_workspace(text),public.lab_save_doc(uuid,text,jsonb,integer) from anon;
 -- NOTE: Back up locally before using "upload"; downloaded snapshot replaces local data by explicit consent.
 
+-- Preserve the existing production function's two-column return signature.
+-- CREATE OR REPLACE cannot change OUT columns on an already deployed function.
 create or replace function public.lab_my_workspaces()
-returns table(workspace_id uuid) language sql stable security definer set search_path = '' as $$
-  select m.workspace_id from public.lab_members m
-    where m.user_id=auth.uid() order by m.joined_at,m.workspace_id;
-$$;
+returns table(workspace_id uuid, joined_at timestamptz)
+language sql stable security definer set search_path = '' as $
+  select m.workspace_id,m.joined_at from public.lab_members m
+    where m.user_id=auth.uid() and auth.uid() is not null
+    order by m.joined_at,m.workspace_id;
+$;
 
 -- All three version checks and writes share the RPC transaction.
 create or replace function public.lab_save_snapshot(w uuid, documents jsonb, expected jsonb)
