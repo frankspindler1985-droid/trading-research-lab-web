@@ -41,6 +41,8 @@ def candles(symbol, interval):
     if not isinstance(rows, list) or len(rows) < 55:
         raise ValueError(f"Insufficient {interval} candles")
     parsed = []
+    current_price = None
+    current_price_at = None
     now_ms = int(time.time() * 1000)
     for row in rows:
         try:
@@ -50,8 +52,11 @@ def candles(symbol, interval):
             else:
                 t = int(row[0])
                 c = float(row[4])
-            if math.isfinite(c) and c > 0 and t > 0 and t + interval_ms <= now_ms - 5000:
-                parsed.append((t, c))
+            if math.isfinite(c) and c > 0 and t > 0:
+                if current_price_at is None or t > current_price_at:
+                    current_price, current_price_at = c, t
+                if t + interval_ms <= now_ms - 5000:
+                    parsed.append((t, c))
         except (ValueError, KeyError, TypeError, IndexError):
             continue
     parsed = sorted(set(parsed))
@@ -61,7 +66,8 @@ def candles(symbol, interval):
     closes = [close for _, close in parsed]
     if len(closes) < 55:
         raise ValueError("Too few valid candles")
-    return {"closes": closes, "last_closed_at": datetime.fromtimestamp((latest_timestamp + interval_ms) / 1000, tz=timezone.utc).isoformat()}
+    return {"closes": closes, "last_closed_at": datetime.fromtimestamp((latest_timestamp + interval_ms) / 1000, tz=timezone.utc).isoformat(),
+            "latest_price": current_price, "latest_price_candle_at": datetime.fromtimestamp(current_price_at / 1000, tz=timezone.utc).isoformat() if current_price_at else None}
 
 
 def ema(values, period):
@@ -96,10 +102,11 @@ for sym in SYMBOLS:
         time.sleep(1.2)  # BingX klines endpoint: at most 1 req/s per IP
         h4_data = candles(sym, "4h")
         h4 = h4_data["closes"]
-        price = h1[-1]
-        change24 = (price / h1[-25] - 1) * 100 if len(h1) >= 25 else None
+        price = h1_data["latest_price"] or h1[-1]
+        change24 = (price / h1[-24] - 1) * 100 if len(h1) >= 24 else None
         markets.append({
-            "symbol": sym, "price": price, "change24h": round(change24, 3) if change24 is not None else None,
+            "symbol": sym, "price": price, "price_source": "BingX latest available 1h candle close (may be forming)",
+            "change24h": round(change24, 3) if change24 is not None else None,
             "h1": indicators(h1), "h4": indicators(h4), "closed_h1_at": h1_data["last_closed_at"], "closed_h4_at": h4_data["last_closed_at"],
             "analysis_mode": "closed_candles_only", "source": "BingX public perpetual klines"
         })
