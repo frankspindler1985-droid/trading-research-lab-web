@@ -101,4 +101,6 @@ end;
 $$;
 revoke all on function public.lab_create_workspace(),public.lab_make_invite(uuid),public.lab_join_workspace(text),public.lab_save_doc(uuid,text,jsonb,integer) from public;
 grant execute on function public.lab_create_workspace(),public.lab_make_invite(uuid),public.lab_join_workspace(text),public.lab_save_doc(uuid,text,jsonb,integer) to authenticated;
+-- Supabase may grant RPC functions to anon explicitly by default. Revoke that grant.
+revoke execute on function public.lab_is_member(uuid),public.lab_create_workspace(),public.lab_make_invite(uuid),public.lab_join_workspace(text),public.lab_save_doc(uuid,text,jsonb,integer) from anon;
 -- NOTE: Back up locally before using "upload"; downloaded snapshot replaces local data by explicit consent.
