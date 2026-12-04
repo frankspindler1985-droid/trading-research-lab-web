@@ -74,3 +74,81 @@ $('pTaxYear').addEventListener('change',render);
 $('pFx').addEventListener('input',render);
 render();
 })();
+/* Read-only market research. No invented signals, orders or private keys. */
+(()=>{
+"use strict";
+const endpoint="https://frankspindler1985-droid.github.io/trading-research-lab-web/";
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nf=(n,d=2)=>Number(n).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const marketNames={"BTC-USDT":"Bitcoin (BTC)","SOL-USDT":"Solana (SOL)","ETH-USDT":"Ethereum (ETH)","HYPE-USDT":"Hyperliquid (HYPE)","XRP-USDT":"XRP","ADA-USDT":"Cardano (ADA)","ZEC-USDT":"Zcash (ZEC)","MSFT":"Microsoft (MSFT)","ES/MES":"S&P 500 Futures"};
+function evaluate(m,blocked){
+ const h=m.h4,one=m.h1;
+ if(!h||!one||![h.ema20,h.ema50,h.rsi14,one.ema20,one.ema50,one.rsi14,m.price].every(Number.isFinite))
+  return {kind:"none",label:"Keine Empfehlung",reason:"Kurs-/Indikatordaten unvollständig."};
+ if(blocked)return {kind:"none",label:"Keine Empfehlung",reason:"Hochrelevante US-Daten innerhalb der nächsten Stunde. Erst Marktreaktion abwarten."};
+ const bull=h.ema20>h.ema50&&m.price>h.ema20&&h.rsi14>=52&&h.rsi14<=70&&one.ema20>=one.ema50&&one.rsi14>=50;
+ const bear=h.ema20<h.ema50&&m.price<h.ema20&&h.rsi14<=48&&h.rsi14>=30&&one.ema20<=one.ema50&&one.rsi14<=50;
+ if(bull)return {kind:"long",label:"Long prüfen",reason:"EMA 20 über EMA 50 auf H4 und H1, RSI bestätigt den bullischen Bias."};
+ if(bear)return {kind:"short",label:"Short prüfen",reason:"EMA 20 unter EMA 50 auf H4 und H1, RSI bestätigt den bärischen Bias."};
+ return {kind:"none",label:"Keine Empfehlung",reason:"Zeitrahmen oder Momentum bestätigen keine klare Richtung."};
+}
+const berlinDate=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+function ready(){
+ const host=document.getElementById("labView-setups");
+ if(!host||document.getElementById("marketScanner"))return;
+ const section=document.createElement("section");section.id="marketScanner";
+ const head=document.createElement("div");head.className="scanHeader";
+ head.innerHTML='<div><div class="eyebrow">MARKT-RESEARCH · DATENBASIERT</div><h2 style="margin:3px 0">BingX-Markt-Scanner</h2><p class="scanMeta">Kurse, Kursveränderung, H1/H4-Indikatoren und mögliche Beobachtungsrichtungen. Kein automatischer Trade.</p></div><button id="scanRefresh" class="btn" type="button">↻ Kurse prüfen</button>';
+ const state=document.createElement("p");state.id="scanStatus";state.className="scanMeta";state.textContent="Daten werden geprüft …";
+ const grid=document.createElement("div");grid.className="scanGrid";grid.id="scanGrid";
+ const note=document.createElement("p");note.className="scanMeta";
+ note.innerHTML="Quellen: BingX öffentliche Kursdaten; Wirtschaftsdaten: öffentlicher Forex-Factory-Wochenfeed. Keine Orderbuch-/Orderblock-/AMT-Value-Profile-Auswertung, keine verifizierten Unternehmens-Quartalszahlen. „Long/Short prüfen“ heißt <strong>nicht</strong> „jetzt einsteigen“. Nicht unterstützte Kontrakte werden nicht durch fremde Märkte ersetzt.";
+ section.append(head,state,grid,note);
+ host.insertBefore(section,host.querySelector(".marketZoneDetails")||host.firstChild.nextSibling);
+ let previous=null;
+ async function refresh(){
+  state.textContent="Kurse und Veröffentlichungstermine werden geladen …";
+  let snapshot,events;
+  try{
+   const url=endpoint+"market_snapshot.json?ts="+Date.now();
+   const res=await fetch(url,{cache:"no-store"});
+   if(!res.ok)throw Error("HTTP "+res.status);
+   snapshot=await res.json();
+  }catch(e){state.textContent="Kursfeed nicht erreichbar. Kein Bias ohne aktuelle Daten.";grid.innerHTML='<div class="scanCard"><strong>Keine Empfehlung</strong><p class="scanMeta">Marktdaten sind derzeit nicht verifiziert. Bitte den BingX-Chart direkt öffnen.</p></div>';return;}
+  try{const res=await fetch(endpoint+"us_events.json?ts="+Date.now(),{cache:"no-store"});if(res.ok)events=await res.json();}catch(e){}
+  const timestamp=new Date(snapshot.generated_at);
+  const age=Date.now()-timestamp.getTime();
+  const valid=Number.isFinite(age)&&age>=-120000&&age<=90*60*1000;
+  if(!valid){state.textContent="Kursdaten veraltet oder ohne gültigen Zeitstempel – keine Empfehlung.";grid.innerHTML='<div class="scanCard">Marktdaten nicht aktuell. Bitte BingX direkt prüfen.</div>';return;}
+  const now=new Date(),date=berlinDate(now);
+  const eventFresh=events&&Math.abs(Date.now()-new Date(events.generated_at).getTime())<3*60*60*1000;
+  const upcoming=eventFresh&&Array.isArray(events.events)?events.events.filter(e=>e.currency==="USD"&&e.impact==="High"&&berlinDate(new Date(e.date))===date&&new Date(e.date).getTime()>=now.getTime()&&new Date(e.date).getTime()-now.getTime()<60*60*1000):[];
+  // Missing calendar coverage is treated as unknown, not as confirmation of no risk.
+  const macroKnown=!!eventFresh&&events.status==="ok";
+  const tradables=Array.isArray(snapshot.markets)?snapshot.markets:[];
+  const watch=["BTC-USDT","SOL-USDT","HYPE-USDT","ETH-USDT","XRP-USDT","ADA-USDT","ZEC-USDT"];
+  const result=watch.map(sym=>{
+   const market=tradables.find(x=>x.symbol===sym);
+   if(!market||!Number.isFinite(market.price))return {symbol:sym,kind:"none",reason:"Keine verifizierten Kursdaten.",price:null};
+   const decision=macroKnown?evaluate(market,upcoming.length>0):{kind:"none",label:"Keine Empfehlung",reason:"Wirtschaftskalender nicht verifiziert. Marktrisiko unklar."};
+   return {...market,...decision};
+  });
+  const prio={long:0,short:0,none:1};result.sort((a,b)=>prio[a.kind]-prio[b.kind]||a.symbol.localeCompare(b.symbol));
+  const nonCrypto=[{symbol:"MSFT",reason:"BingX-TradFi-Kontrakt: keine geprüfte Kursanbindung."},{symbol:"ES/MES",reason:"Keine börsenlizenzierte ES/MES-Kursversorgung verbunden."}];
+  state.textContent="BingX-Datenstand: "+timestamp.toLocaleString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr · "+(macroKnown?"US-Kalender geprüft":"US-Kalender nicht verfügbar");
+  grid.innerHTML=[...result,...nonCrypto].map(m=>{
+   const label=marketNames[m.symbol]||m.symbol;
+   const pct=Number.isFinite(m.change24h)?'<span class="'+(m.change24h>=0?"scanPositive":"scanNegative")+'">'+(m.change24h>=0?"+":"")+nf(m.change24h)+" % (24 h)</span>":"Veränderung unbekannt";
+   const price=Number.isFinite(m.price)?nf(m.price,m.price<1?5:2)+" USDT":"Kein geprüfter Live-Kurs";
+   const dir=m.label||"Keine Empfehlung";
+   const meta=Number.isFinite(m.h4?.rsi14)?"H4 RSI "+nf(m.h4.rsi14,1)+" · H4 EMA20 "+nf(m.h4.ema20):"Kein Indikatorsignal";
+   return '<article class="scanCard"><div class="scanHeader"><div><h3>'+esc(label)+'</h3><span class="scanMeta">'+esc(m.symbol)+'</span></div><span class="scanBias '+esc(m.kind||"none")+'">'+esc(dir)+'</span></div><div class="scanPrice">'+esc(price)+'</div><div class="scanMeta">'+pct+'</div><p class="scanMeta">'+esc(m.reason||"")+'</p><div class="scanMeta">'+esc(meta)+'</div></article>';
+  }).join("");
+  previous=snapshot;
+ }
+ document.getElementById("scanRefresh").addEventListener("click",refresh);
+ document.getElementById("labTab-setups")?.addEventListener("click",refresh);
+ refresh();
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ready);else ready();
+})();
