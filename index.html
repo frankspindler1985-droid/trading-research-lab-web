@@ -568,6 +568,10 @@ function setup(){
  '<p class="muted mini">Deine lokalen BingX-CSV-Dateien bleiben vorhanden, bis du selbst Daten hochlädst oder herunterlädst.</p>';
  perf.appendChild(root);
  if(config){$("cUrl").value=config.url||"";$("cKey").value=config.key||"";}
+ try{
+  const v=JSON.parse(localStorage.getItem("trading-lab-shared-volume-v1")||"{}").volumeReference;
+  if(v&&Number.isFinite(Number(v.amount))){$("cVolumeInput").value=String(v.amount);$("cVolumePeriod").value=String(v.period||"90 Tage");}
+ }catch{}
  status((config?"Supabase-Server bereit. ":"Projekt noch nicht konfiguriert. ")+(token?.access_token?"✅ Sitzung vorhanden. ":"Nicht angemeldet. ")+(workspace?"Gemeinsamer Bereich verknüpft.":""));
  const previous=sessionStorage.getItem("trl-last-cloud-download");
  if(previous){uploadNotice(previous);sessionStorage.removeItem("trl-last-cloud-download");}
@@ -658,6 +662,26 @@ function bind(){
   workspace=await rpc("lab_join_workspace",{invite});
   localStorage.setItem(workspaceKey,workspace);versions={};sessionStorage.removeItem(versionKey);$("cCode").value="";
   status("Gleichberechtigt beigetreten. Nun gemeinsame Daten herunterladen.");
+ });
+ on("cVolumeSave",async()=>{
+  uploadNotice("Handelsvolumen wird geprüft …");
+  const input=$("cVolumeInput").value.trim().replace(/\s/g,"");
+  const normalized=input.includes(",")?input.replace(/\./g,"").replace(",","."):input;
+  const amount=Number(normalized);
+  if(!Number.isFinite(amount)||amount<=0)throw Error("Bitte ein positives Handelsvolumen eingeben.");
+  const period=$("cVolumePeriod").value.trim();
+  if(!period)throw Error("Bitte den Auswertungszeitraum angeben.");
+  const rows=await docs();
+  const metrics=rows.find(row=>row.doc_key==="metrics");
+  if(!metrics)throw Error("Cloud-Dokument für das Handelsvolumen fehlt.");
+  const next={...(metrics.payload&&typeof metrics.payload==="object"&&!Array.isArray(metrics.payload)?metrics.payload:{}),
+    volumeReference:{amount,currency:"USDT",period,source:"Manuelle BingX-Statistik",date:new Date().toISOString().slice(0,10)}};
+  if(!confirm("Handelsvolumen "+amount.toLocaleString("de-DE")+" USDT für "+period+" im gemeinsamen Cloud-Bereich speichern?")){uploadNotice("Volumenänderung abgebrochen.");return;}
+  const version=await rpc("lab_save_doc",{w:workspace,k:"metrics",content:next,expected_version:metrics.version});
+  versions.metrics=version;sessionStorage.setItem(versionKey,JSON.stringify(versions));
+  localStorage.setItem("trading-lab-shared-volume-v1",JSON.stringify(next));
+  window.dispatchEvent(new Event("lab-volume-updated"));
+  uploadNotice("✅ Gehandeltes Volumen gespeichert: "+amount.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" USDT ("+period+").");
  });
  on("cPush",async()=>{
   uploadNotice("Verbindung zur Cloud wird geprüft …");
