@@ -285,7 +285,7 @@ function ready(){
    const meta=["h1","h4"].map(key=>{
     const bar=m[key],closed=Date.parse(m["closed_"+key+"_at"]);
     if(!bar||![bar.rsi14,bar.ema20,bar.ema50,closed].every(Number.isFinite))return key.toUpperCase()+" nicht verfügbar";
-    return key.toUpperCase()+" EMA20/50 "+nf(bar.ema20)+" / "+nf(bar.ema50)+" · RSI "+nf(bar.rsi14,1)+" · Schluss "+new Date(closed).toLocaleString("de-DE",{timeZone:"Europe/Berlin"});
+    return key.toUpperCase()+" EMA20/50 "+nf(bar.ema20,m.price<1?5:2)+" / "+nf(bar.ema50,m.price<1?5:2)+" · RSI "+nf(bar.rsi14,1)+" · Schluss "+new Date(closed).toLocaleString("de-DE",{timeZone:"Europe/Berlin"});
    }).join(" · ");
    return '<article class="scanCard"><div class="scanHeader"><div><h3>'+esc(label)+'</h3><span class="scanMeta">'+esc(m.symbol)+'</span></div><span class="scanBias '+esc(m.kind||"none")+'">'+esc(dir)+'</span></div><div class="scanPrice">'+esc(price)+'</div><div class="scanMeta">'+pct+'</div><p class="scanMeta">'+esc(m.reason||"")+'</p><div class="scanMeta">'+esc(meta)+'</div>'+(m.price?'<div class="scanActions"><button type="button" class="btn" data-scan-chart="'+esc(m.symbol)+'">BingX-Chart öffnen</button></div>':'')+'</article>';
   }).join("");
