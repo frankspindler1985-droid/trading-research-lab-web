@@ -240,7 +240,6 @@ function ready(){
  #marketScanner .scan-hero{padding:16px;border:1px solid #405876;border-radius:16px;background:linear-gradient(125deg,#17263e,#10203a);margin:0 0 12px}
  #marketScanner .scan-status{margin:10px 0 0;color:#d2e0f3;font-size:12px}
  #marketScanner .scan-prep{margin:7px 0 0;color:#bacbe0;font-size:12px;line-height:1.5}
- #marketScanner #scanOpenPlan{margin-top:8px;min-height:44px;font-size:12px}
  #marketScanner .scan-risk{padding:10px 12px;margin:0 0 12px;border:1px solid #4d5670;border-left:3px solid #8da7cf;border-radius:9px;background:#1a2539;color:#e2ecfe;font-size:13px;line-height:1.45}
  #marketScanner .scan-risk.alert{border-left-color:#f6bf66;background:#342b20}
  #marketScanner .scanGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -271,22 +270,13 @@ function ready(){
  const section=document.createElement("section");section.id="marketScanner";
  section.innerHTML='<header class="scan-hero"><div class="scan-header"><div><span class="scan-eyebrow">BingX Perpetuals</span><h2 class="researchTitle">Markt-Scanner</h2></div><button class="btn primary" id="scanRefresh" type="button">↻ Live prüfen</button></div>'+
  '<p class="scan-status" id="scanStatus" role="status">Marktdaten werden überprüft …</p>'+
- '<p class="scan-prep">Keine belastbare Intraday-Zone aus dem Feed. Nutze deine vorbereiteten Chart-Zonen und prüfe beim Alarm deine Bestätigung.</p><button class="btn" id="scanOpenPlan" type="button">Meine Zonen öffnen</button></header>'+
+ '<p class="scan-prep">Keine belastbare Intraday-Zone aus dem Feed.</p></header>'+
  '<p class="scan-risk" id="scanEvents">US-Termine werden geladen …</p>'+
  '<div id="scanGrid" class="scanGrid"></div>'+
  '<details class="scan-fold" id="scanMarketDetails"><summary>24-Stunden-Bewegung · Heatmap</summary><div class="scannerHeat" id="scannerHeat"><span class="scanMicro">Lade Kurse …</span></div></details>'+
  '<details class="scan-fold"><summary>Makro &amp; Fed · Details</summary><div id="scannerMacro"><p class="scanMicro">Quellen werden geladen …</p></div></details>'+
  '<p class="scan-sources">Trendhinweis aus H1/H4. Kein Handelssignal und keine Aussage zu Markt-Balance.</p>';
- const plan=host.querySelector(".marketZoneDetails");
- host.insertBefore(section,plan||host.firstChild.nextSibling);
- const planButton=section.querySelector("#scanOpenPlan");
- if(plan)planButton.addEventListener("click",()=>{
-  plan.open=true;
-  const summary=plan.querySelector("summary");
-  summary?.focus({preventScroll:true});
-  summary?.scrollIntoView({block:"start"});
- });
- else planButton.hidden=true;
+ host.insertBefore(section,host.querySelector("#legacyManualSetup")||null);
  let refreshing=false,previousMarkets=[];
  function renderMacro(macro,validMacro){
   const box=document.getElementById("scannerMacro");

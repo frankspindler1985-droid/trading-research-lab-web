@@ -13,7 +13,7 @@
 - Feste Watchlist-Reihenfolge statt Rangliste. Kein Punktewert und keine statistische Trefferwahrscheinlichkeit.
 - Der H1/H4-Hinweis nutzt Preis, EMA und RSI als gemeinsame Trend-Heuristik, nicht als drei unabhängige Bestätigungen. Unklare Ausrichtung ist kein Nachweis einer Balance.
 - 24-Stunden-Änderung und RVOL sind Kontext, keine Einstiegsregeln. Fehlende Werte werden nicht zu null. Die Heatmap und Primärquellen sind aufklappbar.
-- Der US-Kalender ist ausdrücklich nicht als vollständig validiert. Ein gemeldetes Ereignis ist ein separater Hinweis und ändert nicht nachträglich die Trenddaten. Der Scanner berechnet keine Intraday-Zonen aus dem Marktfeed; eigene ICT-/AMT-Zonen bleiben separat verfügbar.
+- Der US-Kalender ist ausdrücklich nicht als vollständig validiert. Ein gemeldetes Ereignis ist ein separater Hinweis und ändert nicht nachträglich die Trenddaten. Der Scanner berechnet keine Intraday-Zonen aus dem Marktfeed; die frühere manuelle ICT-/AMT-Ansicht im Scanner ist ausgeblendet. Gespeicherte Daten werden dabei nicht gelöscht.
 
 ## Volumen und Bookmap
 

@@ -252,8 +252,31 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
         self.assertEqual(self.errors,[])
 
+    def test_market_scanner_hides_manual_setup_without_dropping_saved_state(self):
+        self.page.locator('#marketScanner').wait_for(state='visible')
+        self.assertEqual(self.page.locator('#scanOpenPlan').count(),0)
+        self.assertEqual(self.page.get_by_text('Eigene ICT-/AMT-Zonen und Setup-Checklisten',exact=True).count(),0)
+        self.assertEqual(self.page.locator('#legacyManualSetup').count(),1)
+        self.assertFalse(self.page.locator('#legacyManualSetup').is_visible())
+        key='trading-research-lab-v1'
+        saved={'assets':[{'id':'saved-1','symbol':'TEST','name':'Test saved list','type':'Future',
+                           'status':'watch','side':'neutral','checks':{'zone':True},'zones':'a saved zone'}],
+               'events':[],'trades':[{'id':'trade-1','date':'2026-12-01','market':'TEST','side':'long','r':1.5}]}
+        self.page.evaluate('(data)=>localStorage.setItem(data.key,JSON.stringify(data.saved))',{'key':key,'saved':saved})
+        self.page.evaluate("sessionStorage.setItem('labSelectedTab','overview')")
+        self.page.reload()
+        self.assertFalse(self.page.locator('#legacyManualSetup').is_visible())
+        self.assertEqual(self.page.evaluate('key=>JSON.parse(localStorage.getItem(key))',key),saved)
+        self.assertTrue(self.page.locator('#marketScanner').is_visible())
+        self.assertEqual(self.page.locator('#labTab-overview').count(),0)
+        self.page.locator('#labTab-performance').click()
+        self.assertTrue(self.page.locator('#performanceHome').is_visible())
+        self.assertFalse(self.page.locator('#journalSection').is_visible())
+        self.assertFalse(self.page.locator('#legacyJournalMetric').is_visible())
+        self.assertEqual(self.errors,[])
+
     def test_mobile_navigation_and_chart_origin(self):
-        for tab in ['setups','calendar','taxes','performance','overview']:
+        for tab in ['setups','calendar','taxes','performance']:
             self.page.locator('#labTab-'+tab).click()
             self.assertTrue(self.page.locator('#labView-'+tab).is_visible())
         self.assertEqual(self.page.locator('#labTab-markets').count(),0)
