@@ -7,6 +7,7 @@ import math
 import time
 import urllib.parse
 import urllib.request
+import urllib.error
 
 NOW = datetime.now(timezone.utc).isoformat()
 SYMBOLS = ["BTC-USDT", "SOL-USDT", "HYPE-USDT", "ETH-USDT", "XRP-USDT", "ADA-USDT", "ZEC-USDT"]
@@ -16,11 +17,17 @@ FEED = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 
 def httpjson(url):
     req = urllib.request.Request(url, headers={"User-Agent": "TradingResearchLab/1.0", "Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=16) as response:
-        if response.status != 200:
-            raise RuntimeError(f"HTTP {response.status}")
-        body = response.read(1500000)
-    return json.loads(body)
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=16) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"HTTP {response.status}")
+                body = response.read(1500000)
+            return json.loads(body)
+        except urllib.error.HTTPError as err:
+            if err.code not in (429, 500, 502, 503) or attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
 
 
 def candles(symbol, interval):
@@ -35,7 +42,7 @@ def candles(symbol, interval):
     for row in rows:
         try:
             if isinstance(row, dict):
-                t = int(row.get("time") or row.get("openTime") or row.get("timestamp") or 0)
+                t = int(row.get("time") or row.get("openTime") or row.get("closeTime") or row.get("timestamp") or 0)
                 c = float(row["close"])
             else:
                 t = int(row[0])
@@ -45,6 +52,9 @@ def candles(symbol, interval):
         except (ValueError, KeyError, TypeError, IndexError):
             continue
     parsed = sorted(set(parsed))
+    latest_timestamp=parsed[-1][0] if parsed else 0
+    if latest_timestamp < (time.time()-7*3600)*1000 or latest_timestamp > (time.time()+60)*1000:
+        raise ValueError(f"{interval} candles have no current timestamp")
     closes = [close for _, close in parsed]
     if len(closes) < 55:
         raise ValueError("Too few valid candles")
@@ -79,6 +89,7 @@ markets, errors = [], []
 for sym in SYMBOLS:
     try:
         h1 = candles(sym, "1h")
+        time.sleep(1.2)  # BingX klines endpoint: at most 1 req/s per IP
         h4 = candles(sym, "4h")
         price = h1[-1]
         change24 = (price / h1[-25] - 1) * 100 if len(h1) >= 25 else None
@@ -88,7 +99,7 @@ for sym in SYMBOLS:
         })
     except Exception as exc:
         errors.append({"symbol": sym, "error": str(exc)[:140]})
-    time.sleep(0.13)
+    time.sleep(1.2)
 Path("market_snapshot.json").write_text(json.dumps({
     "generated_at": NOW, "markets": markets, "errors": errors,
     "status": "ok" if markets else "unavailable", "source": "BingX public market API"
