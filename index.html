@@ -382,6 +382,9 @@ function select(key,openData=false){
  for(const [id,v] of Object.entries(views)){v.hidden=id!==key;const b=document.getElementById('labTab-'+id);b.setAttribute('aria-selected',String(id===key));b.tabIndex=id===key?0:-1}
  try{sessionStorage.setItem('labSelectedTab',key)}catch(e){}
  if(openData)details.open=true;
+ if(key==='markets' && window.TradingLabLive?.refreshChart) window.TradingLabLive.refreshChart();
+ if(key==='calendar' && window.TradingLabLive?.refreshCalendar) window.TradingLabLive.refreshCalendar();
+ if(key==='performance' && document.getElementById('pRefresh'))document.getElementById('pRefresh').click();
  nav.querySelector('#labTab-'+key)?.scrollIntoView({block:'nearest',inline:'nearest'});
  window.scrollTo({top:0,behavior:'instant'});
 }
