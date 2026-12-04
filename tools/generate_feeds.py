@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Public read-only market/calendar data snapshot. Never uses personal Binance/BingX credentials."""
-from datetime import datetime, timezone, date
+from datetime import datetime, timezone, date, timedelta
+from zoneinfo import ZoneInfo
+import calendar
 from html.parser import HTMLParser
 import re
 from pathlib import Path
@@ -215,6 +217,108 @@ def fill_official_results(events):
 
 KNOWN_JOB_TITLES = set().union(*(set(values) for values in KNOWN_VERIFIED_RELEASES.values()))
 
+
+# Extend the ForexFactory current-week feed with primary-source scheduled
+# releases from BLS. Never fabricate a future event from recurring patterns.
+class BlsScheduleParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.in_row = False
+        self.in_cell = False
+        self.row = []
+        self.rows = []
+        self.cell = []
+    def handle_starttag(self, tag, attrs):
+        if tag == "tr":
+            self.in_row = True
+            self.row = []
+        if tag in ("td", "th") and self.in_row:
+            self.in_cell = True
+            self.cell = []
+    def handle_data(self, data):
+        if self.in_cell:
+            self.cell.append(data)
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self.in_cell:
+            self.row.append(re.sub(r"\s+", " ", " ".join(self.cell)).strip())
+            self.in_cell = False
+        if tag == "tr" and self.in_row:
+            if len(self.row) >= 3:
+                self.rows.append(self.row)
+            self.in_row = False
+
+def bls_upcoming():
+    now = datetime.now(timezone.utc)
+    et = ZoneInfo("America/New_York")
+    result = []
+    months = {(now.year, now.month),
+              ((now.year + (now.month == 12)), (now.month % 12) + 1)}
+    for year, month in sorted(months):
+        url = f"https://www.bls.gov/schedule/{year}/{month:02d}_sched_list.htm"
+        try:
+            request = urllib.request.Request(
+                url, headers={"User-Agent": "Mozilla/5.0 (compatible; TradingResearchLab/1.0)",
+                              "Accept": "text/html"})
+            with urllib.request.urlopen(request, timeout=14) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"BLS calendar HTTP {response.status}")
+                document = response.read(800000).decode("utf-8", errors="replace")
+            parser = BlsScheduleParser()
+            parser.feed(document)
+            for cells in parser.rows:
+                joined = " ".join(cells)
+                hit = re.search(
+                    r"(?:Monday|Tuesday|Wednesday|Thursday|Friday),?\s+"
+                    r"([A-Z][a-z]+)\s+(\d{1,2}),?\s+(\d{4})\s+"
+                    r"(\d{1,2}:\d{2})\s+(AM|PM)\s+(.+)$", joined)
+                if not hit:
+                    continue
+                month_name, day, yyyy, hour, meridiem, title = hit.groups()
+                title = title.strip()
+                if not any(term in title.lower() for term in (
+                    "consumer price index", "producer price index",
+                    "employment situation", "job openings and labor turnover",
+                    "productivity and costs",
+                    "import and export price indexes")):
+                    continue
+                release = datetime.strptime(
+                    f"{month_name} {day} {yyyy} {hour} {meridiem}",
+                    "%B %d %Y %I:%M %p").replace(tzinfo=et).astimezone(timezone.utc)
+                if not now < release < now + timedelta(days=40):
+                    continue
+                result.append({"title": title, "date": release.isoformat(),
+                               "currency": "USD", "impact": "High",
+                               "forecast": "", "previous": "", "actual": "",
+                               "source": "U.S. Bureau of Labor Statistics",
+                               "source_url": url, "event_type": "official_schedule"})
+        except Exception as exc:
+            print("BLS schedule unavailable:", year, month, str(exc)[:150])
+    return sorted(result, key=lambda event: event["date"])
+
+def merge_upcoming(current_week, official):
+    now = datetime.now(timezone.utc)
+    upcoming = []
+    for event in current_week:
+        try:
+            parsed = datetime.fromisoformat(event["date"].replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                continue
+            if now < parsed.astimezone(timezone.utc) < now + timedelta(days=40):
+                upcoming.append(event)
+        except (ValueError, KeyError, TypeError):
+            continue
+    for event in official:
+        when = datetime.fromisoformat(event["date"]).date()
+        if any(datetime.fromisoformat(other["date"].replace("Z", "+00:00")).date() == when
+               and (("employment situation" in event["title"].lower() and
+                     ("non-farm" in other["title"].lower() or "unemployment rate" in other["title"].lower()))
+                    or ("consumer price index" in event["title"].lower() and "cpi" in other["title"].lower())
+                    or ("producer price index" in event["title"].lower() and "ppi" in other["title"].lower()))
+               for other in upcoming):
+            continue
+        upcoming.append(event)
+    return sorted(upcoming, key=lambda event: event["date"])[:60]
+
 try:
     raw = httpjson(FEED)
     if not isinstance(raw, list):
@@ -243,8 +347,13 @@ try:
     status, calendar_error = "ok", ""
 except Exception as exc:
     events, status, calendar_error = [], "unavailable", str(exc)[:180]
+try:
+    next_events = merge_upcoming(events, bls_upcoming())
+except Exception as exc:
+    print("Future events merge error:", str(exc)[:120])
+    next_events = merge_upcoming(events, [])
 Path("us_events.json").write_text(json.dumps({
-    "generated_at": NOW, "status": status, "events": events,
+    "generated_at": NOW, "status": status, "events": events, "upcoming": next_events,
     "error": calendar_error, "source": "Forex Factory / Fair Economy weekly public feed"
 }, ensure_ascii=False), encoding="utf-8")
 print("USD high-impact events:", len(events), "status:", status)
