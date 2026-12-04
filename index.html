@@ -16,7 +16,9 @@
 </style>
 <section class="panel" id="performanceHome">
  <div class="panelhead"><div><div class="eyebrow">DEIN TRADING-JOURNAL</div><h2>Performance auf einen Blick</h2><div id="pUpdated" class="muted mini">Lokale Daten</div></div><button id="pRefresh" class="btn" type="button">Daten aktualisieren</button></div>
- <div class="pTiles">
+ <div class="pAnalysisFilters"><label for="pRange">Zeitraum</label><select id="pRange" aria-label="Performance Zeitraum"><option value="7">7 Tage</option><option value="30">30 Tage</option><option value="90" selected>90 Tage</option><option value="all">Gesamter Zeitraum</option></select><span class="muted mini">BingX-Zeiten (UTC+8) werden für die Wochentage in Deutschland umgerechnet.</span></div>
+<div class="pNetHero"><span>Netto-Ergebnis aus importierten USDT-Kontobuchungen</span><strong id="pHeroNet">–</strong><small id="pHeroNote">Inklusive Gebühren und Funding · ohne Kontotransfers · kein Kontostand</small></div>
+<div class="pTiles">
  <div class="pTile"><small>Netto nach Gebühren &amp; Funding (USDT)</small><strong id="pNet">–</strong></div>
  <div class="pTile"><small>Close-Win-Rate (netto*)</small><strong id="pWinrate">–</strong></div>
  <div class="pTile"><small>Schließungsorders</small><strong id="pCloseCount">–</strong></div>
@@ -24,7 +26,7 @@
  <div class="pTile"><small>Ø Gewinn / Ø Verlust (Schließungen*)</small><strong><span id="pAvgWin">–</span> / <span id="pAvgLoss">–</span></strong></div>
  <div class="pTile"><small>Ø Gewinn-/Verlust-R-Verhältnis (Journal)</small><strong id="pCRV">–</strong></div>
  </div>
- <div id="pDonuts" class="pDonuts" aria-label="Gewinn- und Verlustverteilung"></div>
+ <div id="pDonuts" class="pDonuts" aria-label="Gewinn- und Verlustverteilung"></div><div class="pRiskGrid"><div class="pRiskCard"><small>Größter Tagesverlust (Buchungen)</small><strong id="pWorstDay">–</strong></div><div class="pRiskCard"><small>Maximaler Rückgang der P&L-Kurve</small><strong id="pDD">–</strong></div><div class="pRiskCard"><small>Gebühren gesamt</small><strong id="pFeesTotal">–</strong></div><div class="pRiskCard"><small>Funding gesamt</small><strong id="pFundingTotal">–</strong></div></div><div class="pGraph" style="margin-bottom:13px"><h3 style="margin:0 0 8px;font-size:15px">P&L nach Wochentag (deutsche Zeit)</h3><div id="pWeekdays" class="pWeekdayChart"></div><p class="muted mini">Kontobuchungen, keine rekonstruierten einzelnen Trades. Große Ausreißer können die Verteilung verzerren.</p></div>
 <div class="pGraphs">
  <div class="pGraph"><h3 style="margin:0 0 8px;font-size:15px">Gewinn-/Verlustverlauf (USDT)</h3><div id="pLines"></div></div>
  <div class="pGraph"><h3 style="margin:0 0 8px;font-size:15px">Beste Märkte nach Order-P&amp;L</h3><div id="pBest"></div><h3 style="margin:16px 0 8px;font-size:15px">Schwächste Märkte</h3><div id="pWorst"></div></div>
@@ -446,6 +448,23 @@ body.bingxFullscreenMode{overflow:hidden!important}
 </style>
 
 <style id="perfVisualUpdate">
+#performanceHome .pAnalysisFilters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0}
+#performanceHome .pAnalysisFilters select{padding:10px 12px;border:1px solid #425372;border-radius:10px;background:#111b2d;color:#eef3ff;min-height:44px}
+#performanceHome .pNetHero{display:flex;flex-direction:column;gap:5px;margin:12px 0;padding:19px;border:1px solid #445471;border-radius:16px;background:#101a30}
+#performanceHome .pNetHero>span{font-size:13px;color:#aab8cf}
+#performanceHome .pNetHero strong{font-size:clamp(25px,5vw,39px);font-variant-numeric:tabular-nums}
+#performanceHome .pNetHero strong.negative{color:#f07883}
+#performanceHome .pNetHero strong.positive{color:#51d5a5}
+#performanceHome .pNetHero small{font-size:12px;color:#aab8cf}
+#performanceHome .pRiskGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+#performanceHome .pRiskCard{background:#141e31;border:1px solid #30415e;border-radius:13px;padding:13px;overflow-wrap:anywhere}
+#performanceHome .pRiskCard small{display:block;color:#9daec5;font-size:12px;min-height:32px}
+#performanceHome .pRiskCard strong{display:block;font-size:20px;margin-top:8px}
+#performanceHome .pWeekdayRow{display:grid;grid-template-columns:38px minmax(0,1fr) 100px;gap:8px;align-items:center;margin:10px 0;font-size:13px}
+#performanceHome .pWeekdayTrack{height:13px;border-radius:10px;background:#253148;overflow:hidden}
+#performanceHome .pWeekdayFill{height:100%;border-radius:10px}
+@media(max-width:850px){#performanceHome .pRiskGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 #performanceHome .pDonuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin:14px 0}
 #performanceHome .pDonutCard{border:1px solid #33425d;border-radius:16px;background:#111b2d;padding:15px;min-width:0}
 #performanceHome .pDonutTitle{font-weight:750;font-size:15px;margin-bottom:12px}
