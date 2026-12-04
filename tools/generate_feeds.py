@@ -348,12 +348,15 @@ try:
 except Exception as exc:
     events, status, calendar_error = [], "unavailable", str(exc)[:180]
 try:
-    next_events = merge_upcoming(events, bls_upcoming())
+    official_future = bls_upcoming()
+    print("BLS upcoming official releases:", len(official_future))
+    next_events = merge_upcoming(events, official_future)
 except Exception as exc:
     print("Future events merge error:", str(exc)[:120])
     next_events = merge_upcoming(events, [])
+print("Combined future US events:", len(next_events))
 Path("us_events.json").write_text(json.dumps({
-    "generated_at": NOW, "status": status, "events": events, "upcoming": next_events,
+    "generated_at": NOW, "status": "ok" if status=="ok" or next_events else "unavailable", "events": events, "upcoming": next_events,
     "error": calendar_error, "source": "Forex Factory / Fair Economy weekly public feed"
 }, ensure_ascii=False), encoding="utf-8")
 print("USD high-impact events:", len(events), "status:", status)
