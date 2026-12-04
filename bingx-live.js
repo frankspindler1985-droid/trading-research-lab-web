@@ -119,13 +119,16 @@ function embedCalendar(){
   }
   host.innerHTML=events.map(e=>{
    const d=new Date(e.date),past=d.getTime()<now.getTime();
-   return '<div class="econEvent"><time>'+esc(time(d))+'</time><div><strong>'+esc(e.title)+'</strong><small>🇺🇸 USA · ★★★'+(past?' · bereits veröffentlicht':' · geplant')+'</small><small>Erwartet: '+esc(e.forecast||"–")+' · Vorher: '+esc(e.previous||"–")+(e.actual?' · Ist: '+esc(e.actual):'')+'</small></div></div>';
+   const hasActual=e.actual!==null&&e.actual!==undefined&&String(e.actual).trim()!=="";
+   const value=(label,n,extra="")=>'<div class="econValue '+extra+'"><span class="econLabel">'+label+'</span><b>'+esc(n||"–")+'</b></div>';
+   return '<div class="econEvent"><time>'+esc(time(d))+'</time><div><strong>'+esc(e.title)+'</strong><small>🇺🇸 ★★★'+(!past?' · geplant':hasActual?' · veröffentlicht':' · Ergebnis offen')+'</small>'+
+      '<div class="econValues">'+value("Tatsächlich",hasActual?e.actual:"–",hasActual?"actual":"missing")+value("Erwartet",e.forecast)+value("Vorher",e.previous)+'</div></div></div>';
   }).join("");
   const future=events.find(e=>new Date(e.date)>=now);
   headline(future?"Nächster Termin: "+time(new Date(future.date))+" – "+future.title:events.length+" hochrelevante US-Veröffentlichungen heute; alle planmäßigen Uhrzeiten liegen bereits zurück.");
  }).catch(err=>{
-  host.innerHTML='<div class="econErr"><strong>US-Kalender aktuell nicht verfügbar.</strong><p class="scanMeta">Es werden keine Termine geraten. Prüfe Veröffentlichungen vor dem Handel in einer verlässlichen Quelle.</p><a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">Kalenderquelle öffnen ↗</a></div>';
-  headline("Kalenderdaten nicht erreichbar – vor dem Trading direkt prüfen.");
+  host.innerHTML='<div class="econErr"><strong>US-Kalender aktuell nicht verfügbar.</strong><a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">Kalenderquelle öffnen ↗</a></div>';
+  headline("Kalenderdaten nicht erreichbar.");
  });
 }
 
@@ -134,7 +137,7 @@ function initFreeMarketScanner(){
  if(!host||document.getElementById("marketScanner"))return;
  const panel=document.createElement("section");
  panel.id="marketScanner";
- panel.innerHTML='<div class="scanHeader"><div><h2 style="margin:0 0 4px">BingX-Marktübersicht</h2><p class="scanMeta">Kostenloser Scanner · H1/H4 nur abgeschlossene Kerzen · kein Handelssignal</p></div><button id="scanRefresh" class="btn" type="button">Daten prüfen</button></div><p id="scanFreshness" class="scanMeta" role="status">Marktdaten werden geladen …</p><div id="scanGrid" class="scanGrid"></div><p class="scanMeta">EMA 20/50 und RSI 14 sind rein technische Momentaufnahmen. Orderblöcke, VAH/VAL und AMT-Volumenprofile werden hier ausdrücklich noch nicht automatisch erkannt. Keine Anlageempfehlung.</p>';
+ panel.innerHTML='<div class="scanHeader"><div><h2 style="margin:0 0 4px">BingX-Marktübersicht</h2></div><button id="scanRefresh" class="btn" type="button">Daten prüfen</button></div><p id="scanFreshness" class="scanMeta" role="status">Marktdaten werden geladen …</p><div id="scanGrid" class="scanGrid"></div>';
  host.prepend(panel);
  const button=panel.querySelector("#scanRefresh"),output=panel.querySelector("#scanGrid"),fresh=panel.querySelector("#scanFreshness");
  const escape=x=>String(x??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -154,7 +157,7 @@ function initFreeMarketScanner(){
    if(data.status!=="ok"||!Array.isArray(data.markets)||!data.markets.length)throw Error("Der BingX-Feed enthält keine gültigen Marktwerte.");
    if(data.analysis_mode!=="closed_candles_only")throw Error("Der Feed wurde noch nicht auf abgeschlossene Kerzen umgestellt.");
    const stale=age>35*60000;
-   fresh.textContent=(stale?"⚠ Veraltete Daten – nicht als aktuelles Marktsignal verwenden. ":"✅ Datenfeed verfügbar. ")+"Erstellt: "+dateFormat(stamp)+" · Datenalter: "+ageFormat(age)+" · Aktualisierung über GitHub Actions (geplant alle 15 Minuten, Ausführungen können verspätet sein).";
+   fresh.textContent=(stale?"⚠ Veraltete Daten – nicht als aktuelles Marktsignal verwenden. ":"✅ Datenfeed verfügbar. ")+"Erstellt: "+dateFormat(stamp)+" · Datenalter: "+ageFormat(age)+" · Aktualisierung ca. alle 15 Min.";
    output.innerHTML=data.markets.map(m=>{
      const h1=m.h1||{},h4=m.h4||{};
      const valid=[h1.ema20,h1.ema50,h1.rsi14,h4.ema20,h4.ema50,h4.rsi14].every(Number.isFinite);
