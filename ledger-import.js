@@ -26,9 +26,9 @@ function parse(text){
 }
 const uniqueKey=x=>[x.time,x.type,x.detail,x.asset,x.future,x.amount].join("|");
 function render(){
- $("ledgerCount").textContent=ledger.length+" Buchungen lokal gespeichert";
- if(!ledger.length){$("ledgerTotals").innerHTML='<p style="color:#91a0b7">Noch keine Transaction History importiert.</p>';$("ledgerTypes").innerHTML="";return;}
- const currencies=[...new Set(ledger.map(x=>x.asset))].sort();
+ $("ledgerCount").textContent=ledger.filter(x=>x.asset==="USDT").length+" USDT-Buchungen lokal gespeichert";
+ if(!ledger.filter(x=>x.asset==="USDT").length){$("ledgerTotals").innerHTML='<p style="color:#91a0b7">Noch keine Transaction History importiert.</p>';$("ledgerTypes").innerHTML="";return;}
+ const currencies=["USDT"].filter(cur=>ledger.some(x=>x.asset===cur));
  $("ledgerTotals").innerHTML=currencies.map(currency=>{
   const list=ledger.filter(x=>x.asset===currency);
   const transfers=sum(list.filter(x=>x.type==="Transfer"));
