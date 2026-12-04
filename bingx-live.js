@@ -210,7 +210,7 @@ function initCryptoTicker(){
    meta.textContent=(stale?"⚠ Veraltet · ":"Momentaufnahme · ")+formatAge(Math.max(0,age))+" alt";
    const parts=markets.map(m=>{
     const change=Number(m.change24h),isChange=Number.isFinite(change);
-    return '<span class="tickerCoin"><b>'+esc(m.symbol.replace("-USDT",""))+'</b><strong>'+esc(formatPrice(m.price))+' USDT</strong><em class="'+(isChange?(change>=0?"up":"down"):"unknown")+'">'+(isChange?(change>=0?"+":"")+change.toLocaleString("de-DE",{maximumFractionDigits:2})+" %":"–")+'</em></span>';
+    return '<span class="tickerCoin" data-symbol="'+esc(m.symbol)+'"><b>'+esc(m.symbol.replace("-USDT",""))+'</b><strong class="tickerPrice">'+esc(formatPrice(m.price))+' USDT</strong><em class="'+(isChange?(change>=0?"up":"down"):"unknown")+'">'+(isChange?(change>=0?"+":"")+change.toLocaleString("de-DE",{maximumFractionDigits:2})+" %":"–")+'</em></span>';
    }).join("");
    track.innerHTML='<div class="tickerGroup">'+parts+'</div><div class="tickerGroup" aria-hidden="true">'+parts+'</div>';
    track.classList.toggle("tickerStale",stale);
@@ -219,11 +219,88 @@ function initCryptoTicker(){
    track.innerHTML='<span class="tickerPlaceholder">Aktuelle Kurse konnten nicht geladen werden – keine Schätzwerte.</span>';
   }finally{busy=false}
  }
+
+ const symbols=["BTC-USDT","SOL-USDT","HYPE-USDT","ETH-USDT","XRP-USDT","ADA-USDT","ZEC-USDT"];
+ let socket=null,retry=null,liveReceivedAt=0,retries=0;
+ async function decodeFrame(payload){
+  if(typeof payload==="string")return payload;
+  if(!("DecompressionStream" in window))throw Error("GZIP support unavailable");
+  const input=payload instanceof Blob?payload:new Blob([payload]);
+  return await new Response(input.stream().pipeThrough(new DecompressionStream("gzip"))).text();
+ }
+ function displayLive(symbol,quote,percentage){
+  if(!symbols.includes(symbol)||!Number.isFinite(quote)||quote<=0)return;
+  liveReceivedAt=Date.now();
+  for(const node of track.querySelectorAll(".tickerCoin")){
+   if(node.dataset.symbol!==symbol)continue;
+   const price=node.querySelector(".tickerPrice");
+   if(price)price.textContent=formatPrice(quote)+" USDT";
+   if(Number.isFinite(percentage)){
+    const change=node.querySelector("em");
+    if(change){change.className=percentage>=0?"up":"down";change.textContent=(percentage>=0?"+":"")+percentage.toLocaleString("de-DE",{maximumFractionDigits:2})+" %";}
+   }
+  }
+  track.classList.remove("tickerStale");
+  meta.textContent="● LIVE · BingX Perpetual · Kursmeldungen";
+ }
+ function stopSocket(){
+  clearTimeout(retry);retry=null;
+  if(socket){const previous=socket;socket=null;previous.onclose=null;previous.onerror=null;previous.close();}
+ }
+ function scheduleRetry(){
+  if(document.hidden)return;
+  clearTimeout(retry);
+  retries++;
+  retry=setTimeout(connectSocket,Math.min(30000,2000*Math.pow(2,Math.min(retries,4))));
+ }
+ function connectSocket(){
+  if(document.hidden||socket||!window.WebSocket||!("DecompressionStream" in window))return;
+  try{
+   const ws=new WebSocket("wss://open-api-swap.bingx.com/swap-market");
+   socket=ws;ws.binaryType="arraybuffer";
+   ws.onopen=()=>{
+    retries=0;
+    for(const symbol of symbols)ws.send(JSON.stringify({id:"trlt-"+symbol,reqType:"sub",dataType:symbol+"@ticker"}));
+   };
+   ws.onmessage=async event=>{
+    try{
+     const message=await decodeFrame(event.data);
+     if(message==="Ping"||message.toLowerCase()==="ping"){if(ws.readyState===1)ws.send("Pong");return;}
+     const data=JSON.parse(message),type=String(data.dataType||"");
+     if(!type.endsWith("@ticker"))return;
+     const item=Array.isArray(data.data)?data.data[0]:data.data;
+     if(!item||typeof item!=="object")return;
+     const symbol=type.slice(0,-7),price=Number(item.c);
+     const percent=Number.parseFloat(String(item.P??""));
+     displayLive(symbol,price,percent);
+    }catch{ /* Snapshot feed remains the fallback. */ }
+   };
+   ws.onerror=()=>{if(ws.readyState<2)ws.close()};
+   ws.onclose=()=>{
+    if(socket!==ws)return;
+    socket=null;
+    if(Date.now()-liveReceivedAt>20000)meta.textContent="Live-Verbindung unterbrochen · Snapshot-Ersatz";
+    scheduleRetry();
+   };
+  }catch{socket=null;scheduleRetry()}
+ }
+ document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)stopSocket();
+  else{refreshTicker();connectSocket();}
+ });
+ setInterval(()=>{
+  if(!document.hidden&&liveReceivedAt&&Date.now()-liveReceivedAt>30000&&socket?.readyState===1){
+   meta.textContent="⚠ Keine aktuellen Live-Kursmeldungen · Verbindung wird neu aufgebaut";
+   stopSocket();scheduleRetry();
+  }
+ },10000);
+ connectSocket();
+
  wrapper.addEventListener("click",()=>document.getElementById("labTab-markets")?.click());
  wrapper.title="BingX-Märkte öffnen. Kurse sind 15-Minuten-Momentaufnahmen, keine Realtime-Ticks.";
  refreshTicker();
  setInterval(()=>{if(!document.hidden)refreshTicker()},300000);
- document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshTicker()});
+
 }
 setTimeout(initCryptoTicker,0);
 
