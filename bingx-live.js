@@ -80,5 +80,6 @@ function embedCalendar(){
  script.textContent=JSON.stringify({colorTheme:"dark",isTransparent:true,width:"100%",height:"580",locale:"de",importanceFilter:"0,1",countryFilter:"us",currencyFilter:"USD"});
  widget.appendChild(script);host.replaceChildren(widget);
 }
+window.TradingLabLive={refreshChart:render,refreshCalendar:embedCalendar};
 render();embedCalendar();
 })();
