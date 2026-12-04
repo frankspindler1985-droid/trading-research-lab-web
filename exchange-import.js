@@ -1,0 +1,66 @@
+(function(){
+"use strict";
+const KEY="trading-lab-exchange-orders-v1";
+const $=id=>document.getElementById(id);
+let rows=[];try{const a=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(a)) rows=a;}catch{}
+const number=x=>{const n=Number(String(x??"").trim());return Number.isFinite(n)?n:0};
+const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fixed=n=>new Intl.NumberFormat("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
+function parseCSV(input){
+ const out=[];let record=[],field="",quoted=false;
+ for(let i=0;i<input.length;i++){const c=input[i];
+  if(c==='"'){if(quoted && input[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}
+  else if(c===','&&!quoted){record.push(field);field="";}
+  else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&input[i+1]==='\n')i++;record.push(field);if(record.some(x=>x!==""))out.push(record);record=[];field="";}
+  else field+=c;
+ }
+ record.push(field);if(record.some(x=>x!==""))out.push(record);
+ return out;
+}
+function convert(text){
+ const raw=parseCSV(text.replace(/^\uFEFF/,""));
+ if(raw.length<2)throw Error("CSV enthält keine Aufträge");
+ const headers=raw.shift().map(x=>x.trim());
+ for(const key of ["Order No.","Time(Asia/Shanghai)","Pair","Type","Fee","Realized PNL","Quote Asset"])if(!headers.includes(key))throw Error("Fehlende Spalte: "+key);
+ const get=(a,k)=>a[headers.indexOf(k)]||"";
+ const orders=[];
+ for(const a of raw){
+  const id=get(a,"Order No.").trim(),type=get(a,"Type").trim();
+  if(!id||!/^\d+$/.test(id)||!["Open Short","Close Short","Open Long","Close Long"].includes(type))continue;
+  const quote=get(a,"Quote Asset").trim(),feeCoin=get(a,"Fee Coin").trim();
+  if(!["USDT","USDC"].includes(quote)||feeCoin!==quote)continue;
+  const fee=Number(get(a,"Fee")),pnl=Number(get(a,"Realized PNL"));
+  if(!Number.isFinite(fee)||!Number.isFinite(pnl))continue;
+  orders.push({id,date:get(a,"Time(Asia/Shanghai)").trim(),pair:get(a,"Pair").trim(),type,quote,fee,pnl});
+ }
+ if(!orders.length)throw Error("Keine unterstützten USDT-/USDC-Orders gefunden");
+ return orders;
+}
+function calculate(list){
+ const totals={};for(const o of list){const t=totals[o.quote]??(totals[o.quote]={orders:0,closes:0,wins:0,losses:0,pnl:0,fees:0,byPair:{}});
+  t.orders++;t.pnl+=o.pnl;t.fees+=o.fee;if(o.type.startsWith("Close")){t.closes++;if(o.pnl>0)t.wins++;if(o.pnl<0)t.losses++;}
+  const p=t.byPair[o.pair]??(t.byPair[o.pair]={n:0,closes:0,wins:0,pnl:0,fees:0});p.n++;p.pnl+=o.pnl;p.fees+=o.fee;
+  if(o.type.startsWith("Close")){p.closes++;if(o.pnl>0)p.wins++;}
+ }
+ return totals;
+}
+function render(){
+ $("exchangeCount").textContent=rows.length+" Orders lokal gespeichert";
+ if(!rows.length){$("exchangeOverview").innerHTML='<p class="taxMuted">Noch keine Börsenorders importiert. Hier kannst du die Original-CSV importieren.</p>';$("exchangePairs").innerHTML="";return;}
+ const totals=calculate(rows);
+ $("exchangeOverview").innerHTML=Object.entries(totals).map(([quote,t])=>'<div class="subtlebox"><div class="taxMuted">'+esc(quote)+' · '+t.orders+' Orders · '+t.closes+' Schließungsorders</div><div style="font-size:23px;font-weight:800;color:'+(t.pnl+t.fees>=0?'#51d5a5':'#f07883')+'">'+fixed(t.pnl+t.fees)+' '+quote+'</div><div class="taxMuted">Realisierter P&L '+fixed(t.pnl)+' · Gebühren '+fixed(t.fees)+' · positive Schließungsorders '+(t.closes?(100*t.wins/t.closes).toFixed(1):'–')+' %</div></div>').join("");
+ $("exchangePairs").innerHTML=Object.entries(totals).flatMap(([quote,t])=>Object.entries(t.byPair).map(([pair,p])=>({quote,pair,...p}))).sort((a,b)=>(a.pnl+a.fees)-(b.pnl+b.fees)).map(p=>'<tr><td>'+esc(p.pair)+'</td><td>'+p.closes+'</td><td>'+(p.closes?(100*p.wins/p.closes).toFixed(1)+' %':'–')+'</td><td>'+fixed(p.pnl+p.fees)+' '+esc(p.quote)+'</td></tr>').join("");
+}
+async function load(file){
+ if(!file)return;
+ if(file.size>15*1024*1024)throw Error("CSV größer als 15 MB");
+ const parsed=convert(await file.text());
+ const existing=new Set(rows.map(x=>x.id)),fresh=parsed.filter(x=>!existing.has(x.id));
+ if(!fresh.length){alert("Alle "+parsed.length+" Orders sind bereits importiert. Keine Duplikate hinzugefügt.");return}
+ rows=rows.concat(fresh).sort((a,b)=>a.date.localeCompare(b.date));
+ localStorage.setItem(KEY,JSON.stringify(rows));render();alert(fresh.length+" neue Orders hinzugefügt. "+(parsed.length-fresh.length)+" Duplikate übersprungen.");
+}
+$("exchangeCSV").addEventListener("change",async e=>{try{await load(e.target.files?.[0]);}catch(err){alert("CSV-Import fehlgeschlagen: "+err.message);}e.target.value="";});
+$("exchangeErase").addEventListener("click",()=>{if(confirm("Alle lokal importierten Börsenorders löschen? Deine Journal-Trades bleiben erhalten.")){rows=[];localStorage.removeItem(KEY);render();}});
+render();
+})();
