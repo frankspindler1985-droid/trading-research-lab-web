@@ -189,6 +189,41 @@ class Dashboard(unittest.TestCase):
         self.page.locator('#taxYear').select_option('2026')
         self.assertEqual(self.page.locator('#taxCapital').input_value(),'725')
 
+    def test_scanner_validates_ranked_volume_and_liquidity(self):
+        now=self.now()
+        def market(sym,price,up):
+            h4={'ema20':price-2 if up else price-1,'ema50':price-4 if up else price+1,
+                'rsi14':57 if up else 50,'rvol':1.8 if up else 0.6}
+            h1={'ema20':price-1 if up else price+1,'ema50':price-2 if up else price-1,
+                'rsi14':55 if up else 50,'rvol':1.4 if up else 0.7}
+            return {'symbol':sym,'price':price,'change24h':2 if up else -1,
+                    'h4':h4,'h1':h1,'closed_h1_at':now,'closed_h4_at':now,
+                    'funding_rate':0.0001,'liquidity':{
+                        'collected_at':now,
+                        'bids':[{'low':price*0.99,'high':price*0.995,'notional_quote':10000,
+                                 'levels':2,'distance_pct':0.75}],
+                        'asks':[{'low':price*1.005,'high':price*1.01,'notional_quote':9000,
+                                 'levels':2,'distance_pct':0.75}]}}
+        payload={'status':'ok','analysis_mode':'closed_candles_only','fetch_mode':'live_request',
+                 'generated_at':now,'markets':[market('SOL-USDT',1.6,False),
+                    market('BTC-USDT',100,True)]}
+        self.page.route('**/functions/v1/live-market*',lambda route:route.fulfill(json=payload))
+        self.page.route('**/macro_research.json*',lambda route:route.fulfill(json={
+            'status':'ok','generated_at':now,'series':{},'fed_releases':[]}))
+        self.page.route('**/us_events.json*',lambda route:route.fulfill(json={
+            'status':'ok','weekly_status':'ok','generated_at':now,'upcoming':[],'events':[]}))
+        self.page.locator('#scanRefresh').wait_for(state='visible')
+        self.page.wait_for_function("!document.querySelector('#scanRefresh').disabled")
+        self.page.locator('#scanRefresh').click()
+        self.page.wait_for_function("document.querySelectorAll('#scanGrid .scanCard[data-symbol]').length===2")
+        self.assertEqual(self.page.locator('#scanGrid .scanCard').first.get_attribute('data-symbol'),'BTC-USDT')
+        self.assertIn('Kauflimit-Bereich',self.page.locator('#scanGrid').inner_text())
+        self.assertIn('RVOL',self.page.locator('#scanGrid').inner_text())
+        self.assertNotIn('EMA20',self.page.locator('#scanGrid').inner_text())
+        self.assertEqual(self.page.locator('#scannerHeat .heatCell').count(),2)
+        self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
+        self.assertEqual(self.errors,[])
+
     def test_mobile_navigation_and_chart_origin(self):
         for tab in ['setups','calendar','taxes','performance','overview']:
             self.page.locator('#labTab-'+tab).click()
