@@ -450,7 +450,8 @@ if(anchors.content){
    if(sections[0])newContent.appendChild(sections[0]);
    if(sections[1])calendar.appendChild(sections[1]);
  }
- const zoneDetails=document.createElement('details');zoneDetails.className='marketZoneDetails';const zoneSummary=document.createElement('summary');zoneSummary.textContent='Eigene ICT-/AMT-Zonen und Setup-Checklisten';zoneDetails.append(zoneSummary,newContent);setups.append(zoneDetails);
+ // Keep legacy DOM hooks and existing saved data available to backups, but no longer show the manual panel.
+ newContent.id='legacyManualSetup';newContent.hidden=true;setups.append(newContent);
  old.remove();
 }
 if(anchors.performance)performance.appendChild(anchors.performance);
@@ -533,9 +534,7 @@ body.bingxFullscreenMode{overflow:hidden!important}
 @media(max-width:550px){#labCryptoTicker{margin:8px -2px 14px}#labCryptoTicker .tickerMeta{font-size:10px;padding-inline:10px}#labCryptoTicker .tickerCoin{font-size:12px}}
 </style>
 <style id="market-intel-styles">
-#labView-setups .marketZoneDetails{margin:14px 0}
-#labView-setups .marketZoneDetails>summary{cursor:pointer;padding:15px;background:#1a2740;border:1px solid #35445c;border-radius:12px;font-weight:700}
-#labView-setups .marketZoneDetails[open]>summary{margin-bottom:13px}
+#labView-setups #legacyManualSetup[hidden]{display:none!important}
 #labView-calendar .livePanel{background:#141b2e;color:#eaf0fa;padding:14px;border:1px solid #29344a;border-radius:16px}
 #labView-calendar #econCalendar{min-height:120px;background:#141b2e!important;max-width:100%}
 #labView-calendar .econEvent{display:grid;grid-template-columns:70px minmax(0,1fr);gap:10px;background:#101a30;border:1px solid #31425e;padding:12px;margin:8px 0;border-radius:10px}
