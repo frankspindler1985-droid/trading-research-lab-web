@@ -8,18 +8,12 @@
 - **US-Termine**: öffentlicher Veranstaltungskalender, teilweise mit amtlichen BLS-Veröffentlichungen validiert. Ein fehlender Kalender bedeutet unbekanntes Ereignisrisiko, nicht „keine Ereignisse“.
 - GitHub Actions bereitet öffentliche Marktdaten und Makrodaten regelmäßig vor (Cron etwa alle 15 Minuten, sofern GitHub Actions tatsächlich ausgeführt wird). Die App zeigt nur bis zu 35 Minuten alte Momentaufnahmen. Die Schaltfläche „Live prüfen“ ruft den BingX-Dienst in Supabase separat ab und kennzeichnet bestätigte Live-Daten mit Zeitstempel.
 
-## Wie die Reihenfolge entsteht
+## Was die Scanner-Ansicht zeigt
 
-Die angezeigte „Prüfpriorität“ ist eine **regelbasierte Heuristik**, ausdrücklich **keine statistische Trefferwahrscheinlichkeit** und keine validierte Handelsstrategie. Sie ergibt sich aus:
-
-| Kriterium | Punkte |
-| --- | ---: |
-| H1/H4-Trend mit Kurs- und Momentum-Bestätigung | 50 |
-| H4-RVOL mindestens 1,3× / mindestens 1,0× | 20 / 10 |
-| 24h-Kursveränderung stimmt mit Trendrichtung überein | 10 |
-| Aktuelles überprüftes Funding vorhanden (nur Datenqualität) | 5 |
-
-Die Bewertung wird bei fehlenden H1/H4-Bestätigungen oder unklarem US-Terminrisiko heruntergestuft. Es gibt keine automatische Orderausführung. **Makrodaten dienen der Einordnung, nicht als statistisch unbewiesener Punktebonus.**
+- Feste Watchlist-Reihenfolge statt Rangliste. Kein Punktewert und keine statistische Trefferwahrscheinlichkeit.
+- Der H1/H4-Hinweis nutzt Preis, EMA und RSI als gemeinsame Trend-Heuristik, nicht als drei unabhängige Bestätigungen. Unklare Ausrichtung ist kein Nachweis einer Balance.
+- 24-Stunden-Änderung und RVOL sind Kontext, keine Einstiegsregeln. Fehlende Werte werden nicht zu null. Die Heatmap und Primärquellen sind aufklappbar.
+- Der US-Kalender ist ausdrücklich nicht als vollständig validiert. Ein gemeldetes Ereignis ist ein separater Hinweis und ändert nicht nachträglich die Trenddaten. Der Scanner berechnet keine Intraday-Zonen aus dem Marktfeed; eigene ICT-/AMT-Zonen bleiben separat verfügbar.
 
 ## Volumen und Bookmap
 

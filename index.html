@@ -297,18 +297,30 @@ calculate();
 (function(){
 const btn=document.getElementById('updateDashboard'),info=document.getElementById('updateMessage');
 if(!btn||!info)return;
+let updateState='';
+function showUpdateState(){
+ const version=window.AndroidUpdater?.getVersion?.();
+ const known=typeof version==='string' && /^Dashboard [1-9][0-9]*$/.test(version);
+ info.textContent=known?version+(updateState?' · '+updateState:' · installiert'):(updateState||'Updates über die App');
+}
+window.addEventListener('message',e=>{
+ if(e.data==='dashboard-port')setTimeout(showUpdateState,0);
+});
+document.getElementById('openSettings')?.addEventListener('click',showUpdateState);
 btn.addEventListener('click',()=>{
- if(!window.AndroidUpdater||typeof AndroidUpdater.checkForUpdates!=='function'){
-  info.textContent='Aktualisierung ohne APK ist in dieser App-Installation noch nicht verfügbar.';
-  return;
+ if(typeof window.AndroidUpdater?.checkForUpdates!=='function'){
+  updateState='Aktualisierung ohne APK ist in dieser App-Installation noch nicht verfügbar.';
+ }else{
+  updateState='Prüfe auf neue Dashboard-Versionen …';
+  window.AndroidUpdater.checkForUpdates();
  }
- info.textContent='Prüfe auf neue Dashboard-Versionen …';
- AndroidUpdater.checkForUpdates();
+ showUpdateState();
 });
 window.addEventListener('dashboard-update',e=>{
- const msg=e.detail?.message||'Updateprüfung abgeschlossen';
- info.textContent=msg;
+ updateState=e.detail?.message||'Updateprüfung abgeschlossen';
+ showUpdateState();
 });
+showUpdateState();
 })();
 </script>
 
@@ -369,6 +381,8 @@ window.addEventListener('dashboard-update',e=>{
 #labCloudPanel{margin:0}
 #labView-settings .cloudGrid[hidden],#labView-settings .cloudButtons[hidden]{display:none!important}
 #marketScanner{margin:0}
+#labView-setups>.labSectionHead{display:none}
+main[data-lab-view='setups'] #labCryptoTicker,main[data-lab-view='setups']>.footer{display:none}
 </style>
 <script id="labTabScript">
 (function(){
@@ -465,6 +479,7 @@ for(const [key,label] of defs){
 }
 function select(key,openData=false){
  if(!views[key])key='overview';
+ main.dataset.labView=key;
  for(const [id,v] of Object.entries(views)){v.hidden=id!==key;const b=document.getElementById('labTab-'+id);if(b){b.setAttribute('aria-selected',String(id===key));b.tabIndex=id===key?0:-1}}
  try{sessionStorage.setItem('labSelectedTab',key)}catch(e){}
  if(openData)details.open=true;
@@ -518,19 +533,6 @@ body.bingxFullscreenMode{overflow:hidden!important}
 @media(max-width:550px){#labCryptoTicker{margin:8px -2px 14px}#labCryptoTicker .tickerMeta{font-size:10px;padding-inline:10px}#labCryptoTicker .tickerCoin{font-size:12px}}
 </style>
 <style id="market-intel-styles">
-#marketScanner{border:1px solid #29344a;background:#141b2e;border-radius:16px;padding:14px;margin:12px 0}
-#marketScanner .scanHeader{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-#marketScanner .scanGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin:12px 0}
-#marketScanner .scanCard{background:#101a30;border:1px solid #33425d;border-radius:13px;padding:14px}
-#marketScanner .scanCard h3{margin:0;font-size:16px}
-#marketScanner .scanCard .scanPrice{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums;margin:10px 0 2px}
-#marketScanner .scanMeta{font-size:12px;color:#91a0b7;line-height:1.55}
-#marketScanner .scanBias{display:inline-flex;padding:4px 10px;border-radius:20px;border:1px solid #35445c;font-size:12px;font-weight:700}
-#marketScanner .scanBias.long{color:#51d5a5;border-color:#2b7e67}
-#marketScanner .scanBias.short{color:#f07883;border-color:#8b4552}
-#marketScanner .scanBias.none{color:#f6bf66;border-color:#755b30}
-#marketScanner .scanPositive{color:#51d5a5}#marketScanner .scanNegative{color:#f07883}
-#marketScanner .scanActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 #labView-setups .marketZoneDetails{margin:14px 0}
 #labView-setups .marketZoneDetails>summary{cursor:pointer;padding:15px;background:#1a2740;border:1px solid #35445c;border-radius:12px;font-weight:700}
 #labView-setups .marketZoneDetails[open]>summary{margin-bottom:13px}
@@ -541,7 +543,6 @@ body.bingxFullscreenMode{overflow:hidden!important}
 #labView-calendar .econEvent small{color:#91a0b7;display:block;font-size:12px}
 #labView-calendar .econEvent strong{font-size:15px}
 #labView-calendar .econErr{padding:16px;border:1px dashed #755b30;border-radius:12px;color:#f6bf66}
-@media(max-width:700px){#marketScanner .scanGrid{grid-template-columns:1fr}}
 </style>
 
 <style id="perfVisualUpdate">
