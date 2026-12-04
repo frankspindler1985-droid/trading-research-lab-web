@@ -236,7 +236,7 @@ function setup(){
  const section=document.getElementById("taxModule"),panel=section?.querySelector(".panel");
  if(!panel||document.getElementById("autoTaxBasis"))return;
  const box=document.createElement("div");box.className="subtlebox";box.id="autoTaxBasis";box.style.marginBottom="14px";
- box.innerHTML='<strong>Automatische BingX-Jahresauswertung</strong><p id="autoTaxText" class="taxMuted">Importierte Buchungen werden geprüft …</p><p class="taxMuted">Nur eine Steuerschätzung. USDT/USDC sind nicht immer exakt USD wert; Referenzkurse sind keine tatsächlichen Börsenumrechnungskurse. Andere Konten und steuerliche Verluste können fehlen.</p>';
+ box.innerHTML='<strong>Automatische BingX-Jahresauswertung</strong><p id="autoTaxText" class="taxMuted">Importierte Buchungen werden geprüft …</p><p class="taxMuted">Nur eine Steuerschätzung. Stablecoins sind nicht immer exakt USD wert; Referenzkurse sind keine tatsächlichen Börsenumrechnungskurse. Andere Konten und steuerliche Verluste können fehlen.</p>';
  panel.insertBefore(box,panel.children[1]||null);
  const year=document.getElementById("taxYear");
  year.addEventListener("change",()=>{const p=document.getElementById("pTaxYear");if(p)p.value=year.value;compute();});
@@ -264,9 +264,8 @@ function compute(){
  if(!year||!out||!field)return;
  const rows=getRows().filter(x=>String(x.time||"").startsWith(year)&&x.type!=="Transfer"&&["USDT","USDC"].includes(x.asset));
  if(!rows.length){out.textContent="Für "+year+" sind keine Futures-Kontobuchungen importiert. Bitte Transaction History importieren. Spot-Krypto wird nicht automatisch erfasst.";return;}
- const currencies={};
- for(const x of rows)currencies[x.asset]=(currencies[x.asset]||0)+num(x.amount);
- const source=Object.entries(currencies).map(([k,v])=>fmt(v)+" "+k).join(" · ");
+ const tradeSum=rows.reduce((total,x)=>total+num(x.amount),0);
+ const source=rows.length+" importierte Buchungen, zusammengefasst ohne zusätzliche Nebenwährungsanzeige";
  if(!fx){out.textContent=rows.length+" importierte Buchungen in "+year+": "+source+". Historische USD/EUR-Referenzkurse nicht verfügbar – EUR-Steuerfeld bleibt unverändert.";return;}
  const dayRates=Object.keys(fx).sort();
  let euro=0,unmatched=0;
