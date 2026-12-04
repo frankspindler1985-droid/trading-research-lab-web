@@ -17,7 +17,12 @@
 <section class="panel" id="performanceHome">
  <div class="panelhead"><div><div class="eyebrow">DEIN TRADING-JOURNAL</div><h2>Performance auf einen Blick</h2><div id="pUpdated" class="muted mini">Lokale Daten</div></div><button id="pRefresh" class="btn" type="button">Daten aktualisieren</button></div>
  <div class="pAnalysisFilters"><label for="pRange">Zeitraum</label><select id="pRange" aria-label="Performance Zeitraum"><option value="7">7 Tage</option><option value="30">30 Tage</option><option value="90" selected>90 Tage</option><option value="all">Gesamter Zeitraum</option></select><span class="muted mini">BingX-Zeiten (UTC+8) werden für die Wochentage in Deutschland umgerechnet.</span></div>
-<div class="pNetHero"><span>Netto-Ergebnis aus importierten USDT-Kontobuchungen</span><strong id="pHeroNet">–</strong><small id="pHeroNote">Inklusive Gebühren und Funding · ohne Kontotransfers · kein Kontostand</small></div>
+<div class="pVolumeHero" aria-label="Gesamtes Handelsvolumen">
+ <span>Gesamtes gehandeltes Volumen</span>
+ <strong id="pVolumeTotal">–</strong>
+ <small id="pVolumeContext">Aus BingX-Statistik · kein Gewinn und kein Kontostand</small>
+ </div>
+ <div class="pNetHero"><span>Netto-Ergebnis aus importierten USDT-Kontobuchungen</span><strong id="pHeroNet">–</strong><small id="pHeroNote">Inklusive Gebühren und Funding · ohne Kontotransfers · kein Kontostand</small></div>
 <div class="pTiles">
  <div class="pTile"><small>Netto nach Gebühren &amp; Funding (USDT)</small><strong id="pNet">–</strong></div>
  <div class="pTile"><small>Close-Win-Rate (netto*)</small><strong id="pWinrate">–</strong></div>
@@ -454,6 +459,11 @@ body.bingxFullscreenMode{overflow:hidden!important}
 </style>
 
 <style id="perfVisualUpdate">
+#performanceHome .pVolumeHero{display:flex;flex-direction:column;gap:6px;margin:12px 0;padding:19px;border:1px solid #425572;border-radius:16px;background:#142039}
+#performanceHome .pVolumeHero>span{font-size:13px;color:#b5c5dc;font-weight:650}
+#performanceHome .pVolumeHero strong{font-size:clamp(24px,4.4vw,36px);font-variant-numeric:tabular-nums;color:#e5f0ff;overflow-wrap:anywhere}
+#performanceHome .pVolumeHero small{font-size:12px;color:#aab8cf;line-height:1.55}
+
 #performanceHome .pAnalysisFilters{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:15px 0}
 #performanceHome .pAnalysisFilters select{padding:10px 12px;border:1px solid #425372;border-radius:10px;background:#111b2d;color:#eef3ff;min-height:44px}
 #performanceHome .pNetHero{display:flex;flex-direction:column;gap:5px;margin:12px 0;padding:19px;border:1px solid #445471;border-radius:16px;background:#101a30}
@@ -548,6 +558,10 @@ function setup(){
  '<label>Einladungscode vom anderen Gerät<input id="cCode" autocomplete="off"></label>'+
  '<div class="cloudButtons"><button class="btn" id="cJoin" type="button">Beitreten</button></div>'+
  '<div id="cloudUploadNotice" class="cloudUploadNotice" role="status" aria-live="polite">Deine BingX-Daten werden erst nach deiner Bestätigung hochgeladen.</div>'+ 
+ '<div class="cloudGrid"><label>Gehandeltes Volumen aus BingX (USDT)<input id="cVolumeInput" type="text" inputmode="decimal" placeholder="z. B. 1548523,28"></label>'+
+ '<label>Auswertungszeitraum<input id="cVolumePeriod" type="text" value="90 Tage" maxlength="70"></label></div>'+
+ '<div class="cloudButtons"><button class="btn" type="button" id="cVolumeSave">Handelsvolumen in Cloud speichern</button></div>'+
+ '<p class="muted mini">Der Wert stammt aus deiner BingX-Statistik und wird nicht automatisch aus den vorhandenen CSV-Buchungen berechnet. Trage bei einer neuen Auswertung den aktuellen Volumenwert und den passenden Zeitraum ein.</p>'+
  '<div class="cloudButtons"><button class="btn primary" id="cPush" type="button">Lokale Daten in Cloud speichern</button>'+
  '<button class="btn" id="cPull" type="button">Gemeinsame Daten auf dieses Gerät laden</button></div>'+
  '<p>Beim ersten Mal: Auf dem ersten Handy Bereich erstellen und CSV-Daten hochladen. Danach einmaligen Einladungscode senden. Auf dem zweiten Handy mit eigener E-Mail anmelden, beitreten und Daten laden. Vor dem Herunterladen am besten ein lokales Backup erstellen. Ein Cloud-Import überschreibt die lokalen Daten nur nach ausdrücklicher Bestätigung.</p>'+
