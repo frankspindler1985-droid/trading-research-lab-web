@@ -5,14 +5,51 @@ const get=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{r
 const n=x=>{const v=Number(x);return Number.isFinite(v)?v:0};
 const fmt=(x,d=2)=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}).format(x);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
 function line(values,unit){
-  if(!values.length)return '<p class="muted">Importiere die Transaction History, um die Ergebnis-Kurve zu sehen.</p>';
-  const all=[0,...values.map(x=>x.value)],lo=Math.min(...all),hi=Math.max(...all);
-  const W=720,H=230,px=32,py=22,span=hi-lo||1;
-  const X=i=>px+i*(W-2*px)/Math.max(1,values.length);
-  const Y=v=>H-py-(v-lo)/span*(H-2*py);
-  const path=all.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
-  return '<svg viewBox="0 0 720 230" role="img" aria-label="Kumuliertes Ergebnis"><line x1="32" x2="688" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#64748b" stroke-dasharray="5 5"/><path d="'+path+'" stroke="#70a5ff" fill="none" stroke-width="3"/><text x="12" y="16" fill="#cbd5e1" font-size="12">'+esc(fmt(hi)+' '+unit)+'</text><text x="12" y="222" fill="#cbd5e1" font-size="12">'+esc(fmt(lo)+' '+unit)+'</text></svg>';
+  if(!values.length)return '<p class="muted">Importiere deine BingX-Transaktionshistorie, um den Gewinn-/Verlustverlauf zu sehen.</p>';
+  const all=[{date:values[0].date,value:0},...values];
+  const W=820,H=330,left=94,right=18,top=22,bottom=59;
+  let min=Math.min(0,...all.map(x=>x.value)),max=Math.max(0,...all.map(x=>x.value));
+  if(min===max){min-=5;max+=5;}
+  const magnitude=(max-min)/4;
+  const power=Math.pow(10,Math.floor(Math.log10(Math.max(0.01,magnitude))));
+  const candidate=[1,2,2.5,5,10].find(m=>m*power>=magnitude)||10;
+  const tick=candidate*power;
+  min=Math.floor(min/tick)*tick;max=Math.ceil(max/tick)*tick;
+  if(max<=min)max=min+tick;
+  const x=i=>left+i*(W-left-right)/Math.max(all.length-1,1);
+  const y=v=>top+(max-v)*(H-top-bottom)/(max-min);
+  const date=d=>{const parts=String(d||"").split("-");return parts.length===3?parts[2]+"."+parts[1]+"."+parts[0].slice(2):String(d||"")};
+  const legend=(n)=>fmt(n,2)+" "+unit;
+  let out='<div class="pChartFrame"><svg class="pEquitySvg" viewBox="0 0 '+W+' '+H+'" aria-label="Kumuliertes Ergebnis nach Datum" role="img">';
+  const steps=Math.round((max-min)/tick);
+  for(let i=0;i<=steps;i++){
+    const v=min+i*tick,py=y(v);
+    out+='<line x1="'+left+'" y1="'+py+'" x2="'+(W-right)+'" y2="'+py+'" stroke="'+(Math.abs(v)<tick/100?'#73829a':'#27344c')+'" stroke-dasharray="'+(Math.abs(v)<tick/100?'5 5':'2 4')+'"/>';
+    out+='<text x="'+(left-11)+'" y="'+(py+4)+'" text-anchor="end" fill="#afbdd0" font-size="12">'+esc(legend(v))+'</text>';
+  }
+  const last=all.length-1,middle=Math.floor(last/2);
+  for(const idx of [...new Set([0,middle,last])]){
+    out+='<text x="'+x(idx)+'" y="'+(H-25)+'" text-anchor="'+(idx===0?'start':idx===last?'end':'middle')+'" fill="#afbdd0" font-size="13">'+esc(date(all[idx].date))+'</text>';
+  }
+  const linePath=all.map((p,i)=>(i?'L':'M')+x(i).toFixed(2)+' '+y(p.value).toFixed(2)).join(' ');
+  const fill=linePath+' L'+x(last).toFixed(2)+' '+y(0).toFixed(2)+' L'+x(0).toFixed(2)+' '+y(0).toFixed(2)+' Z';
+  out+='<path d="'+fill+'" fill="#70a5ff" fill-opacity="0.09"/><path d="'+linePath+'" stroke="#79aaff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+  // Accessible tappable points; a tap or keyboard focus displays exact day and balance.
+  all.forEach((p,i)=>{
+    const xx=x(i).toFixed(2),yy=y(p.value).toFixed(2);
+    out+='<circle class="pChartPoint" tabindex="0" role="button" aria-label="'+esc(date(p.date)+": "+legend(p.value))+'" data-date="'+esc(date(p.date))+'" data-value="'+esc(legend(p.value))+'" cx="'+xx+'" cy="'+yy+'" r="7" stroke="#101a30" stroke-width="2" fill="#79aaff" opacity="'+(i===0||i===last?'1':'0.68')+'"/>';
+  });
+  out+='</svg></div><div class="pPointReadout" role="status">Tippe einen Punkt an: Datum und exakter Zwischenstand erscheinen hier.</div>';
+  return out;
+}
+function donut(good,bad,title,goodLabel,badLabel,unit){
+  const count=good+bad;
+  if(!count)return '<div class="pDonutEmpty">'+esc(title)+': noch keine Daten.</div>';
+  const ratio=good/count,percentage=(ratio*100).toLocaleString('de-DE',{maximumFractionDigits:1})+" %";
+  const safeGood=Math.max(0,good),safeBad=Math.max(0,bad);
+  return '<div class="pDonutCard"><div class="pDonutTitle">'+esc(title)+'</div><div class="pDonutBody"><div class="pDonutRing" style="--donut-pct:'+(ratio*100).toFixed(4)+'%"><div class="pDonutCenter"><strong>'+percentage+'</strong><span>'+esc(goodLabel)+'</span></div></div><div class="pDonutLegend"><div><i class="pSwatch" style="background:#51d5a5"></i>'+esc(goodLabel)+': <b>'+esc(fmt(safeGood,unit?2:0))+(unit?" "+unit:"")+'</b></div><div><i class="pSwatch" style="background:#f07883"></i>'+esc(badLabel)+': <b>'+esc(fmt(safeBad,unit?2:0))+(unit?" "+unit:"")+'</b></div></div></div></div>';
 }
 function marketLabel(raw){
  const s=String(raw||"").toUpperCase();
@@ -21,11 +58,11 @@ function marketLabel(raw){
  if(s.includes("NASDAQ100"))return "Nasdaq 100";
  if(s.includes("SP500"))return "S&P 500";
  if(s.includes("OILBRENT"))return "Brent-Öl";
- if(s==="BTC-USDT"||s==="BTC-USDC")return "Bitcoin ("+s.slice(-4)+")";
+ if(s==="BTC-USDT"||s==="BTC-USDC")return "Bitcoin";
  if(s==="HYPE-USDT")return "Hyperliquid (HYPE)";
  if(s==="SOL-USDT")return "Solana (SOL)";
  if(s==="XAUT-USDT")return "Gold (XAUT)";
- return s.replace("-USDT","").replace("-USDC","")+" ("+(s.endsWith("-USDC")?"USDC":"USDT")+")";
+ return s.replace("-USDT","").replace("-USDC","");
 }
 function bars(values){
  if(!values.length)return '<p class="muted">Noch keine Orderdaten.</p>';
@@ -35,7 +72,7 @@ function bars(values){
 function metric(id,s){$(id).textContent=s;}
 function sum(a,fn){return a.reduce((v,x)=>v+fn(x),0)}
 function render(){
- const orders=get('trading-lab-exchange-orders-v1');
+ const orders=get('trading-lab-exchange-orders-v1').filter(o=>o.quote==='USDT');
  const ledger=get('trading-lab-futures-ledger-v1');
  const base=get('trading-research-lab-v1'); const journal=Array.isArray(base?.trades)?base.trades:[];
  const closes=orders.filter(o=>String(o.type).startsWith('Close'));
@@ -48,7 +85,7 @@ function render(){
  metric('pAvgLoss',losses.length?fmt(-loss/losses.length):'–');
  const jw=journal.filter(t=>n(t.r)>0),jl=journal.filter(t=>n(t.r)<0);
  metric('pCRV',jw.length&&jl.length?fmt((sum(jw,t=>n(t.r))/jw.length)/(-sum(jl,t=>n(t.r))/jl.length)):'Nicht verfügbar');
- const byCurrency={};for(const e of ledger){if(e.type==='Transfer')continue;const c=e.asset;if(c!=='USDT'&&c!=='USDC')continue;(byCurrency[c]??=[]).push(e)}
+ const byCurrency={};for(const e of ledger){if(e.type==='Transfer')continue;const c=e.asset;if(c!=='USDT')continue;(byCurrency[c]??=[]).push(e)}
  let net=[],monthly=[];
  for(const [currency,entries] of Object.entries(byCurrency)){
    const total=sum(entries,e=>n(e.amount));net.push(currency+': '+fmt(total));
@@ -57,7 +94,18 @@ function render(){
    monthly.push({currency,points});
  }
  metric('pNet',net.length?net.join(' · '):'–');
- $('pLines').innerHTML=monthly.map(x=>'<h4>'+esc(x.currency)+'</h4>'+line(x.points,x.currency)).join('')||'<p class="muted">Noch keine Transaction History importiert.</p>';
+ $('pLines').innerHTML=monthly.map(x=>line(x.points,x.currency)).join('')||'<p class="muted">Noch keine Transaktionshistorie importiert.</p>';
+ const pwin=closes.filter(o=>n(o.pnl)+n(o.fee)>0).length,pLoss=closes.filter(o=>n(o.pnl)+n(o.fee)<0).length;
+ const winMoney=sum(wins,o=>n(o.pnl)+n(o.fee)), lossMoney=-sum(losses,o=>n(o.pnl)+n(o.fee));
+ const donuts=$('pDonuts');
+ if(donuts)donuts.innerHTML=donut(pwin,pLoss,'Schließungsorders: Gewinner vs. Verlierer','Gewinner','Verlierer','')+donut(winMoney,lossMoney,'Beträge: Gewinne vs. Verluste','Gewinnbetrag','Verlustbetrag','USDT');
+ const readout=$('pLines');
+ if(!readout.dataset.listenerAttached){
+   readout.addEventListener('click',e=>showPoint(e.target.closest('.pChartPoint')));
+   readout.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.pChartPoint')){e.preventDefault();showPoint(e.target)}});
+   readout.dataset.listenerAttached='1';
+ }
+ function showPoint(point){if(!point)return;const box=point.closest('#pLines')?.querySelector('.pPointReadout');if(box)box.textContent=point.dataset.date+' · '+point.dataset.value;readout.querySelectorAll('.pChartPoint').forEach(p=>p.classList.toggle('selected',p===point));}
  const pairs={};for(const o of orders){const k=o.pair+'|'+o.quote; pairs[k]=(pairs[k]||0)+n(o.pnl)+n(o.fee)}
  const top=Object.entries(pairs).map(([k,value])=>({label:k.split('|')[0],currency:k.split('|')[1],value})).sort((a,b)=>b.value-a.value);
  $('pBest').innerHTML=bars(top.slice(0,6));
@@ -65,10 +113,10 @@ function render(){
  const yr=Number($('pTaxYear').value);
  const filtered=ledger.filter(e=>String(e.time).startsWith(String(yr))&&e.type!=='Transfer');
  const taxes={};for(const e of filtered){if(e.asset==='USDT'||e.asset==='USDC')taxes[e.asset]=(taxes[e.asset]||0)+n(e.amount)}
- const label=Object.entries(taxes).map(([k,v])=>k+': '+fmt(v)).join(' · ');
+ const label=Object.keys(taxes).length?'Importierte Futures-Buchungen erfasst (einschließlich kleiner Nebenpositionen).':'Keine Buchungen';
  $('pTaxSource').textContent=label||'Noch keine Buchungen für '+yr;
  const fx=n($('pFx').value);
- const positive=Object.values(taxes).some(x=>x>0);
+ // Tax uses all imported assets internally, including hidden minor balances.
  if(!Object.keys(taxes).length){metric('pTaxPreview','Nicht berechenbar');}
  else {const gross=Object.values(taxes).reduce((a,b)=>a+b,0);metric('pTaxPreview',gross<0?'0 € Rücklage (Verlust im Export)':'Ca. '+fmt(gross*fx)+' € steuerliche Bemessungsgrundlage (nur Näherung)');}
  $('pTaxApply').disabled=!Object.keys(taxes).length;
@@ -80,7 +128,7 @@ function render(){
   field.value=val;field.dispatchEvent(new Event('input',{bubbles:true}));
   document.getElementById('taxModule')?.scrollIntoView({behavior:'smooth'});
  };
- $('pUpdated').textContent='Lokale Daten · '+orders.length+' Orders · '+ledger.length+' Buchungen';
+ $('pUpdated').textContent='USDT-Auswertung · '+orders.length+' Orders · '+ledger.filter(e=>e.asset==='USDT').length+' Buchungen';
 }
 $('pRefresh').addEventListener('click',render);
 $('pTaxYear').addEventListener('change',render);
