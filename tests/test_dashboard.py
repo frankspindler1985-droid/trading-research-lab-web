@@ -1,0 +1,263 @@
+"""Offline Chromium checks. Requires Python Playwright and a Chromium executable."""
+import json
+import os
+from pathlib import Path
+import shutil
+import unittest
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT if (ROOT / 'index.html').exists() else ROOT / 'app/src/main/assets'
+ORIGIN = 'http://localhost:3000/'
+ORDER_KEY = 'trading-lab-exchange-orders-v1'
+LEDGER_KEY = 'trading-lab-futures-ledger-v1'
+ORDERS = ('Order No.,Time(Asia/Shanghai),Pair,Type,Fee,Fee Coin,Realized PNL,Quote Asset\n'
+          + '1,2026-01-01 03:00:00,BTC-USDT,Close Long,-2,USDT,1,USDT\n' * 2)
+LEDGER = ('Time(Asia/Shanghai),type,Details,Amount,Assets,Futures\n'
+          '2026-01-01 03:00:00,Trading fee,fee,-2,USDT,BTC-USDT\n')
+
+class Dashboard(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'))
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+    def setUp(self):
+        self.page = self.browser.new_page(viewport={'width':390,'height':844}, service_workers='block')
+        self.addCleanup(self.page.context.close)
+        self.errors = []
+        self.page.on('pageerror', lambda e: self.errors.append(str(e)))
+        self.page.on('dialog', lambda d: d.accept())
+        self.page.route_web_socket('**/*', lambda ws: None)
+        def route(req):
+            name = req.request.url.removeprefix(ORIGIN)
+            if '/' not in name and (ASSETS / name).is_file():
+                req.fulfill(path=ASSETS / name)
+            else:
+                req.fulfill(status=503, body='offline')
+        self.page.route('**/*', route)
+        self.page.goto(ORIGIN+'index.html')
+    def put(self, selector, text):
+        self.page.locator(selector).set_input_files({'name':'test.csv','mimeType':'text/csv','buffer':text.encode()})
+        self.page.wait_for_function("s => !document.querySelector(s).value", arg=selector)
+    def rows(self, key):
+        return json.loads(self.page.evaluate('k => localStorage.getItem(k)',key) or '[]')
+    def test_journal_starts_and_backup_button_works(self):
+        self.assertEqual(self.errors, [])
+        self.assertEqual(self.page.locator('#metricAssets').text_content(), '4')
+        with self.page.expect_download():
+            self.page.locator('#export').dispatch_event('click')
+    def test_order_duplicates_and_net_wins(self):
+        self.put('#exchangeCSV', ORDERS)
+        self.assertEqual(len(self.rows(ORDER_KEY)),1)
+        self.assertIn('0.0',self.page.locator('#exchangePairs').inner_text())
+    def test_storage_failure_is_retryable(self):
+        self.page.evaluate("""() => {window.originalSet = Storage.prototype.setItem;
+          Storage.prototype.setItem = function(k,v) {
+            if(k.includes('orders') || k.includes('ledger')) throw Error('quota');
+            originalSet.call(this,k,v);
+          }}""")
+        self.put('#exchangeCSV',ORDERS)
+        self.put('#ledgerCSV',LEDGER)
+        self.page.evaluate('() => {Storage.prototype.setItem = originalSet}')
+        self.put('#exchangeCSV',ORDERS)
+        self.put('#ledgerCSV',LEDGER)
+        self.assertEqual(len(self.rows(ORDER_KEY)),1)
+        self.assertEqual(len(self.rows(LEDGER_KEY)),1)
+    def test_backup_round_trip_and_legacy_import(self):
+        self.put('#ledgerCSV',LEDGER)
+        with self.page.expect_download() as downloaded:
+            self.page.locator('#export').dispatch_event('click')
+        raw=Path(downloaded.value.path()).read_bytes()
+        backup=json.loads(raw)
+        self.assertEqual(len(backup['ledger']),1)
+        self.assertNotIn('trl-cloud-session-v1',backup)
+        self.page.evaluate('localStorage.clear()')
+        with self.page.expect_navigation(wait_until='load'):
+            self.page.locator('#importfile').set_input_files({'name':'test.json','mimeType':'application/json','buffer':raw})
+        self.page.wait_for_function("key=>JSON.parse(localStorage.getItem(key)||'[]').length===1",arg=LEDGER_KEY)
+        legacy={key:backup[key] for key in ('assets','events','trades')}
+        legacy['version']=1
+        with self.page.expect_navigation(wait_until='load'):
+            self.page.locator('#importfile').set_input_files({'name':'legacy.json','mimeType':'application/json','buffer':json.dumps(legacy).encode()})
+        self.page.wait_for_function("key=>!!localStorage.getItem(key)",arg='trading-research-lab-v1')
+        self.assertEqual(len(self.rows(LEDGER_KEY)),1)
+    def test_ledger_overlap_retains_occurrences(self):
+        self.put('#ledgerCSV',LEDGER)
+        self.put('#ledgerCSV',LEDGER+LEDGER.splitlines(keepends=True)[1])
+        self.assertEqual(len(self.rows(LEDGER_KEY)),2)
+    def test_bad_amount_and_malformed_backup_leave_existing_data(self):
+        self.put('#ledgerCSV',LEDGER)
+        self.put('#ledgerCSV',LEDGER.replace(',-2,',',,'))
+        before=self.rows(LEDGER_KEY)
+        self.assertEqual(len(before),1)
+        bad={'version':2,'assets':[],'events':[],'trades':[],'orders':[],'ledger':[{}],'metrics':{}}
+        self.page.locator('#importfile').set_input_files({'name':'bad.json','mimeType':'application/json','buffer':json.dumps(bad).encode()})
+        self.page.wait_for_function("!document.querySelector('#importfile').value")
+        self.assertEqual(self.rows(LEDGER_KEY),before)
+    def test_snapshot_cannot_replace_live_quote(self):
+        self.page.add_init_script("""class FeedSocket {
+          static OPEN=1;
+          constructor(){this.readyState=1;window.testSocket=this;setTimeout(()=>this.onopen?.(),0)}
+          send(){} close(){this.readyState=3}
+        } window.WebSocket=FeedSocket;""")
+        self.page.route('**/market_snapshot.json*',lambda route: route.fulfill(json={
+            'status':'ok','analysis_mode':'closed_candles_only','generated_at':self.now(),
+            'markets':[{'symbol':'BTC-USDT','price':10,'change24h':None}]}))
+        self.page.reload()
+        price=self.page.locator('.tickerCoin[data-symbol="BTC-USDT"] .tickerPrice').first
+        self.page.wait_for_function("document.querySelector('.tickerPrice')?.textContent.includes('10,00')")
+        self.assertEqual(self.page.locator('.tickerCoin em').first.text_content(),'–')
+        self.page.evaluate("""() => testSocket.onmessage({data:JSON.stringify({dataType:'BTC-USDT@ticker',data:{c:'20',P:'2',E:Date.now()}})})""")
+        with self.page.expect_response('**/market_snapshot.json*'):
+            self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        self.assertIn('20,00',price.text_content())
+        self.page.evaluate("""() => testSocket.onmessage({data:JSON.stringify({dataType:'BTC-USDT@ticker',data:{c:'15',P:'1',E:Date.now()-40000}})})""")
+        self.assertIn('20,00',price.text_content())
+
+    @staticmethod
+    def now():
+        from datetime import datetime,timezone
+        return datetime.now(timezone.utc).isoformat()
+
+    def test_calendar_refresh_uses_current_rows(self):
+        from datetime import datetime,timedelta,timezone
+        batch=0
+        def calendar(route):
+            nonlocal batch
+            batch+=1
+            date=(datetime.now(timezone.utc)+timedelta(days=1)).isoformat()
+            items=[{'date':date,'currency':'USD','impact':'High','title':f'Batch {batch} / {i}'} for i in range(7)]
+            route.fulfill(json={'status':'ok','weekly_status':'unavailable','generated_at':self.now(),'events':[],'upcoming':items})
+        self.page.route('**/us_events.json*',calendar)
+        self.page.locator('#labTab-calendar').click()
+        self.page.wait_for_selector('.econUpcomingRow')
+        self.page.locator('#labTab-calendar').click()
+        self.page.wait_for_function("document.querySelector('#econUpcoming')?.textContent.includes('Batch 2')")
+        self.page.locator('#econShowAll').click()
+        self.assertEqual(self.page.locator('.econUpcomingRow').count(),7)
+        self.assertIn('Batch 2 / 6',self.page.locator('#econUpcoming').inner_text())
+        self.assertIn('teilweise',self.page.locator('#econCalendar').inner_text())
+
+    def test_confirmed_cloud_download_rolls_back_on_quota(self):
+        self.put('#ledgerCSV',LEDGER)
+        self.page.evaluate("""() => {
+          const set=Storage.prototype.setItem;
+          Storage.prototype.setItem=function(k,v){
+            if(k.includes('ledger'))throw Error('quota');
+            set.call(this,k,v);
+          };
+        }""")
+        with self.assertRaisesRegex(Exception,'quota'):
+            self.page.evaluate("() => storeDocuments({orders:[],ledger:[]})")
+        self.assertIsNone(self.page.evaluate('key=>localStorage.getItem(key)',ORDER_KEY))
+        self.assertEqual(len(self.rows(LEDGER_KEY)),1)
+
+    def test_berlin_year_boundary_and_fees(self):
+        self.put('#ledgerCSV',LEDGER.replace('2026-01-01','2027-01-01'))
+        self.page.locator('#labTab-taxes').click()
+        self.page.locator('#pTaxYear').select_option('2026')
+        self.assertTrue(self.page.locator('#pTaxApply').is_enabled())
+        self.assertIn('Verlust',self.page.locator('#pTaxPreview').text_content())
+        self.page.locator('#pTaxYear').select_option('2027')
+        self.assertFalse(self.page.locator('#pTaxApply').is_enabled())
+    def test_project_change_discards_old_session(self):
+        self.page.evaluate("""() => {
+         sessionStorage.setItem('trl-cloud-session-v1',JSON.stringify({access_token:'test-session',expires_at:Date.now()+3600000}));
+         localStorage.setItem('trl-cloud-ws-v1','test-workspace');
+        }""")
+        self.page.reload()
+        self.page.locator('#labTab-cloud').click()
+        self.page.locator('#labCloudPanel details summary').click()
+        self.page.locator('#cUrl').fill('https://audit-fixture.supabase.co')
+        self.page.locator('#cKey').fill('sb_publishable_testfixture')
+        self.page.locator('#cCfg').click()
+        self.assertIsNone(self.page.evaluate("sessionStorage.getItem('trl-cloud-session-v1')"))
+        self.assertIsNone(self.page.evaluate("localStorage.getItem('trl-cloud-ws-v1')"))
+        self.page.reload()
+        self.assertEqual(self.page.locator('#cUrl').input_value(),'https://audit-fixture.supabase.co')
+
+    def test_year_switch_preserves_manual_tax_inputs(self):
+        self.page.locator('#labTab-taxes').click()
+        self.page.locator('#taxCapital').fill('725')
+        self.page.locator('#taxYear').select_option('2027')
+        self.assertEqual(self.page.locator('#taxCapital').input_value(),'0')
+        self.page.locator('#taxCapital').fill('80')
+        self.page.locator('#taxYear').select_option('2026')
+        self.assertEqual(self.page.locator('#taxCapital').input_value(),'725')
+
+    def test_mobile_navigation_and_chart_origin(self):
+        for tab in ['overview','markets','setups','calendar','taxes','performance','cloud']:
+            self.page.locator('#labTab-'+tab).click()
+            self.assertTrue(self.page.locator('#labView-'+tab).is_visible())
+        self.assertEqual(self.page.locator('#marketScanner').count(),1)
+        self.assertEqual(self.page.locator('#labCryptoTicker').count(),1)
+        self.assertTrue(self.page.locator('#bingxChart iframe').get_attribute('src').startswith('https://www.tradingview-widget.com/embed-widget/advanced-chart/'))
+        self.assertEqual(self.errors,[])
+    def test_two_device_upload_and_first_download(self):
+        # Exercise the actual buttons and request bodies with a local transport fixture.
+        # PostgreSQL tests independently execute the corresponding RPCs and policies.
+        saved={key:{'doc_key':key,'payload':[] if key in ['orders','ledger'] else {},'version':0}
+               for key in ['orders','ledger','journal','metrics']}
+        members=set()
+        writes=[]
+        def backend(route):
+            request=route.request
+            path=request.url.split('.supabase.co')[-1].split('?')[0]
+            args=request.post_data_json if request.post_data else {}
+            who=request.headers.get('authorization','').removeprefix('Bearer ')
+            if path=='/auth/v1/token':
+                result={'access_token':args['email'],'refresh_token':'fixture','expires_in':3600}
+            elif path.endswith('lab_my_workspaces'):
+                result=[{'workspace_id':'unit'}] if who in members else []
+            elif path.endswith('lab_create_workspace') or path.endswith('lab_join_workspace'):
+                members.add(who)
+                result='unit'
+            elif who not in members:
+                route.fulfill(status=403,body='fixture: membership required')
+                return
+            elif path.endswith('lab_make_invite'):
+                result='a'*36
+            elif path.endswith('lab_docs'):
+                result=list(saved.values())
+            elif path.endswith('lab_save_snapshot'):
+                self.assertEqual(args['expected'],{'orders':0,'ledger':0,'journal':0})
+                result={}
+                for key,value in args['documents'].items():
+                    saved[key].update(payload=value,version=1)
+                    result[key]=1
+                writes.append(who)
+            else:
+                raise AssertionError(path)
+            route.fulfill(content_type='application/json',body=json.dumps(result))
+        self.page.route('https://*.supabase.co/**',backend)
+        def login(email):
+            self.page.locator('#labTab-cloud').click()
+            self.page.locator('#cEmail').fill(email)
+            self.page.locator('#cPass').fill('local-test-only')
+            self.page.locator('#cLogin').click()
+            self.page.wait_for_function("document.querySelector('#cloudStatus').textContent.includes('keinen gemeinsamen Bereich')")
+        self.put('#ledgerCSV',LEDGER)
+        login('first@example.test')
+        self.page.locator('#cCreate').click()
+        self.page.wait_for_function("document.querySelector('#cloudStatus').textContent.includes('erstellt')")
+        self.page.locator('#cPush').click()
+        self.page.wait_for_function("document.querySelector('#cloudStatus').textContent.includes('hochgeladen')")
+        self.assertEqual(writes,['first@example.test'])
+        self.page.locator('#cInvite').click()
+        self.page.wait_for_function("document.querySelector('#cloudStatus').textContent.includes('Einladungscode')")
+        self.page.evaluate('() => {localStorage.clear();sessionStorage.clear()}')
+        self.page.reload()
+        login('second@example.test')
+        self.page.locator('#cCode').fill('a'*36)
+        with self.page.expect_navigation(wait_until='load'):
+            self.page.locator('#cJoin').click()
+        self.assertEqual(self.rows(LEDGER_KEY),saved['ledger']['payload'])
+        self.assertEqual(len(self.rows(LEDGER_KEY)),1)
+        self.assertEqual(len(writes),1)
+
+if __name__ == '__main__':
+    unittest.main()

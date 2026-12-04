@@ -30,24 +30,18 @@ function render(){
   return;
  }
  setStatus("BingX Perpetual · "+sym+" · Internetverbindung erforderlich. Die Daten stammen aus einem eingebetteten TradingView-Widget.");
- const host=document.createElement("div");
- host.className="tradingview-widget-container";
- host.style.cssText="height:100%;width:100%";
- const chart=document.createElement("div");
- chart.className="tradingview-widget-container__widget";
- chart.style.cssText="height:100%;width:100%";
- host.appendChild(chart);
- const script=document.createElement("script");
- script.type="text/javascript";
- script.async=true;
- script.src="https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
- script.textContent=JSON.stringify({
+ const frame=document.createElement("iframe");
+ frame.title="BingX-Chart "+state.pair;
+ frame.style.cssText="height:100%;width:100%;border:0";
+ frame.referrerPolicy="no-referrer";
+ frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-popups");
+ const options={
   autosize:true,symbol:sym,interval:state.interval,timezone:"Europe/Berlin",theme:"dark",style:"1",locale:"de",
   backgroundColor:"rgba(11, 16, 32, 1)",gridColor:"rgba(42, 52, 74, 0.3)",allow_symbol_change:false,
   hide_side_toolbar:false,hide_top_toolbar:false,save_image:false,calendar:false,support_host:"https://www.tradingview.com"
- });
- host.appendChild(script);
- container.appendChild(host);
+ };
+ frame.src="https://www.tradingview-widget.com/embed-widget/advanced-chart/?locale=de#"+encodeURIComponent(JSON.stringify(options));
+ container.replaceChildren(frame);
 }
 const picker=$("bingxPair");
 Object.keys(quoteMap).forEach(p=>{const o=document.createElement("option");o.value=p;o.textContent=p;picker.append(o)});
@@ -89,7 +83,9 @@ document.addEventListener("click",e=>{
   if(mapped){state.pair=mapped;render();}
  },0);
 });
+let calendarRequest=0,expanded=false;
 function embedCalendar(){
+ const request=++calendarRequest;
  const host=$("econCalendar");
  if(!host)return;
  const endpoint="https://frankspindler1985-droid.github.io/trading-research-lab-web/us_events.json";
@@ -100,7 +96,7 @@ function embedCalendar(){
  const shortDay=d=>new Intl.DateTimeFormat("de-DE",{timeZone:"Europe/Berlin",weekday:"short",day:"2-digit",month:"2-digit"}).format(d);
 
  const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- let expanded=false;
+
  let lastUpcoming=[];
  function drawUpcoming(){
   const target=document.getElementById("econUpcoming"),toggle=document.getElementById("econShowAll");
@@ -124,10 +120,7 @@ function embedCalendar(){
   }).join("");
  }
  const allBtn=document.getElementById("econShowAll");
- if(allBtn&&!allBtn.dataset.bound){
-   allBtn.dataset.bound="1";
-   allBtn.addEventListener("click",()=>{expanded=!expanded;drawUpcoming()});
- }
+ if(allBtn)allBtn.onclick=()=>{expanded=!expanded;drawUpcoming()};
 
  function headline(msg){
   const summary=document.getElementById("labCalendarSummary");
@@ -136,6 +129,7 @@ function embedCalendar(){
  fetch(endpoint+"?ts="+Date.now(),{cache:"no-store"}).then(async response=>{
   if(!response.ok)throw Error("HTTP "+response.status);
   const data=await response.json();
+  if(request!==calendarRequest)return;
   if(data.status!=="ok")throw Error("Kalenderdaten nicht verfügbar");
   const stamp=new Date(data.generated_at);
   if(!Number.isFinite(stamp.getTime())||Date.now()-stamp.getTime()>3*60*60*1000||stamp.getTime()-Date.now()>2*60*1000)throw Error("Kalenderdaten sind veraltet");
@@ -150,6 +144,10 @@ function embedCalendar(){
    const d=new Date(e.date);
    return e.currency==="USD"&&e.impact==="High"&&Number.isFinite(d.getTime())&&formatDate(d)===date;
   }).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if(!events.length && (data.weekly_status==="unavailable" || data.error)){
+   host.textContent="Heutige US-Termine sind nur teilweise geprüft.";
+   headline(host.textContent);return;
+  }
   if(!events.length){
    host.innerHTML='<div class="econEvent"><div><strong>✓</strong></div><div><strong>Heute keine wichtigen US-Wirtschaftsdaten</strong><small>Nur US-Ereignisse mit hoher Marktrelevanz (★★★). Quellenstand: '+esc(time(stamp))+'</small></div></div>';
    headline("Heute keine hochrelevanten US-Termine im geprüften Kalenderfeed.");
@@ -157,7 +155,7 @@ function embedCalendar(){
   }
   host.innerHTML=events.map(e=>{
    const d=new Date(e.date),past=d.getTime()<now.getTime();
-   const hasActual=e.actual!==null&&e.actual!==undefined&&String(e.actual).trim()!=="";
+   const hasActual=past&&e.actual!==null&&e.actual!==undefined&&String(e.actual).trim()!=="";
    const value=(label,n,extra="")=>'<div class="econValue '+extra+'"><span class="econLabel">'+label+'</span><b>'+esc(String(n??"–"))+'</b></div>';
    return '<div class="econEvent"><time>'+esc(time(d))+'</time><div><span class="econDate">'+esc(shortDay(d))+'</span><strong>'+esc(e.title)+'</strong><small>🇺🇸 ★★★'+(!past?' · geplant':hasActual?' · veröffentlicht':' · Ist-Wert fehlt')+'</small>'+
       '<div class="econValues">'+value("Tatsächlich",hasActual?e.actual:"–",hasActual?"actual":"missing")+value("Erwartet",e.forecast)+value("Vorher",e.previous)+'</div></div></div>';
@@ -165,66 +163,14 @@ function embedCalendar(){
   const future=events.find(e=>new Date(e.date)>=now);
   headline(future?"Nächster Termin: "+time(new Date(future.date))+" – "+future.title:events.length+" hochrelevante US-Veröffentlichungen heute; alle planmäßigen Uhrzeiten liegen bereits zurück.");
  }).catch(err=>{
+  if(request!==calendarRequest)return;
   host.innerHTML='<div class="econErr"><strong>US-Kalender aktuell nicht verfügbar.</strong><a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">Kalenderquelle öffnen ↗</a></div>';
   lastUpcoming=[];drawUpcoming();
   headline("Kalenderdaten nicht erreichbar.");
  });
 }
 
-function initFreeMarketScanner(){
- const host=document.getElementById("labView-setups");
- if(!host||document.getElementById("marketScanner"))return;
- const panel=document.createElement("section");
- panel.id="marketScanner";
- panel.innerHTML='<div class="scanHeader"><div><h2 style="margin:0 0 4px">BingX-Marktübersicht</h2></div><button id="scanRefresh" class="btn" type="button">Daten prüfen</button></div><p id="scanFreshness" class="scanMeta" role="status">Marktdaten werden geladen …</p><div id="scanGrid" class="scanGrid"></div>';
- host.prepend(panel);
- const button=panel.querySelector("#scanRefresh"),output=panel.querySelector("#scanGrid"),fresh=panel.querySelector("#scanFreshness");
- const escape=x=>String(x??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
- const ageFormat=ms=>ms<60000?"unter 1 Minute":ms<3600000?Math.floor(ms/60000)+" Minuten":(ms/3600000).toFixed(1).replace(".",",")+" Stunden";
- const dateFormat=v=>{const d=new Date(v);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}).format(d):"unbekannt"};
- const priceFormat=v=>Number(v).toLocaleString("de-DE",{maximumFractionDigits:Number(v)<1?5:2});
- let busy=false,lastFetch=0;
- async function check(force=false){
-  if(busy||!force&&Date.now()-lastFetch<240000)return;
-  busy=true;button.disabled=true;fresh.textContent="Aktuellen Datenstand prüfen …";
-  try{
-   const url="https://frankspindler1985-droid.github.io/trading-research-lab-web/market_snapshot.json?t="+Date.now();
-   const res=await fetch(url,{cache:"no-store"});
-   if(!res.ok)throw Error("Feed HTTP "+res.status);
-   const data=await res.json(),stamp=new Date(data.generated_at),age=Date.now()-stamp.getTime();
-   if(!Number.isFinite(age)||age < -120000)throw Error("Ungültiger Zeitstempel im Marktdatenfeed.");
-   if(data.status!=="ok"||!Array.isArray(data.markets)||!data.markets.length)throw Error("Der BingX-Feed enthält keine gültigen Marktwerte.");
-   if(data.analysis_mode!=="closed_candles_only")throw Error("Der Feed wurde noch nicht auf abgeschlossene Kerzen umgestellt.");
-   const stale=age>35*60000;
-   fresh.textContent=(stale?"⚠ Veraltete Daten – nicht als aktuelles Marktsignal verwenden. ":"✅ Datenfeed verfügbar. ")+"Erstellt: "+dateFormat(stamp)+" · Datenalter: "+ageFormat(age)+" · Aktualisierung ca. alle 15 Min.";
-   output.innerHTML=data.markets.map(m=>{
-     const h1=m.h1||{},h4=m.h4||{};
-     const valid=[h1.ema20,h1.ema50,h1.rsi14,h4.ema20,h4.ema50,h4.rsi14].every(Number.isFinite);
-     const bias=x=>Number(x.ema20)>Number(x.ema50)?"Aufwärts":Number(x.ema20)<Number(x.ema50)?"Abwärts":"Neutral";
-     const b1=valid?bias(h1):"Unbekannt",b4=valid?bias(h4):"Unbekannt";
-     const aligned=valid&&b1===b4;
-     const state=stale?"Daten veraltet":!valid?"Nicht verfügbar":aligned?"H1/H4 gleichgerichtet":"H1/H4 uneinheitlich";
-     const tone=stale||!valid?"none":aligned?(b1==="Aufwärts"?"long":b1==="Abwärts"?"short":"none"):"none";
-     return '<article class="scanCard"><h3>'+escape(m.symbol)+'</h3><div class="scanPrice">'+(Number.isFinite(Number(m.price))?escape(priceFormat(m.price)):"–")+' <span class="scanMeta">USDT</span></div><span class="scanBias '+tone+'">'+escape(state)+'</span>'+
-     '<div class="scanMeta" style="margin-top:12px">H1 EMA20/50: '+(valid?escape(priceFormat(h1.ema20))+' / '+escape(priceFormat(h1.ema50)):"–")+' · RSI '+(valid?escape(h1.rsi14):"–")+
-     '<div>H4 EMA20/50: '+(valid?escape(priceFormat(h4.ema20))+' / '+escape(priceFormat(h4.ema50)):"–")+' · RSI '+(valid?escape(h4.rsi14):"–")+'</div>'+
-     '<div>H1 geschlossen: '+escape(dateFormat(m.closed_h1_at))+' Uhr · H4: '+escape(dateFormat(m.closed_h4_at))+' Uhr</div></div>'+
-     '<div class="scanMeta">Bewertung: '+(valid?"EMA-Lage H1 "+escape(b1)+", H4 "+escape(b4)+".":"Indikatoren unvollständig.")+'</div></article>';
-   }).join("");
-   if(data.errors?.length)fresh.textContent+=" · "+data.errors.length+" Märkte nicht abrufbar.";
-   lastFetch=Date.now();
-  }catch(err){
-   fresh.textContent="⚠ Marktübersicht nicht aktuell verfügbar: "+err.message+" Keine Daten geschätzt.";
-   output.innerHTML="";
-  }finally{busy=false;button.disabled=false}
- }
- button.addEventListener("click",()=>check(true));
- document.getElementById("labTab-setups")?.addEventListener("click",()=>check());
- check(true);
- // Refresh only while visible in the foreground. This does not claim background or push alerts.
- setInterval(()=>{if(!document.hidden&&!host.hidden)check(true)},300000);
-}
-setTimeout(initFreeMarketScanner,0);
+setInterval(()=>{if(!document.hidden)embedCalendar()},300000);
 
 function initCryptoTicker(){
  const nav=document.getElementById("labTabNavigation");
@@ -240,7 +186,6 @@ function initCryptoTicker(){
  track.innerHTML='<div class="tickerGroup">'+placeholder+'</div><div class="tickerGroup" aria-hidden="true">'+placeholder+'</div>';
 
  let busy=false;
- const esc=x=>String(x??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
  function formatPrice(n){return Number(n).toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:Number(n)<1?5:2})}
  function formatAge(ms){return ms<60000?"unter 1 Min.":Math.floor(ms/60000)+" Min."}
  async function refreshTicker(){
@@ -255,12 +200,15 @@ function initCryptoTicker(){
    if(!markets.length)throw Error("Keine Kurse verfügbar");
    const stale=age>35*60000;
    if(Date.now()-liveReceivedAt>20000)meta.textContent=(stale?"⚠ Veraltet · ":"Momentaufnahme · ")+formatAge(Math.max(0,age))+" alt";
-   const parts=markets.map(m=>{
-    const change=Number(m.change24h),isChange=Number.isFinite(change);
-    return '<span class="tickerCoin" data-symbol="'+esc(m.symbol)+'"><b>'+esc(m.symbol.replace("-USDT",""))+'</b><strong class="tickerPrice">'+esc(formatPrice(m.price))+' USDT</strong><em class="'+(isChange?(change>=0?"up":"down"):"unknown")+'">'+(isChange?(change>=0?"+":"")+change.toLocaleString("de-DE",{maximumFractionDigits:2})+" %":"–")+'</em></span>';
-   }).join("");
-   track.innerHTML='<div class="tickerGroup">'+parts+'</div><div class="tickerGroup" aria-hidden="true">'+parts+'</div>';
-   track.classList.toggle("tickerStale",stale);
+   for(const node of track.querySelectorAll(".tickerCoin")){
+    const symbol=node.dataset.symbol;
+    if(Date.now()-(liveTimes.get(symbol)||0)<30000)continue;
+    const m=markets.find(row=>row.symbol===symbol);
+    node.querySelector(".tickerPrice").textContent=m?formatPrice(m.price)+" USDT":"–";
+    showChange(node,m?.change24h);
+    node.title=m?(stale?"Veraltete Momentaufnahme":"Momentaufnahme"):"Kein Preis verfügbar";
+   }
+   track.classList.toggle("tickerStale",stale && Date.now()-liveReceivedAt>30000);
   }catch(err){
    if(Date.now()-liveReceivedAt>20000)meta.textContent="⚠ BingX-Kursfeed derzeit nicht verfügbar";
    // Do not wipe verified live quotes or placeholders on snapshot failure.
@@ -268,29 +216,34 @@ function initCryptoTicker(){
  }
 
 
- let socket=null,retry=null,liveReceivedAt=0,retries=0;
+ const liveTimes=new Map();
+ let socket=null,retry=null,liveReceivedAt=0,connectedAt=0,lastMessageAt=0,retries=0;
+ function showChange(node,value){
+  const change=node.querySelector("em"),known=Number.isFinite(value);
+  change.className=known?(value>=0?"up":"down"):"unknown";
+  change.textContent=known?(value>=0?"+":"")+value.toLocaleString("de-DE",{maximumFractionDigits:2})+" %":"–";
+ }
  async function decodeFrame(payload){
   if(typeof payload==="string")return payload;
   if(!("DecompressionStream" in window))throw Error("GZIP support unavailable");
   const input=payload instanceof Blob?payload:new Blob([payload]);
   return await new Response(input.stream().pipeThrough(new DecompressionStream("gzip"))).text();
  }
- function displayLive(symbol,quote,percentage){
+ const exchangeTimes=new Map();
+ function displayLive(symbol,quote,percentage,timestamp){
+  if(!Number.isFinite(timestamp)||timestamp<Date.now()-30000||timestamp>Date.now()+120000||timestamp<(exchangeTimes.get(symbol)||0))return;
   if(!symbols.includes(symbol)||!Number.isFinite(quote)||quote<=0)return;
   let updated=0;
   for(const node of track.querySelectorAll(".tickerCoin")){
    if(node.dataset.symbol!==symbol)continue;
    const price=node.querySelector(".tickerPrice");
    if(price){price.textContent=formatPrice(quote)+" USDT";updated++;}
-   if(Number.isFinite(percentage)){
-    const change=node.querySelector("em");
-    if(change){change.className=percentage>=0?"up":"down";change.textContent=(percentage>=0?"+":"")+percentage.toLocaleString("de-DE",{maximumFractionDigits:2})+" %";}
-   }
+   showChange(node,percentage);node.title="Live-Kurs";
   }
   if(!updated)return;
-  liveReceivedAt=Date.now();
+  exchangeTimes.set(symbol,timestamp);liveReceivedAt=Date.now();lastMessageAt=liveReceivedAt;liveTimes.set(symbol,liveReceivedAt);
   track.classList.remove("tickerStale");
-  meta.textContent="● LIVE · BingX Perpetual";
+  meta.textContent="● Live-Kurse empfangen · BingX Perpetual";
  }
  function stopSocket(){
   clearTimeout(retry);retry=null;
@@ -308,12 +261,13 @@ function initCryptoTicker(){
    const ws=new WebSocket("wss://open-api-swap.bingx.com/swap-market");
    socket=ws;ws.binaryType="arraybuffer";
    ws.onopen=()=>{
-    retries=0;
+    connectedAt=Date.now();lastMessageAt=0;retries=0;
     for(const symbol of symbols)ws.send(JSON.stringify({id:"trlt-"+symbol,reqType:"sub",dataType:symbol+"@ticker"}));
    };
    ws.onmessage=async event=>{
     try{
      const message=await decodeFrame(event.data);
+     if(socket!==ws)return;
      if(message==="Ping"||message.toLowerCase()==="ping"){if(ws.readyState===1)ws.send("Pong");return;}
      const data=JSON.parse(message),type=String(data.dataType||"");
      if(!type.endsWith("@ticker"))return;
@@ -321,14 +275,14 @@ function initCryptoTicker(){
      if(!item||typeof item!=="object")return;
      const symbol=type.slice(0,-7),price=Number(item.c);
      const percent=Number.parseFloat(String(item.P??""));
-     displayLive(symbol,price,percent);
+     displayLive(symbol,price,percent,Number(item.E??item.C));
     }catch{ /* Snapshot feed remains the fallback. */ }
    };
    ws.onerror=()=>{if(ws.readyState<2)ws.close()};
    ws.onclose=()=>{
     if(socket!==ws)return;
     socket=null;
-    if(Date.now()-liveReceivedAt>20000)meta.textContent="Live-Verbindung unterbrochen · Snapshot-Ersatz";
+    meta.textContent="Live-Verbindung unterbrochen · letzte Kurse";
     scheduleRetry();
    };
   }catch{socket=null;scheduleRetry()}
@@ -338,7 +292,7 @@ function initCryptoTicker(){
   else{refreshTicker();connectSocket();}
  });
  setInterval(()=>{
-  if(!document.hidden&&liveReceivedAt&&Date.now()-liveReceivedAt>30000&&socket?.readyState===1){
+  if(!document.hidden&&Date.now()-(lastMessageAt||connectedAt)>30000&&socket?.readyState===1){
    meta.textContent="⚠ Keine aktuellen Live-Kursmeldungen · Verbindung wird neu aufgebaut";
    stopSocket();scheduleRetry();
   }
@@ -346,12 +300,12 @@ function initCryptoTicker(){
  connectSocket();
 
  wrapper.addEventListener("click",()=>document.getElementById("labTab-markets")?.click());
- wrapper.title="BingX-Märkte öffnen. Kurse sind 15-Minuten-Momentaufnahmen, keine Realtime-Ticks.";
+ wrapper.title="BingX-Märkte öffnen. Live-Kurse mit BingX-Momentaufnahmen als Ersatz.";
  refreshTicker();
  setInterval(()=>{if(!document.hidden)refreshTicker()},300000);
 
 }
-setTimeout(initCryptoTicker,0);
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initCryptoTicker);else initCryptoTicker();
 
 
 window.TradingLabLive={refreshChart:render,refreshCalendar:embedCalendar};

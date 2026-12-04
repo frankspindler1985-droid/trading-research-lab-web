@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Public read-only market/calendar data snapshot. Never uses personal Binance/BingX credentials."""
-from datetime import datetime, timezone, date, timedelta
+from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
-import calendar
 from html.parser import HTMLParser
 import re
 from pathlib import Path
@@ -44,26 +43,33 @@ def candles(symbol, interval):
     rows = payload.get("data") or []
     if not isinstance(rows, list) or len(rows) < 55:
         raise ValueError(f"Insufficient {interval} candles")
-    parsed = []
+    parsed = {}
     current_price = None
     current_price_at = None
     now_ms = int(time.time() * 1000)
     for row in rows:
         try:
             if isinstance(row, dict):
-                t = int(row.get("time") or row.get("openTime") or row.get("closeTime") or row.get("timestamp") or 0)
+                t = int(row.get("time") or row.get("openTime") or row.get("timestamp") or 0)
                 c = float(row["close"])
             else:
                 t = int(row[0])
                 c = float(row[4])
-            if math.isfinite(c) and c > 0 and t > 0:
+            if math.isfinite(c) and c > 0 and 0 < t <= now_ms and t % interval_ms == 0:
                 if current_price_at is None or t > current_price_at:
                     current_price, current_price_at = c, t
                 if t + interval_ms <= now_ms - 5000:
-                    parsed.append((t, c))
+                    if t in parsed and parsed[t] != c:
+                        raise RuntimeError("Conflicting closes for one candle")
+                    parsed[t] = c
         except (ValueError, KeyError, TypeError, IndexError):
             continue
-    parsed = sorted(set(parsed))
+    parsed = sorted(parsed.items())
+    # EMA and Wilder RSI require consecutive observations at the given interval.
+    for i in range(len(parsed) - 1, 0, -1):
+        if parsed[i][0] - parsed[i-1][0] != interval_ms:
+            parsed = parsed[i:]
+            break
     latest_timestamp=parsed[-1][0] if parsed else 0
     # The most recent *completed* H4 candle opened 4-8h ago during the next H4 bar.
     # Allow up to two intervals plus ten minutes for exchange publication lag.
@@ -93,6 +99,8 @@ def rsi(values, period=14):
     for g, l in zip(gains[period:], losses[period:]):
         avg_up = (avg_up * (period - 1) + g) / period
         avg_down = (avg_down * (period - 1) + l) / period
+    if avg_up == avg_down == 0:
+        return 50
     return 100 if avg_down == 0 else 100 - 100 / (1 + avg_up / avg_down)
 
 
@@ -102,75 +110,76 @@ def indicators(values):
 
 # Ticker and indicator feeds are independent. If historical klines fail, the
 # banner must still receive valid exchange prices (and never fabricated values).
-markets, errors = [], []
-ticker_data = {}
-try:
-    response = httpjson(f"{BASE}/openApi/swap/v2/quote/ticker")
-    if str(response.get("code", "0")) not in ("0", "200"):
-        raise ValueError(f"BingX ticker rejected: {response.get('code')} {response.get('msg')}")
-    values = response.get("data") or []
-    if isinstance(values, dict):
-        values = [values]
-    for item in values:
-        if not isinstance(item, dict):
-            continue
-        symbol = str(item.get("symbol", ""))
-        if symbol not in SYMBOLS:
-            continue
-        try:
-            last = float(item.get("lastPrice", ""))
-            opened = float(item.get("openPrice", ""))
-            if not math.isfinite(last) or last <= 0:
-                continue
-            percent = round((last / opened - 1) * 100, 3) if opened > 0 else None
-            ticker_data[symbol] = {"price": last, "change24h": percent}
-        except (ValueError, TypeError, ZeroDivisionError):
-            continue
-    print("BingX public perpetual tickers:", len(ticker_data))
-except Exception as exc:
-    errors.append({"symbol": "ALL_TICKERS", "error": str(exc)[:180]})
-    print("BingX public ticker fetch failed:", str(exc)[:180])
-
-for sym in SYMBOLS:
-    item = ticker_data.get(sym)
-    if not item:
-        errors.append({"symbol": sym, "error": "No verified BingX ticker price"})
-        continue
-    m = {
-        "symbol": sym, "price": item["price"], "change24h": item["change24h"],
-        "price_source": "BingX public swap 24h ticker",
-        "h1": None, "h4": None, "closed_h1_at": None, "closed_h4_at": None,
-        "analysis_mode": "closed_candles_only",
-        "analysis_status": "unavailable",
-        "source": "BingX public perpetual market API",
-    }
-    markets.append(m)
+def generate_markets():
+    markets, errors = [], []
+    ticker_data = {}
     try:
-        h1_data = candles(sym, "1h")
-        time.sleep(1.2)
-        h4_data = candles(sym, "4h")
-        m.update({
-            "h1": indicators(h1_data["closes"]),
-            "h4": indicators(h4_data["closes"]),
-            "closed_h1_at": h1_data["last_closed_at"],
-            "closed_h4_at": h4_data["last_closed_at"],
-            "analysis_status": "ok",
-        })
+        response = httpjson(f"{BASE}/openApi/swap/v2/quote/ticker")
+        if str(response.get("code", "0")) not in ("0", "200"):
+            raise ValueError(f"BingX ticker rejected: {response.get('code')} {response.get('msg')}")
+        values = response.get("data") or []
+        if isinstance(values, dict):
+            values = [values]
+        for item in values:
+            if not isinstance(item, dict):
+                continue
+            symbol = str(item.get("symbol", ""))
+            if symbol not in SYMBOLS:
+                continue
+            try:
+                last = float(item.get("lastPrice", ""))
+                quoted_at = int(item["closeTime"])
+                if not -120000 <= time.time()*1000 - quoted_at <= 5*60000:
+                    continue
+                try:
+                    opened = float(item.get("openPrice") or 0)
+                except (TypeError, ValueError):
+                    opened = 0
+                if not math.isfinite(last) or last <= 0:
+                    continue
+                percent = round((last / opened - 1) * 100, 3) if math.isfinite(opened) and opened > 0 else None
+                ticker_data[symbol] = {"price": last, "change24h": percent}
+            except (KeyError, ValueError, TypeError, ZeroDivisionError):
+                continue
+        print("BingX public perpetual tickers:", len(ticker_data))
     except Exception as exc:
-        error_text = str(exc)[:180]
-        errors.append({"symbol": sym, "error": error_text})
-        print("BingX kline analysis unavailable for", sym, ":", error_text)
-    time.sleep(1.2)
+        errors.append({"symbol": "ALL_TICKERS", "error": str(exc)[:180]})
+        print("BingX public ticker fetch failed:", str(exc)[:180])
 
-Path("market_snapshot.json").write_text(json.dumps({
-    "generated_at": NOW, "markets": markets, "errors": errors,
-    "status": "ok" if markets else "unavailable",
-    "source": "BingX public perpetual API",
-    "analysis_mode": "closed_candles_only",
-}, ensure_ascii=False), encoding="utf-8")
-print("BingX valid ticker markets:", len(markets),
-      "finished H1/H4 analyses:", sum(m["analysis_status"] == "ok" for m in markets),
-      "errors:", len(errors))
+    for sym in SYMBOLS:
+        item = ticker_data.get(sym, {})
+        if not item:
+            errors.append({"symbol": sym, "error": "No verified BingX ticker price"})
+        m = {
+            "symbol": sym, "price": item.get("price"), "change24h": item.get("change24h"),
+            "price_source": "BingX public swap 24h ticker",
+            "h1": None, "h4": None, "closed_h1_at": None, "closed_h4_at": None,
+            "analysis_mode": "closed_candles_only",
+            "analysis_status": "unavailable",
+            "source": "BingX public perpetual market API",
+        }
+        for interval, key in [("1h", "h1"), ("4h", "h4")]:
+            try:
+                history = candles(sym, interval)
+                m[key] = indicators(history["closes"])
+                m[f"closed_{key}_at"] = history["last_closed_at"]
+            except Exception as exc:
+                errors.append({"symbol": sym, "interval": interval, "error": str(exc)[:180]})
+            time.sleep(1.2)
+        if m["h1"] and m["h4"]:
+            m["analysis_status"] = "ok"
+        if item or m["h1"] or m["h4"]:
+            markets.append(m)
+
+    Path("market_snapshot.json").write_text(json.dumps({
+        "generated_at": NOW, "markets": markets, "errors": errors,
+        "status": "ok" if markets else "unavailable",
+        "source": "BingX public perpetual API",
+        "analysis_mode": "closed_candles_only",
+    }, ensure_ascii=False), encoding="utf-8")
+    print("BingX valid ticker markets:", len(ticker_data),
+          "finished H1/H4 analyses:", sum(m["analysis_status"] == "ok" for m in markets),
+          "errors:", len(errors))
 
 
 # Official BLS Employment Situation report: public, free, no API credentials.
@@ -238,12 +247,15 @@ def official_bls_employment():
     }
 
 def fill_official_results(events):
-    today = datetime.now(timezone.utc).date()
-    has_jobs_release = any(
-        ev.get("title") in KNOWN_JOB_TITLES
-        and ev.get("date", "")[:10] <= today.isoformat()
-        for ev in events
-    )
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    def released(ev):
+        try:
+            event_time = datetime.fromisoformat(ev["date"].replace("Z", "+00:00"))
+            return event_time.tzinfo is not None and event_time <= now
+        except (ValueError, KeyError, TypeError):
+            return False
+    has_jobs_release = any(ev.get("title") in KNOWN_JOB_TITLES and released(ev) for ev in events)
     if not has_jobs_release:
         return
     results = dict(KNOWN_VERIFIED_RELEASES)
@@ -257,12 +269,12 @@ def fill_official_results(events):
     for ev in events:
         event_date = ev["date"][:10]
         figures = results.get(event_date)
-        if not figures or event_date > today.isoformat():
+        if not figures or not released(ev):
             continue
         if ev["title"] in figures:
             ev["actual"] = figures[ev["title"]]
             ev["actual_source"] = "U.S. Bureau of Labor Statistics · Employment Situation"
-            ev["actual_source_url"] = BLS_EMPLOYMENT_URL
+            ev["actual_source_url"] = "https://www.bls.gov/news.release/archives/empsit_" + datetime.fromisoformat(event_date).strftime("%m%d%Y") + ".htm"
 
 KNOWN_JOB_TITLES = set().union(*(set(values) for values in KNOWN_VERIFIED_RELEASES.values()))
 
@@ -366,67 +378,80 @@ def merge_upcoming(current_week, official):
                for other in upcoming):
             continue
         upcoming.append(event)
-    return sorted(upcoming, key=lambda event: event["date"])[:60]
+    return sorted(upcoming, key=lambda event: datetime.fromisoformat(event["date"].replace("Z", "+00:00")))[:60]
 
-try:
-    raw = httpjson(FEED)
-    if not isinstance(raw, list):
-        raise ValueError("Calendar feed is not a list")
-    events = []
-    for e in raw:
-        if not isinstance(e, dict):
-            continue
-        if str(e.get("country", "")).upper() not in ("USD", "US"):
-            continue
-        if str(e.get("impact", "")).lower() != "high":
-            continue
-        date = str(e.get("date") or "")
-        if not date:
-            continue
-        events.append({
-            "title": str(e.get("title") or "")[:130],
-            "date": date,
-            "currency": "USD",
-            "impact": "High",
-            "forecast": str(e.get("forecast") or "")[:50],
-            "previous": str(e.get("previous") or "")[:50],
-            "actual": str(e.get("actual") or "")[:50]
-        })
-    fill_official_results(events)
-    status, calendar_error = "ok", ""
-except Exception as exc:
-    events, status, calendar_error = [], "unavailable", str(exc)[:180]
-try:
-    official_future = bls_upcoming()
-    print("BLS upcoming official releases:", len(official_future))
-    next_events = merge_upcoming(events, official_future)
-except Exception as exc:
-    print("Future events merge error:", str(exc)[:120])
-    next_events = merge_upcoming(events, [])
-print("Combined future US events:", len(next_events))
-Path("us_events.json").write_text(json.dumps({
-    "generated_at": NOW, "status": "ok" if status=="ok" or next_events else "unavailable", "events": events, "upcoming": next_events,
-    "error": calendar_error, "source": "Forex Factory / Fair Economy weekly public feed"
-}, ensure_ascii=False), encoding="utf-8")
-print("USD high-impact events:", len(events), "status:", status)
+def generate_calendar():
+    try:
+        raw = httpjson(FEED)
+        if not isinstance(raw, list):
+            raise ValueError("Calendar feed is not a list")
+        events = []
+        for e in raw:
+            if not isinstance(e, dict):
+                continue
+            if str(e.get("country", "")).upper() not in ("USD", "US"):
+                continue
+            if str(e.get("impact", "")).lower() != "high":
+                continue
+            date = str(e.get("date") or "")
+            try:
+                release_time = datetime.fromisoformat(date.replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            if release_time.tzinfo is None:
+                continue
+            events.append({
+                "title": str(e.get("title") or "")[:130],
+                "date": date,
+                "currency": "USD",
+                "impact": "High",
+                "forecast": str(e["forecast"])[:50] if e.get("forecast") is not None else "",
+                "previous": str(e["previous"])[:50] if e.get("previous") is not None else "",
+                "actual": str(e["actual"])[:50] if e.get("actual") is not None and release_time <= datetime.now(timezone.utc) else ""
+            })
+        fill_official_results(events)
+        status, calendar_error = "ok", ""
+    except Exception as exc:
+        events, status, calendar_error = [], "unavailable", str(exc)[:180]
+    try:
+        official_future = bls_upcoming()
+        print("BLS upcoming official releases:", len(official_future))
+        next_events = merge_upcoming(events, official_future)
+    except Exception as exc:
+        print("Future events merge error:", str(exc)[:120])
+        next_events = merge_upcoming(events, [])
+    print("Combined future US events:", len(next_events))
+    Path("us_events.json").write_text(json.dumps({
+        "generated_at": NOW, "status": "ok" if status=="ok" or next_events else "unavailable", "weekly_status": status, "events": events, "upcoming": next_events,
+        "error": calendar_error, "source": "Forex Factory / Fair Economy weekly public feed"
+    }, ensure_ascii=False), encoding="utf-8")
+    print("USD high-impact events:", len(events), "status:", status)
+
 
 # Date-specific USD/EUR indicative rates, for *estimate* only (USDT/USDC not exact USD).
 # The ECB's daily reference rates can differ from a broker's trade-time conversion.
-try:
-    year=datetime.now(timezone.utc).year
-    start_year=year-2
-    query=urllib.parse.urlencode({"base":"USD","symbols":"EUR"})
-    fx_response=httpjson(f"https://api.frankfurter.dev/v1/{start_year}-01-01..?{query}")
-    raw_rates=fx_response.get("rates") or {}
-    fx={date:float(row["EUR"]) for date,row in raw_rates.items() if isinstance(row,dict) and "EUR" in row}
-    if not fx:
-        raise ValueError("No reference rates returned")
-    fx_status, fx_error="ok",""
-except Exception as exc:
-    fx,fx_status,fx_error={},"unavailable",str(exc)[:180]
-Path("fx_rates.json").write_text(json.dumps({
-    "generated_at":NOW,"status":fx_status,"rates":fx,"error":fx_error,
-    "source":"Frankfurter / daily central-bank USD-EUR reference rates",
-    "note":"Indicative USD rates, not actual USDT/USDC trade-time FX rates"
-},ensure_ascii=False),encoding="utf-8")
-print("USD/EUR reference days:",len(fx),"status:",fx_status)
+def generate_fx():
+    try:
+        year=datetime.now(timezone.utc).year
+        start_year=year-2
+        query=urllib.parse.urlencode({"base":"USD","symbols":"EUR"})
+        fx_response=httpjson(f"https://api.frankfurter.dev/v1/{start_year}-01-01..?{query}")
+        raw_rates=fx_response.get("rates") or {}
+        fx={date:float(row["EUR"]) for date,row in raw_rates.items() if isinstance(row,dict) and "EUR" in row}
+        if not fx:
+            raise ValueError("No reference rates returned")
+        fx_status, fx_error="ok",""
+    except Exception as exc:
+        fx,fx_status,fx_error={},"unavailable",str(exc)[:180]
+    Path("fx_rates.json").write_text(json.dumps({
+        "generated_at":NOW,"status":fx_status,"rates":fx,"error":fx_error,
+        "source":"Frankfurter / daily central-bank USD-EUR reference rates",
+        "note":"Indicative USD rates, not actual USDT/USDC trade-time FX rates"
+    },ensure_ascii=False),encoding="utf-8")
+    print("USD/EUR reference days:",len(fx),"status:",fx_status)
+
+
+if __name__ == "__main__":
+    generate_markets()
+    generate_calendar()
+    generate_fx()
