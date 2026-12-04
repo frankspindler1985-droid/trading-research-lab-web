@@ -170,7 +170,7 @@ class Dashboard(unittest.TestCase):
          localStorage.setItem('trl-cloud-ws-v1','test-workspace');
         }""")
         self.page.reload()
-        self.page.locator('#labTab-cloud').click()
+        self.page.locator('#openSettings').click()
         self.page.locator('#labCloudPanel details summary').click()
         self.page.locator('#cUrl').fill('https://audit-fixture.supabase.co')
         self.page.locator('#cKey').fill('sb_publishable_testfixture')
@@ -190,12 +190,17 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(self.page.locator('#taxCapital').input_value(),'725')
 
     def test_mobile_navigation_and_chart_origin(self):
-        for tab in ['overview','markets','setups','calendar','taxes','performance','cloud']:
+        for tab in ['setups','calendar','taxes','performance','overview']:
             self.page.locator('#labTab-'+tab).click()
             self.assertTrue(self.page.locator('#labView-'+tab).is_visible())
+        self.assertEqual(self.page.locator('#labTab-markets').count(),0)
+        self.assertEqual(self.page.locator('#labTab-cloud').count(),0)
+        self.page.locator('#openSettings').click()
+        self.assertTrue(self.page.locator('#labView-settings').is_visible())
+        self.assertTrue(self.page.locator('#export').is_visible())
         self.assertEqual(self.page.locator('#marketScanner').count(),1)
         self.assertEqual(self.page.locator('#labCryptoTicker').count(),1)
-        self.assertTrue(self.page.locator('#bingxChart iframe').get_attribute('src').startswith('https://www.tradingview-widget.com/embed-widget/advanced-chart/'))
+        self.assertEqual(self.page.locator('#scannerHeat').count(),1)
         self.assertEqual(self.errors,[])
     def test_two_device_upload_and_first_download(self):
         # Exercise the actual buttons and request bodies with a local transport fixture.
@@ -235,7 +240,7 @@ class Dashboard(unittest.TestCase):
             route.fulfill(content_type='application/json',body=json.dumps(result))
         self.page.route('https://*.supabase.co/**',backend)
         def login(email):
-            self.page.locator('#labTab-cloud').click()
+            self.page.locator('#openSettings').click()
             self.page.locator('#cEmail').fill(email)
             self.page.locator('#cPass').fill('local-test-only')
             self.page.locator('#cLogin').click()
