@@ -271,6 +271,11 @@ function ready(){
  #marketScanner .watchExtra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-bottom:10px}
  #marketScanner .watchRow{min-width:0;background:#1a2940;border:1px solid #3b5273;border-radius:8px;padding:8px;display:grid;gap:4px}
  #marketScanner .watchRow a{color:#bfdaff;font-weight:600;overflow-wrap:anywhere}
+ #marketScanner .marketBulletin{margin-top:5px;font-size:12px;color:#c5dafa}
+ #marketScanner .marketBulletin summary{min-height:32px;display:list-item;cursor:pointer;width:max-content;max-width:100%;padding:5px 0}
+ #marketScanner .marketBulletin span{border:1px solid #536a8d;border-radius:20px;padding:2px 6px}
+ #marketScanner .marketBulletin p{margin:4px 0;line-height:1.45}
+ #marketScanner .marketBulletin a{color:#c6ddff;text-decoration:underline}
  #marketScanner .scan-detail-line{margin:0 0 10px;line-height:1.45}
  #marketScanner .macro-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  #marketScanner .macro-card,#marketScanner .macro-fed,#marketScanner .macro-btc{min-width:0;padding:12px;border:1px solid #3b5273;border-radius:10px;background:#1a2940;overflow-wrap:anywhere}
@@ -303,6 +308,35 @@ function ready(){
  '<p class="scan-sources">Trendhinweis aus H1/H4. Kein Handelssignal und keine Aussage zu Markt-Balance.</p>';
  host.insertBefore(section,host.querySelector("#legacyManualSetup")||null);
  let refreshing=false,previousMarkets=[];
+ let bulletin=null;
+ const berlinDate=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"});
+ const bulletinCodes=new Map([
+  ...watch.map(s=>[s,s.split("-")[0]]),
+  ...tradFi.map(([s,,alias])=>[s,s==="NCCO1OILBRENT2USD-USDT"?"BRENT":alias.split("-")[0]])
+ ]);
+ function renderBulletins(){
+  const today=berlinDate.format(new Date());
+  const entries=bulletin?.date===today&&Array.isArray(bulletin?.items)?bulletin.items.slice(0,4):[];
+  for(const node of section.querySelectorAll(".scanCard[data-symbol],.watchRow[data-symbol]")){
+   node.querySelector(".marketBulletin")?.remove();
+   const code=bulletinCodes.get(node.dataset.symbol);
+   const item=entries.find(x=>{
+    if(x?.kind!=="news"||!Array.isArray(x.markets)||!x.markets.includes(code)||typeof x.text!=="string"||!x.text.trim()||x.text.length>400)return false;
+    const t=Date.parse(x.published_at);return Number.isFinite(t)&&t<=Date.now()&&berlinDate.format(new Date(t))===today;
+   });
+   if(!item)continue;
+   let url;try{url=new URL(item.source_url)}catch{continue}
+   if(url.protocol!=="https:"||url.username||url.password)continue;
+   const box=document.createElement("details");box.className="marketBulletin";
+   const summary=document.createElement("summary");summary.setAttribute("aria-label","Marktnachricht zu "+code);
+   const mark=document.createElement("span");mark.textContent="ⓘ Meldung";summary.append(mark);
+   const text=document.createElement("p");text.textContent=item.text;
+   const source=document.createElement("a");source.href=url.href;source.target="_blank";source.rel="noopener noreferrer";
+   source.textContent=(typeof item.source_name==="string"?item.source_name.slice(0,80):"Quelle")+" · "+new Date(item.published_at).toLocaleTimeString("de-DE",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit"})+" Uhr ↗";
+   box.append(summary,text,source);node.append(box);
+  }
+ }
+
  function renderMacro(macro,validMacro){
   const box=document.getElementById("scannerMacro");
   const series=validMacro?macro.series:null;
@@ -401,6 +435,7 @@ function ready(){
     '<div class="scan-split"><div><span class="scanBias '+trend.tone+'">'+esc(trend.label)+'</span><div class="scanMicro">24 h '+esc(pct24(m.change24h))+esc(volText)+'</div></div>'+
     '<a class="scan-chart" target="_blank" rel="noopener noreferrer" href="https://bingx.com/en/perpetual/'+encodeURIComponent(m.symbol)+'">Chart öffnen ↗</a></div></article>';
   }).join('')||'<div class="scanCard">Keine aktuell verifizierten Futures-Kurse.</div>';
+  renderBulletins();
  }
  async function refresh(){
   if(refreshing)return;
@@ -414,11 +449,13 @@ function ready(){
    // Publish a clearly labelled, fresh-enough CI snapshot first. It is never
    // called live and cannot silently replace a later verified live request.
    const livePending=json(liveUrl,48000).then(data=>({data})).catch(error=>({error}));
-   const [macro,events,prepared]=await Promise.all([
+   const [macro,events,prepared,brief]=await Promise.all([
     json(endpoint+"macro_research.json").catch(()=>null),
     json(endpoint+"us_events.json").catch(()=>null),
-    json(endpoint+"market_snapshot.json").catch(()=>null)
+    json(endpoint+"market_snapshot.json").catch(()=>null),
+    json(endpoint+"market_briefing.json").catch(()=>null)
    ]);
+   bulletin=brief;
    renderContext(macro,events);
    if(prepared?.status==="ok"&&prepared.analysis_mode==="closed_candles_only"&&isFresh(prepared.generated_at,35*60000)&&Array.isArray(prepared.markets)){
     render(prepared,false);cached=true;
@@ -433,7 +470,7 @@ function ready(){
    status.textContent="⚠ Live-Prüfung nicht bestätigt: "+String(e.message||"Netzwerkfehler")+(cached?". Die angezeigte Momentaufnahme ist nicht live.":". Keine alten Ergebnisse als live ausgegeben.");
    if(!cached){
     document.getElementById("scanGrid").innerHTML='<div class="scanCard">Aktuell keine verifizierte Marktanalyse. Später erneut prüfen.</div>';
-    previousMarkets=[];renderTradFi(null);
+    previousMarkets=[];renderTradFi(null);renderBulletins();
     document.getElementById("scannerHeat").innerHTML='<span class="scanMicro">Live-Kurse nicht bestätigt.</span>';
    }
   }finally{refreshing=false;button.disabled=false;button.textContent="↻ Live prüfen";}
