@@ -127,3 +127,24 @@ Path("us_events.json").write_text(json.dumps({
     "error": calendar_error, "source": "Forex Factory / Fair Economy weekly public feed"
 }, ensure_ascii=False), encoding="utf-8")
 print("USD high-impact events:", len(events), "status:", status)
+
+# Date-specific USD/EUR indicative rates, for *estimate* only (USDT/USDC not exact USD).
+# The ECB's daily reference rates can differ from a broker's trade-time conversion.
+try:
+    year=datetime.now(timezone.utc).year
+    start_year=year-2
+    query=urllib.parse.urlencode({"base":"USD","symbols":"EUR"})
+    fx_response=httpjson(f"https://api.frankfurter.dev/v1/{start_year}-01-01..?{query}")
+    raw_rates=fx_response.get("rates") or {}
+    fx={date:float(row["EUR"]) for date,row in raw_rates.items() if isinstance(row,dict) and "EUR" in row}
+    if not fx:
+        raise ValueError("No reference rates returned")
+    fx_status, fx_error="ok",""
+except Exception as exc:
+    fx,fx_status,fx_error={},"unavailable",str(exc)[:180]
+Path("fx_rates.json").write_text(json.dumps({
+    "generated_at":NOW,"status":fx_status,"rates":fx,"error":fx_error,
+    "source":"Frankfurter / daily central-bank USD-EUR reference rates",
+    "note":"Indicative USD rates, not actual USDT/USDC trade-time FX rates"
+},ensure_ascii=False),encoding="utf-8")
+print("USD/EUR reference days:",len(fx),"status:",fx_status)
