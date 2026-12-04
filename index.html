@@ -53,9 +53,10 @@
  <div class="liveControls">
   <select id="bingxPair" aria-label="BingX Handelspaar"></select>
   <select id="bingxTimeframe" aria-label="Zeitrahmen">
-   <option value="15">M15</option><option value="60">H1</option><option value="240">H4</option><option value="D">D1</option>
+   <option value="5">5 Minuten</option><option value="15">15 Minuten</option><option value="60">1 Stunde</option><option value="240">4 Stunden</option><option value="D">1 Tag</option><option value="W">1 Woche</option>
   </select>
   <button class="btn" type="button" id="bingxReload">Chart neu laden</button>
+  <button class="btn primary" type="button" id="bingxFullscreen" aria-pressed="false">⛶ Vollbild</button>
  </div>
  <div class="liveControls"><a class="liveLink" id="bingxOpen" target="_blank" rel="noopener noreferrer">Originalchart auf BingX öffnen</a><a class="liveLink" id="bingxTvOpen" target="_blank" rel="noopener noreferrer">Auf TradingView öffnen</a></div>
  <div id="bingxChart"></div><p class="liveMuted" id="bingxChartStatus"></p>
@@ -395,4 +396,23 @@ let selected='overview';try{const remembered=sessionStorage.getItem('labSelected
 select(selected);
 })();
 </script>
+<style id="bingxMobileChartFix">
+#labView-markets>.livePanel{background:#141b2e;border:1px solid #29344a;border-radius:17px;padding:14px;margin-bottom:14px;min-width:0}
+#labView-markets .liveControls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+#labView-markets .liveControls select{width:auto;min-width:125px;max-width:100%;flex:1;background:#10192b;color:#eaf0fa;border:1px solid #35445c;border-radius:10px;padding:10px}
+#labView-markets .liveLink{display:inline-flex;align-items:center;text-decoration:none;background:#22304b;border:1px solid #44649b;border-radius:10px;padding:10px 12px;color:#eaf0fa;font-weight:600;min-height:44px}
+#labView-markets .liveMuted{font-size:12px;color:#91a0b7;line-height:1.55}
+#labView-markets #bingxChart{height:clamp(470px,69dvh,840px);background:#0b1020;border:1px solid #29344a;border-radius:12px;overflow:hidden;position:relative}
+#labView-markets #bingxChart iframe{display:block;width:100%!important;height:100%!important;min-height:100%}
+#labView-markets .chartFallback{padding:24px;color:#f6bf66}
+body.bingxFullscreenMode{overflow:hidden!important}
+#labView-markets .livePanel.bingxFullscreenPanel{position:fixed!important;inset:0!important;z-index:99999!important;margin:0!important;border:0!important;border-radius:0!important;padding:env(safe-area-inset-top, 7px) 9px env(safe-area-inset-bottom, 6px)!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;background:#0b1020!important;display:flex!important;flex-direction:column!important;gap:3px!important;overflow:hidden!important}
+#labView-markets .bingxFullscreenPanel>.liveHeader{flex:0 0 auto;min-height:39px}
+#labView-markets .bingxFullscreenPanel>.liveControls{flex:0 0 auto;margin:3px 0}
+#labView-markets .bingxFullscreenPanel>.liveControls:has(.liveLink){display:none}
+#labView-markets .bingxFullscreenPanel #bingxChart{flex:1 1 auto!important;min-height:140px!important;height:auto!important;max-height:none!important;margin:0!important;border-radius:5px!important}
+#labView-markets .bingxFullscreenPanel .liveMuted{display:none!important}
+#labView-markets .bingxFullscreenPanel #bingxChart iframe{height:100%!important;min-height:100%!important}
+@media(max-width:550px){#labView-markets>.livePanel{padding:10px}#labView-markets .liveControls select{flex:1 1 43%}#labView-markets #bingxChart{height:max(520px,67dvh)}#labView-markets .bingxFullscreenPanel .liveHeader .eyebrow{display:none}#labView-markets .bingxFullscreenPanel .liveHeader h2{font-size:17px!important}#labView-markets .bingxFullscreenPanel .liveControls{gap:5px!important}#labView-markets .bingxFullscreenPanel .liveControls select{flex:1 1 40%;min-width:100px;padding:7px}#labView-markets .bingxFullscreenPanel button{padding:8px}}
+</style>
 </body></html>
