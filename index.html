@@ -71,7 +71,7 @@
  <p class="liveMuted">Tippe in der importierten Order-History auf ein Handelspaar, um diesen Chart auszuwählen. Nicht alle BingX-TradFi-Kontrakte haben denselben Symbolnamen wie normale Krypto-Perpetuals. Ein Live-Chart ist eine Marktdatenanzeige, kein bestätigtes ICT-/AMT-Signal. TradingView-Widgets benötigen Internet und können in manchen Android-WebViews eingeschränkt sein; nutze dann den direkten BingX-Link.</p>
 </div>
 <div class="livePanel">
- <div class="liveHeader"><div><div class="eyebrow">WIRTSCHAFTSDATEN</div><h2 style="margin:3px 0">US-Wirtschaftskalender</h2></div><span class="pill amber">Quelle: öffentlicher US-Kalenderfeed</span></div>
+ <div class="liveHeader"><h2 style="margin:0">USA · High Impact ★★★</h2></div>
  <p class="liveMuted">Nur heute: hochrelevante US-Veröffentlichungen (★★★). Die Zeiten werden in deutscher Ortszeit angezeigt. Wenn der Datenfeed ausfällt, wird das deutlich gemeldet und es werden keine Termine geraten.</p>
  <div id="econCalendar"></div>
  <p class="liveMuted">Termine und Uhrzeiten vor einem Trade nochmals in der Quelle überprüfen. Ohne Internet können keine aktuellen Wirtschaftsdaten angezeigt werden.</p>
@@ -273,7 +273,7 @@ window.addEventListener('dashboard-update',e=>{
 .labToolbar .btn{min-height:44px}
 #labView-markets #bingxLiveModule{margin:0;padding:0;max-width:none}
 #labView-markets #bingxLiveModule>.livePanel{margin:0 0 14px}
-#labView-calendar #econCalendar{min-height:560px}
+#labView-calendar #econCalendar{min-height:110px}
 #labView-calendar .livePanel{margin:0 0 14px}
 #labView-performance #performanceHome{margin:0}
 #labView-performance #journalSection{margin-top:16px}
@@ -325,16 +325,16 @@ const anchors={
  ledger:document.getElementById('ledgerModule')
 };
 main.insertBefore(nav,anchors.metrics||main.firstChild);
-const overview=makeView('overview','Dein Trading-Cockpit','Schneller Überblick über deine Vorbereitung und deine wichtigsten Zahlen');
-const markets=makeView('markets','Märkte & BingX-Charts','Kontrakt auswählen, Zeitrahmen wechseln und den Originalchart öffnen');
-const calendar=makeView('calendar','Wirtschaftskalender','US-Termine – vor dem Handel in der Quelle bestätigen');
-const performance=makeView('performance','Performance & Trading-Journal','Gewinne, Verluste, Marktvergleiche und importierte Trades');
-const cloud=makeView('cloud','Gemeinsame Cloud','Zwei Konten, eine private Trading-Datenbank – beide dürfen bearbeiten');
-const setups=makeView('setups','Marktübersicht','Marktscanner, BingX-Kurse und deine ICT-/AMT-Vorbereitung');
-const taxes=makeView('taxes','Steuer-Cockpit','Unverbindliche Rücklagenplanung und Jahresergebnisse');
+const overview=makeView('overview','Trading-Cockpit','');
+const markets=makeView('markets','Märkte & BingX-Charts','');
+const calendar=makeView('calendar','Wirtschaftskalender','');
+const performance=makeView('performance','Performance & Journal','');
+const cloud=makeView('cloud','Cloud','');
+const setups=makeView('setups','Marktübersicht','');
+const taxes=makeView('taxes','Steuern','');
 if(anchors.metrics)overview.appendChild(anchors.metrics);
 const info=element('div','labTopNotice');
-info.innerHTML='<strong>Wirtschaftstermine im Blick</strong><div class="labSmallDisclaimer">Für den nächsten verifizierten Veröffentlichungstermin öffne den Wirtschaftskalender. Ein automatisch berechneter Countdown ist noch nicht angebunden.</div>';
+info.innerHTML='<strong>US-Termine</strong><div class="labSmallDisclaimer">Kalender öffnen für heutige Veröffentlichungen</div>';
 info.id='labCalendarSummary'; overview.append(info);
 const shortcutGrid=element('div','labShortcutGrid');
 for(const [name,title,desc] of [['markets','↗ Charts öffnen','BingX-Kontrakte M15 bis D1'],['calendar','▦ Wirtschaftsdaten','US-Termine und erwartete Werte'],['performance','▤ Performance','Netto-P&L, Gewinne und Verluste'],['setups','◈ Märkte analysieren','Marktscanner und Bias mit Datenstand'],['taxes','€ Steuerplanung','Jahresergebnis und Rücklage'],['data','⇅ Daten & Backup','BingX-CSV importieren und sichern'],['cloud','☁ Cloud einrichten','Daten mit deinem Partnergerät synchronisieren']]){
@@ -345,7 +345,7 @@ for(const [name,title,desc] of [['markets','↗ Charts öffnen','BingX-Kontrakte
 }
 overview.append(shortcutGrid);
 const cloudNotice=element('div','labTopNotice');
-cloudNotice.innerHTML='<strong>☁ Gemeinsam nutzen</strong><p class="labSmallDisclaimer">Du und deine Frau könnt dieselben Trades bearbeiten. Öffne den Reiter Cloud, registriere dich und erstelle euren privaten Bereich.</p>';
+cloudNotice.innerHTML='<strong>☁ Gemeinsame Daten</strong>';
 const cloudCta=element('button','btn primary','Cloud-Anmeldung öffnen');cloudCta.type='button';
 cloudCta.addEventListener('click',()=>select('cloud'));cloudNotice.append(cloudCta);overview.insertBefore(cloudNotice,shortcutGrid);
 if(anchors.live){
@@ -387,7 +387,7 @@ if(top){
 }
 const toolsHead=element('div','labSectionHead');const toolsTitle=element('div');toolsTitle.append(element('h2','','Daten & Einstellungen'),element('p','','Backup, Datenimporte und Aktualisierung'));toolsHead.append(toolsTitle);
 performance.append(toolsHead,tools);
-const docs=element('div','labSmallDisclaimer','CSV-Dateien werden auf deinem Gerät verarbeitet. Die importierten Daten bleiben im lokalen App-Speicher. Erstelle regelmäßig ein Backup.');
+const docs=element('div','labSmallDisclaimer','Lokale Daten · Backup empfohlen');
 performance.append(docs);
 // Keep the older header's controls functional, but clean up duplicate visible navigation.
 for(const [key,label] of defs){
@@ -519,6 +519,37 @@ body.bingxFullscreenMode{overflow:hidden!important}
 @media(max-width:400px){#performanceHome .pDonutBody{gap:9px}#performanceHome .pDonutRing{width:100px;height:100px}#performanceHome .pDonutCenter strong{font-size:17px}}
 </style>
 
+<style id="labCompactUX">
+/* Mobile-first: data before prose, no duplicated section labels. */
+.labSectionHead{margin:8px 0 11px}
+.labSectionHead h2{font-size:clamp(18px,2.7vw,23px)}
+.labSectionHead p:empty{display:none}
+#labView-calendar .labSectionHead{display:none}
+#labView-calendar .livePanel{padding:14px}
+#labView-calendar .liveHeader{margin-bottom:10px}
+#labView-calendar .liveHeader h2{font-size:18px}
+#labView-calendar .econEvent{margin:6px 0;padding:13px;gap:12px}
+#labView-calendar .econEvent strong{line-height:1.35}
+#labView-calendar .econEvent small{margin-top:5px}
+#labView-calendar .econValues{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#labView-calendar .econValue{display:inline-flex;flex-direction:column;gap:2px;min-width:76px;border:1px solid #33425d;border-radius:8px;padding:6px 9px;background:#17233a}
+#labView-calendar .econValue b{font-size:14px;color:#eaf0fa;font-variant-numeric:tabular-nums}
+#labView-calendar .econValue .econLabel{font-size:10px;color:#9daec5;text-transform:uppercase;letter-spacing:.03em}
+#labView-calendar .econValue.actual{border-color:#446c98}
+#labView-calendar .econValue.actual b{color:#8fbdff}
+#labView-calendar .econValue.missing b{color:#95a5ba}
+#labView-setups .labSectionHead{margin-bottom:7px}
+#marketScanner .scanHeader p{display:none}
+#labView-overview .labTopNotice{padding:9px 12px}
+#labView-overview .labTopNotice .labSmallDisclaimer{margin:4px 0 0}
+#labView-markets #bingxChartStatus{font-size:11px}
+@media(max-width:600px){
+.layout{padding:12px}
+#labTabNavigation{margin:0 -12px;padding:7px 12px}
+#labView-calendar .econEvent{grid-template-columns:68px minmax(0,1fr)}
+#labView-calendar .econValue{min-width:67px;padding:6px 7px}
+}
+</style>
 <style id="labCloudStyles">
 #labCloudPanel{margin:18px 0;padding:16px;border:1px solid #405470;border-radius:16px;background:#121e33}
 #labCloudPanel h3{margin:0 0 8px}#labCloudPanel p{color:#afbed3;font-size:13px;line-height:1.55}
