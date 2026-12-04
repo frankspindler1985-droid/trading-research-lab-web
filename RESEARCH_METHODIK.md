@@ -16,7 +16,6 @@ Die angezeigte „Prüfpriorität“ ist eine **regelbasierte Heuristik**, ausdr
 | --- | ---: |
 | H1/H4-Trend mit Kurs- und Momentum-Bestätigung | 50 |
 | H4-RVOL mindestens 1,3× / mindestens 1,0× | 20 / 10 |
-| Nahe Liquiditätszone auf der passenden Orderbuchseite (≤1,5 % Entfernung) | 10 |
 | 24h-Kursveränderung stimmt mit Trendrichtung überein | 10 |
 | Aktuelles überprüftes Funding vorhanden (nur Datenqualität) | 5 |
 
@@ -26,7 +25,7 @@ Die Bewertung wird bei fehlenden H1/H4-Bestätigungen oder unklarem US-Terminris
 
 - H4-RVOL = Quote-Volumen der letzten **abgeschlossenen** H4-Kerze / durchschnittliches Quote-Volumen der 20 abgeschlossenen H4-Kerzen davor. Entsprechendes gilt für H1.
 - Die farbige Markt-Heatmap zeigt die **24h-Kursänderung**; sie ist keine historische Liquiditäts-Heatmap.
-- Die ausgewiesenen Kauf-/Verkaufslimit-Bereiche entstehen aus **einer aktuellen BingX-Orderbuch-Momentaufnahme**, Preisbändern von ungefähr 0,15 % und den notionalgewichteten sichtbaren Limit-Orders pro Band. Die App zeigt den jeweils auffälligsten Bereich pro Seite.
+- Der Live-Dienst liefert weiterhin einen Orderbuch-Snapshot für technische Prüfungen. Die Scanner-Ansicht zeigt daraus keine Kauf-/Verkaufszonen an und vergibt dafür keine Punkte: Sichtbare Limit-Orders sind kein ausgeführtes preisbezogenes Volumen. Solange keine geeignete Datenbasis vorhanden ist, meldet die Marktkarte, dass keine belastbare Intraday-Zone vorliegt.
 - **Bookmap selbst ist nicht angebunden.** Für zeitliche Liquiditätshistorie, Orderrücknahmen, ausgeführte Trades und Absorption sind ein fortlaufender Datenstrom, Speicher und gegebenenfalls Bookmap-Lizenz/Datengenehmigung erforderlich. Sichtbare Orders können zurückgezogen werden; eine behauptete „hohe Reaktionswahrscheinlichkeit“ wäre ohne Backtesting unzulässig.
 
 ## Prüfschritte

@@ -226,16 +226,12 @@ function assess(m,eventsKnown,nearEvent){
  const bias=bull?"long":bear?"short":"neutral";
  const rvol=Number(h.rvol);
  const validRvol=Number.isFinite(rvol)&&rvol>0;
- const depth=m.liquidity&&isFresh(m.liquidity.collected_at,180000);
- const relevantAreas=depth?(bias==="long"?m.liquidity.bids:bias==="short"?m.liquidity.asks:[])||[]:[];
- const near=Array.isArray(relevantAreas)&&relevantAreas.some(z=>Number.isFinite(z.distance_pct)&&z.distance_pct<=1.5);
  const points=(bias==="neutral"?0:50)+(validRvol&&rvol>=1.3?20:validRvol&&rvol>=1?10:0)
-    +(near?10:0)+(Number.isFinite(m.change24h)&&((bull&&m.change24h>0)||(bear&&m.change24h<0))?10:0)
+    +(Number.isFinite(m.change24h)&&((bull&&m.change24h>0)||(bear&&m.change24h<0))?10:0)
     +(Number.isFinite(m.funding_rate)?5:0);
  let label=bull?"Aufwärtstrend":bear?"Abwärtstrend":"Seitwärts / uneinheitlich";
  let reason=bull?"H1 und H4 zeigen eine übereinstimmende Aufwärtsstruktur.":bear?"H1 und H4 zeigen eine übereinstimmende Abwärtsstruktur.":"H1 und H4 liefern derzeit keine übereinstimmende Trendbestätigung.";
  reason+=" "+(validRvol?(rvol>=1.3?"Erhöhte Handelsaktivität (RVOL "+nf(rvol,2)+"×).":rvol<0.8?"Unterdurchschnittliches Volumen (RVOL "+nf(rvol,2)+"×).":"Volumen im üblichen Bereich (RVOL "+nf(rvol,2)+"×)."):"Relatives Handelsvolumen derzeit nicht bestätigt.");
- if(near)reason+=" In Trendrichtung liegt eine nahe Orderbuch-Liquiditätszone.";
  if(nearEvent)reason+=" Wichtiges US-Ereignis steht unmittelbar bevor; eine Reaktion sollte abgewartet werden.";
  if(!eventsKnown)reason+=" US-Ereignisrisiko nicht vollständig geprüft.";
  return {bias:nearEvent?"neutral":bias,label:nearEvent?"Eventrisiko":label,points,tier:(nearEvent||!eventsKnown)?2:(bias==="neutral"?1:0),reason};
@@ -276,7 +272,7 @@ function ready(){
  '<div class="researchPanel" id="scannerMacro"><strong>Makro & Fed</strong><p class="scanMicro">Offizielle Daten werden geprüft …</p></div>'+
  '<div class="scannerMetaRow"><strong>Markt-Ranking</strong><span class="scanMicro">Setup-Prüfpriorität, keine Trefferwahrscheinlichkeit</span></div>'+
  '<div id="scanGrid" class="scanGrid"></div>'+
- '<p class="scannerSources">Quellen: BingX Perpetuals · FRED · Federal Reserve · US-Wirtschaftskalender. Orderbuchzonen sind Momentaufnahmen, keine Bookmap-Liquiditätshistorie und keine bestätigten Einstiege.</p>';
+ '<p class="scannerSources">Quellen: BingX Perpetuals · FRED · Federal Reserve · US-Wirtschaftskalender. Die Prüfpriorität ist keine Handelsempfehlung. Orderbuch-Momentaufnahmen werden nicht als Intraday-Zonen gewertet.</p>';
  host.insertBefore(section,host.querySelector(".marketZoneDetails")||host.firstChild.nextSibling);
  let refreshing=false,previousMarkets=[];
  function renderMacro(macro,calendar,upcoming,validMacro,validEvents){
@@ -318,15 +314,6 @@ function ready(){
   else context+=" Uneinheitlicher Makrokontext, keine klare Richtungsbestätigung.";
   return context;
  }
- function zones(m){
-  if(!m.liquidity||!isFresh(m.liquidity.collected_at,180000))return "";
-  return [["bids","bid","Kauflimit-Bereich"],["asks","ask","Verkaufslimit-Bereich"]].map(([key,cls,label])=>{
-   const top=m.liquidity[key]?.[0];
-   if(!top||![top.low,top.high,top.notional_quote].every(Number.isFinite))return "";
-   const bounds=Math.abs(top.high-top.low)<Number.EPSILON?formatPrice(top.low):formatPrice(top.low)+"–"+formatPrice(top.high);
-   return '<div class="scanZone '+cls+'"><b>'+label+': '+esc(bounds)+' USDT</b><div class="scanMicro">Sichtbare Orders ca. '+nf(top.notional_quote,0)+' USDT · Entfernung '+nf(top.distance_pct,2)+' % · keine garantierte Reaktion</div></div>';
-  }).join('');
- }
  function heat(markets){
   const box=document.getElementById("scannerHeat");
   box.innerHTML=markets.filter(m=>Number.isFinite(m.price)&&m.price>0).map(m=>{
@@ -356,7 +343,7 @@ function ready(){
    const strength=m.tier===0?'Trend konsistent':m.tier===2?'Vorsicht':'Beobachten';
    return '<article class="scanCard" data-symbol="'+esc(m.symbol)+'"><div class="scanHeader"><div><h3>'+esc(names[m.symbol]||m.symbol)+'</h3><span class="scanMicro">'+esc(m.symbol)+' · Rang '+(i+1)+'</span></div><span class="scanBias '+dir+'">'+esc(strength)+'</span></div>'+
     '<div class="scanPrice">'+formatPrice(m.price)+' USDT</div><div class="scanMicro">'+esc(pct)+' (24 h) · '+esc(volText)+' · '+esc(funding)+'</div>'+
-    '<p class="scanReason">'+esc(m.reason)+'</p><p class="scanMicro">'+esc(macroContext)+'</p>'+zones(m)+
+    '<p class="scanReason">'+esc(m.reason)+'</p><p class="scanMicro">'+esc(macroContext)+'</p><p class="scanMicro">Keine belastbare Intraday-Zone aus den verfügbaren Daten.</p>'+
     '<div class="scanScore">Prüfpriorität '+m.points+' Punkte · '+esc(m.label)+'</div>'+
     '<div class="scanActions"><a class="btn" target="_blank" rel="noopener noreferrer" href="https://bingx.com/en/perpetual/'+encodeURIComponent(m.symbol)+'">BingX-Chart</a></div></article>';
   }).join('')||'<div class="scanCard">Keine aktuell verifizierten Futures-Kurse.</div>';
