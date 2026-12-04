@@ -71,7 +71,22 @@ function bars(values){
 }
 function metric(id,s){$(id).textContent=s;}
 function sum(a,fn){return a.reduce((v,x)=>v+fn(x),0)}
+function showVolume(){
+ const el=document.getElementById('pVolumeTotal'),meta=document.getElementById('pVolumeContext');
+ if(!el||!meta)return;
+ let record={};try{record=JSON.parse(localStorage.getItem('trading-lab-shared-volume-v1')||'{}')}catch{}
+ const ref=record?.volumeReference||{};
+ const amount=Number(ref.amount);
+ if(Number.isFinite(amount)&&amount>0){
+   el.textContent=fmt(amount)+' '+(ref.currency||'USDT');
+   meta.textContent='BingX-Referenz · '+String(ref.period||'angegebener Zeitraum')+' · manuell hinterlegt, nicht live oder automatisch berechnet';
+ }else{
+   el.textContent='Nicht verfügbar';
+   meta.textContent='Bitte erst im Reiter Cloud den BingX-Volumenwert hinterlegen. Die bisherigen CSV-Orders enthalten kein Handelsvolumen.';
+ }
+}
 function render(){
+ showVolume();
  const range=document.getElementById('pRange')?.value||'90';
  const cutoff=range==='all'?-Infinity:Date.now()-Number(range)*86400000;
  const when=raw=>{
@@ -173,6 +188,7 @@ function render(){
  $('pUpdated').textContent='USDT-Auswertung · '+orders.length+' Orders · '+ledger.filter(e=>e.asset==='USDT').length+' Buchungen';
 }
 $('pRange')?.addEventListener('change',render);
+window.addEventListener('lab-volume-updated',showVolume);
 $('pRefresh').addEventListener('click',render);
 $('pTaxYear').addEventListener('change',render);
 $('pFx').addEventListener('input',render);
