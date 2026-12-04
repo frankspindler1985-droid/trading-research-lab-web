@@ -5,6 +5,11 @@ const $=id=>document.getElementById(id);
 let rows=[];try{const a=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(a)) rows=a;}catch{}
 const number=x=>{const n=Number(String(x??"").trim());return Number.isFinite(n)?n:0};
 const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function labelMarket(raw){
+ const s=String(raw).toUpperCase();
+ for(const [text,label] of [["MSFT","Microsoft (MSFT)"],["NVDA","Nvidia (NVDA)"],["NASDAQ100","Nasdaq 100"],["SP500","S&P 500"],["OILBRENT","Brent-Öl"]])if(s.includes(text))return label;
+ return s.replace("-USDT","").replace("-USDC","");
+}
 const fixed=n=>new Intl.NumberFormat("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
 function parseCSV(input){
  const out=[];let record=[],field="",quoted=false;
@@ -49,7 +54,7 @@ function render(){
  if(!rows.length){$("exchangeOverview").innerHTML='<p class="taxMuted">Noch keine Börsenorders importiert. Hier kannst du die Original-CSV importieren.</p>';$("exchangePairs").innerHTML="";return;}
  const totals=calculate(rows);
  $("exchangeOverview").innerHTML=Object.entries(totals).map(([quote,t])=>'<div class="subtlebox"><div class="taxMuted">'+esc(quote)+' · '+t.orders+' Orders · '+t.closes+' Schließungsorders</div><div style="font-size:23px;font-weight:800;color:'+(t.pnl+t.fees>=0?'#51d5a5':'#f07883')+'">'+fixed(t.pnl+t.fees)+' '+quote+'</div><div class="taxMuted">Realisierter P&L '+fixed(t.pnl)+' · Gebühren '+fixed(t.fees)+' · positive Schließungsorders '+(t.closes?(100*t.wins/t.closes).toFixed(1):'–')+' %</div></div>').join("");
- $("exchangePairs").innerHTML=Object.entries(totals).flatMap(([quote,t])=>Object.entries(t.byPair).map(([pair,p])=>({quote,pair,...p}))).sort((a,b)=>(a.pnl+a.fees)-(b.pnl+b.fees)).map(p=>'<tr><td>'+esc(p.pair)+'</td><td>'+p.closes+'</td><td>'+(p.closes?(100*p.wins/p.closes).toFixed(1)+' %':'–')+'</td><td>'+fixed(p.pnl+p.fees)+' '+esc(p.quote)+'</td></tr>').join("");
+ $("exchangePairs").innerHTML=Object.entries(totals).flatMap(([quote,t])=>Object.entries(t.byPair).map(([pair,p])=>({quote,pair,...p}))).sort((a,b)=>(a.pnl+a.fees)-(b.pnl+b.fees)).map(p=>'<tr data-pair="'+esc(p.pair)+'"><td>'+esc(labelMarket(p.pair))+'</td><td>'+p.closes+'</td><td>'+(p.closes?(100*p.wins/p.closes).toFixed(1)+' %':'–')+'</td><td>'+fixed(p.pnl+p.fees)+' '+esc(p.quote)+'</td></tr>').join("");
 }
 async function load(file){
  if(!file)return;
@@ -58,7 +63,7 @@ async function load(file){
  const existing=new Set(rows.map(x=>x.id)),fresh=parsed.filter(x=>!existing.has(x.id));
  if(!fresh.length){alert("Alle "+parsed.length+" Orders sind bereits importiert. Keine Duplikate hinzugefügt.");return}
  rows=rows.concat(fresh).sort((a,b)=>a.date.localeCompare(b.date));
- localStorage.setItem(KEY,JSON.stringify(rows));render();alert(fresh.length+" neue Orders hinzugefügt. "+(parsed.length-fresh.length)+" Duplikate übersprungen.");
+ localStorage.setItem(KEY,JSON.stringify(rows));render();window.dispatchEvent(new Event("lab-data-imported"));alert(fresh.length+" neue Orders hinzugefügt. "+(parsed.length-fresh.length)+" Duplikate übersprungen.");
 }
 $("exchangeCSV").addEventListener("change",async e=>{try{await load(e.target.files?.[0]);}catch(err){alert("CSV-Import fehlgeschlagen: "+err.message);}e.target.value="";});
 $("exchangeErase").addEventListener("click",()=>{if(confirm("Alle lokal importierten Börsenorders löschen? Deine Journal-Trades bleiben erhalten.")){rows=[];localStorage.removeItem(KEY);render();}});
