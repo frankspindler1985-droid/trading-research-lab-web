@@ -272,6 +272,7 @@ class Dashboard(unittest.TestCase):
         self.page.locator('#labTab-performance').click()
         self.assertTrue(self.page.locator('#performanceHome').is_visible())
         self.assertFalse(self.page.locator('#journalSection').is_visible())
+        self.assertFalse(self.page.locator('#legacyJournalMetric').is_visible())
         self.assertEqual(self.errors,[])
 
     def test_mobile_navigation_and_chart_origin(self):

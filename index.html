@@ -25,7 +25,7 @@
  <div class="pTile"><small>Schließungsorders</small><strong id="pCloseCount">–</strong></div>
  <div class="pTile"><small>Profit Factor (Schließungen*)</small><strong id="pPF">–</strong></div>
  <div class="pTile"><small>Ø Gewinn / Ø Verlust (Schließungen*)</small><strong><span id="pAvgWin">–</span> / <span id="pAvgLoss">–</span></strong></div>
- <div class="pTile"><small>Ø Gewinn-/Verlust-R-Verhältnis (Journal)</small><strong id="pCRV">–</strong></div>
+ <div class="pTile" id="legacyJournalMetric" hidden><small>Ø Gewinn-/Verlust-R-Verhältnis (Journal)</small><strong id="pCRV">–</strong></div>
  </div>
  <div id="pDonuts" class="pDonuts" aria-label="Gewinn- und Verlustverteilung"></div><div class="pRiskGrid"><div class="pRiskCard"><small>Größter Tagesverlust (Buchungen)</small><strong id="pWorstDay">–</strong></div><div class="pRiskCard"><small>Maximaler Rückgang der P&L-Kurve</small><strong id="pDD">–</strong></div><div class="pRiskCard"><small>Gebühren gesamt</small><strong id="pFeesTotal">–</strong></div><div class="pRiskCard"><small>Funding gesamt</small><strong id="pFundingTotal">–</strong></div></div><div class="pGraph" style="margin-bottom:13px"><h3 style="margin:0 0 8px;font-size:15px">P&L nach Wochentag (deutsche Zeit)</h3><div id="pWeekdays" class="pWeekdayChart"></div><p class="muted mini">Kontobuchungen, keine rekonstruierten einzelnen Trades. Große Ausreißer können die Verteilung verzerren.</p></div>
 <div class="pGraphs">
@@ -381,7 +381,7 @@ showUpdateState();
 #labCloudPanel{margin:0}
 #labView-settings .cloudGrid[hidden],#labView-settings .cloudButtons[hidden]{display:none!important}
 #marketScanner{margin:0}
-#journalSection[hidden]{display:none!important}
+#journalSection[hidden],#legacyJournalMetric[hidden]{display:none!important}
 #labView-setups>.labSectionHead{display:none}
 main[data-lab-view='setups'] #labCryptoTicker,main[data-lab-view='setups']>.footer{display:none}
 </style>
