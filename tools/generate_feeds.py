@@ -98,30 +98,77 @@ def indicators(values):
     return {"ema20": round(ema(values, 20), 8), "ema50": round(ema(values, 50), 8), "rsi14": round(rsi(values), 2)}
 
 
+# Ticker and indicator feeds are independent. If historical klines fail, the
+# banner must still receive valid exchange prices (and never fabricated values).
 markets, errors = [], []
+ticker_data = {}
+try:
+    response = httpjson(f"{BASE}/openApi/swap/v2/quote/ticker")
+    if str(response.get("code", "0")) not in ("0", "200"):
+        raise ValueError(f"BingX ticker rejected: {response.get('code')} {response.get('msg')}")
+    values = response.get("data") or []
+    if isinstance(values, dict):
+        values = [values]
+    for item in values:
+        if not isinstance(item, dict):
+            continue
+        symbol = str(item.get("symbol", ""))
+        if symbol not in SYMBOLS:
+            continue
+        try:
+            last = float(item.get("lastPrice", ""))
+            opened = float(item.get("openPrice", ""))
+            if not math.isfinite(last) or last <= 0:
+                continue
+            percent = round((last / opened - 1) * 100, 3) if opened > 0 else None
+            ticker_data[symbol] = {"price": last, "change24h": percent}
+        except (ValueError, TypeError, ZeroDivisionError):
+            continue
+    print("BingX public perpetual tickers:", len(ticker_data))
+except Exception as exc:
+    errors.append({"symbol": "ALL_TICKERS", "error": str(exc)[:180]})
+    print("BingX public ticker fetch failed:", str(exc)[:180])
+
 for sym in SYMBOLS:
+    item = ticker_data.get(sym)
+    if not item:
+        errors.append({"symbol": sym, "error": "No verified BingX ticker price"})
+        continue
+    m = {
+        "symbol": sym, "price": item["price"], "change24h": item["change24h"],
+        "price_source": "BingX public swap 24h ticker",
+        "h1": None, "h4": None, "closed_h1_at": None, "closed_h4_at": None,
+        "analysis_mode": "closed_candles_only",
+        "analysis_status": "unavailable",
+        "source": "BingX public perpetual market API",
+    }
+    markets.append(m)
     try:
         h1_data = candles(sym, "1h")
-        h1 = h1_data["closes"]
-        time.sleep(1.2)  # BingX klines endpoint: at most 1 req/s per IP
+        time.sleep(1.2)
         h4_data = candles(sym, "4h")
-        h4 = h4_data["closes"]
-        price = h1_data["latest_price"] or h1[-1]
-        change24 = (price / h1[-24] - 1) * 100 if len(h1) >= 24 else None
-        markets.append({
-            "symbol": sym, "price": price, "price_source": "BingX latest available 1h candle close (may be forming)",
-            "change24h": round(change24, 3) if change24 is not None else None,
-            "h1": indicators(h1), "h4": indicators(h4), "closed_h1_at": h1_data["last_closed_at"], "closed_h4_at": h4_data["last_closed_at"],
-            "analysis_mode": "closed_candles_only", "source": "BingX public perpetual klines"
+        m.update({
+            "h1": indicators(h1_data["closes"]),
+            "h4": indicators(h4_data["closes"]),
+            "closed_h1_at": h1_data["last_closed_at"],
+            "closed_h4_at": h4_data["last_closed_at"],
+            "analysis_status": "ok",
         })
     except Exception as exc:
-        errors.append({"symbol": sym, "error": str(exc)[:140]})
+        error_text = str(exc)[:180]
+        errors.append({"symbol": sym, "error": error_text})
+        print("BingX kline analysis unavailable for", sym, ":", error_text)
     time.sleep(1.2)
+
 Path("market_snapshot.json").write_text(json.dumps({
     "generated_at": NOW, "markets": markets, "errors": errors,
-    "status": "ok" if markets else "unavailable", "source": "BingX public market API", "analysis_mode": "closed_candles_only"
+    "status": "ok" if markets else "unavailable",
+    "source": "BingX public perpetual API",
+    "analysis_mode": "closed_candles_only",
 }, ensure_ascii=False), encoding="utf-8")
-print("BingX verified markets:", len(markets), "errors:", len(errors))
+print("BingX valid ticker markets:", len(markets),
+      "finished H1/H4 analyses:", sum(m["analysis_status"] == "ok" for m in markets),
+      "errors:", len(errors))
 
 
 # Official BLS Employment Situation report: public, free, no API credentials.
