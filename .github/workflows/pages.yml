@@ -4,7 +4,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '2,17,32,47 * * * *'
+    # GitHub Actions scheduled runs can be delayed; use offset minutes to reduce congestion.
+    - cron: '7,22,37,52 * * * *'
 permissions:
   contents: read
   pages: write
