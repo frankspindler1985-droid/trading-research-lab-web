@@ -30,7 +30,7 @@ def download(url):
 def parse_fred(data):
     # FRED sometimes ZIP-packages multiple frequencies into separate CSV files
     # even when the graph download path ends in .csv. Do not decode ZIP as text.
-    if data.startswith(b"PK\\x03\\x04"):
+    if data.startswith(b"PK\x03\x04"):
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             members = [name for name in archive.namelist() if name.lower().endswith(".csv")]
             if not members or len(members) > 30:
