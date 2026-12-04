@@ -72,8 +72,18 @@ function bars(values){
 function metric(id,s){$(id).textContent=s;}
 function sum(a,fn){return a.reduce((v,x)=>v+fn(x),0)}
 function render(){
- const orders=get('trading-lab-exchange-orders-v1').filter(o=>o.quote==='USDT');
- const ledger=get('trading-lab-futures-ledger-v1');
+ const range=document.getElementById('pRange')?.value||'90';
+ const cutoff=range==='all'?-Infinity:Date.now()-Number(range)*86400000;
+ const when=raw=>{
+  const v=String(raw||'').trim();
+  if(!v)return NaN;
+  const normalized=v.replace(' ','T');
+  return Date.parse(normalized+(normalized.endsWith('Z')||/[+-]\\d{2}:?\\d{2}$/.test(normalized)?'':'+08:00'));
+ };
+ const inRange=raw=>range==='all'||when(raw)>=cutoff;
+ const orders=get('trading-lab-exchange-orders-v1').filter(o=>o.quote==='USDT'&&inRange(o.date));
+ const allLedger=get('trading-lab-futures-ledger-v1');
+ const ledger=allLedger.filter(e=>inRange(e.time));
  const base=get('trading-research-lab-v1'); const journal=Array.isArray(base?.trades)?base.trades:[];
  const closes=orders.filter(o=>String(o.type).startsWith('Close'));
  const wins=closes.filter(o=>n(o.pnl)+n(o.fee)>0),losses=closes.filter(o=>n(o.pnl)+n(o.fee)<0);
@@ -94,6 +104,39 @@ function render(){
    monthly.push({currency,points});
  }
  metric('pNet',net.length?net.join(' · '):'–');
+ const used=ledger.filter(e=>e.asset==='USDT'&&e.type!=='Transfer');
+ const total=sum(used,e=>n(e.amount));
+ const hero=document.getElementById('pHeroNet');
+ if(hero){
+  hero.textContent=used.length?fmt(total)+' USDT':'–';
+  hero.className=used.length?(total<0?'negative':'positive'):'';
+ }
+ const days={};
+ const weekday=[0,0,0,0,0,0,0],weekCounts=[0,0,0,0,0,0,0];
+ const weekIndex=[6,0,1,2,3,4,5]; // JS Sunday=0 -> Monday first
+ for(const e of used){
+  const day=String(e.time||'').slice(0,10);
+  if(day)days[day]=(days[day]||0)+n(e.amount);
+  const ts=when(e.time);
+  if(!Number.isFinite(ts))continue;
+  const weekdayText=new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:'Europe/Berlin'}).format(new Date(ts));
+  const map={Mon:0,Tue:1,Wed:2,Thu:3,Fri:4,Sat:5,Sun:6};
+  const wi=map[weekdayText];if(wi!==undefined){weekday[wi]+=n(e.amount);weekCounts[wi]++;}
+ }
+ const dayValues=Object.entries(days).sort((a,b)=>a[0].localeCompare(b[0]));
+ let cumulative=0,peak=0,drawdown=0;
+ for(const [,value] of dayValues){cumulative+=value;peak=Math.max(peak,cumulative);drawdown=Math.max(drawdown,peak-cumulative);}
+ const worstDay=dayValues.length?dayValues.reduce((m,x)=>x[1]<m[1]?x:m):null;
+ metric('pWorstDay',worstDay?fmt(worstDay[1])+' USDT':'–');
+ metric('pDD',dayValues.length?fmt(drawdown)+' USDT':'–');
+ metric('pFeesTotal',fmt(sum(used.filter(e=>e.type==='Trading fee'),e=>n(e.amount)))+' USDT');
+ metric('pFundingTotal',fmt(sum(used.filter(e=>e.type==='Funding Fee'),e=>n(e.amount)))+' USDT');
+ const wroot=document.getElementById('pWeekdays');
+ if(wroot){
+  const maxDay=Math.max(1,...weekday.map(v=>Math.abs(v)));
+  wroot.innerHTML=['Mo','Di','Mi','Do','Fr','Sa','So'].map((day,i)=>'<div class="pWeekdayRow"><strong>'+day+'</strong><div class="pWeekdayTrack"><div class="pWeekdayFill" style="background:'+(weekday[i]>=0?'#51d5a5':'#f07883')+';width:'+Math.max(1,Math.abs(weekday[i])/maxDay*100)+'%"></div></div><span style="color:'+(weekday[i]>=0?'#51d5a5':'#f07883')+'">'+fmt(weekday[i])+' USDT</span></div>').join('');
+ }
+
  $('pLines').innerHTML=monthly.map(x=>line(x.points,x.currency)).join('')||'<p class="muted">Noch keine Transaktionshistorie importiert.</p>';
  const pwin=closes.filter(o=>n(o.pnl)+n(o.fee)>0).length,pLoss=closes.filter(o=>n(o.pnl)+n(o.fee)<0).length;
  const winMoney=sum(wins,o=>n(o.pnl)+n(o.fee)), lossMoney=-sum(losses,o=>n(o.pnl)+n(o.fee));
@@ -111,7 +154,7 @@ function render(){
  $('pBest').innerHTML=bars(top.slice(0,6));
  $('pWorst').innerHTML=bars(top.slice(-6).reverse());
  const yr=Number($('pTaxYear').value);
- const filtered=ledger.filter(e=>String(e.time).startsWith(String(yr))&&e.type!=='Transfer');
+ const filtered=allLedger.filter(e=>String(e.time).startsWith(String(yr))&&e.type!=='Transfer');
  const taxes={};for(const e of filtered){if(e.asset==='USDT'||e.asset==='USDC')taxes[e.asset]=(taxes[e.asset]||0)+n(e.amount)}
  const label=Object.keys(taxes).length?'Importierte Futures-Buchungen erfasst (einschließlich kleiner Nebenpositionen).':'Keine Buchungen';
  $('pTaxSource').textContent=label||'Noch keine Buchungen für '+yr;
@@ -130,6 +173,7 @@ function render(){
  };
  $('pUpdated').textContent='USDT-Auswertung · '+orders.length+' Orders · '+ledger.filter(e=>e.asset==='USDT').length+' Buchungen';
 }
+$('pRange')?.addEventListener('change',render);
 $('pRefresh').addEventListener('click',render);
 $('pTaxYear').addEventListener('change',render);
 $('pFx').addEventListener('input',render);
