@@ -381,6 +381,7 @@ showUpdateState();
 #labCloudPanel{margin:0}
 #labView-settings .cloudGrid[hidden],#labView-settings .cloudButtons[hidden]{display:none!important}
 #marketScanner{margin:0}
+#journalSection[hidden]{display:none!important}
 #labView-setups>.labSectionHead{display:none}
 main[data-lab-view='setups'] #labCryptoTicker,main[data-lab-view='setups']>.footer{display:none}
 </style>
@@ -393,9 +394,8 @@ const nav=document.createElement('nav');nav.id='labTabNavigation';nav.setAttribu
 const defs=[
  ['setups','◈ Markt-Scanner','BingX Perpetual Research'],
  ['calendar','▦ Kalender','US-Wirtschaftstermine'],
- ['performance','▤ Performance','P&L und Journal'],
- ['taxes','€ Steuern','Futures-Steuerplanung'],
- ['overview','⌂ Übersicht','Manuelle Vorbereitung']
+ ['performance','▤ Performance','P&L aus Importen'],
+ ['taxes','€ Steuern','Futures-Steuerplanung']
 ];
 const views={};
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
@@ -418,7 +418,7 @@ main.insertBefore(nav,anchors.metrics||main.firstChild);
 const overview=makeView('overview','Trading-Cockpit','');
 const settings=makeView('settings','Einstellungen','');settings.setAttribute('aria-labelledby','openSettings');
 const calendar=makeView('calendar','Wirtschaftskalender','');
-const performance=makeView('performance','Performance & Journal','');
+const performance=makeView('performance','Performance','');
 
 const setups=makeView('setups','Markt-Scanner','');
 const taxes=makeView('taxes','Steuern','');
@@ -427,7 +427,7 @@ const info=element('div','labTopNotice');
 info.innerHTML='<strong>US-Termine</strong>';
 info.id='labCalendarSummary'; overview.append(info);
 const shortcutGrid=element('div','labShortcutGrid');
-for(const [name,title,desc] of [['setups','◈ Markt-Scanner','Futures und Marktanalyse'],['calendar','▦ Kalender','US-Termine'],['performance','▤ Performance','P&L und Journal'],['taxes','€ Steuerplanung','Futures-Ergebnisse'],['settings','⚙ Einstellungen','Backup, Import und Cloud']]){
+for(const [name,title,desc] of [['setups','◈ Markt-Scanner','Futures und Marktanalyse'],['calendar','▦ Kalender','US-Termine'],['performance','▤ Performance','P&L aus Importen'],['taxes','€ Steuerplanung','Futures-Ergebnisse'],['settings','⚙ Einstellungen','Backup, Import und Cloud']]){
  const btn=element('button','labShortcut');
  btn.type='button';btn.innerHTML='<strong>'+title+'</strong><small>'+desc+'</small>';
  btn.addEventListener('click',()=>select(name));
@@ -455,7 +455,7 @@ if(anchors.content){
  old.remove();
 }
 if(anchors.performance)performance.appendChild(anchors.performance);
-if(anchors.journal)performance.appendChild(anchors.journal);
+if(anchors.journal){anchors.journal.hidden=true;performance.appendChild(anchors.journal);}
 const details=document.createElement('details');details.id='labDataImports';const summary=document.createElement('summary');summary.textContent='⇅ BingX-Daten importieren & verwalten';details.appendChild(summary);
 if(anchors.orders)details.appendChild(anchors.orders);
 if(anchors.ledger)details.appendChild(anchors.ledger);
@@ -479,7 +479,7 @@ for(const [key,label] of defs){
  button.addEventListener('click',()=>select(key));nav.appendChild(button);
 }
 function select(key,openData=false){
- if(!views[key])key='overview';
+ if(!views[key]||key==='overview')key='setups';
  main.dataset.labView=key;
  for(const [id,v] of Object.entries(views)){v.hidden=id!==key;const b=document.getElementById('labTab-'+id);if(b){b.setAttribute('aria-selected',String(id===key));b.tabIndex=id===key?0:-1}}
  try{sessionStorage.setItem('labSelectedTab',key)}catch(e){}
@@ -493,7 +493,7 @@ function select(key,openData=false){
 nav.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const tabs=[...nav.querySelectorAll('button')];let i=tabs.indexOf(document.activeElement);if(e.key==='Home')i=0;else if(e.key==='End')i=tabs.length-1;else i=(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[i].focus();tabs[i].click()});
 const originalShow=document.getElementById('showEvents');
 if(originalShow)originalShow.addEventListener('click',()=>select('calendar'));
-let selected='setups';try{const remembered=sessionStorage.getItem('labSelectedTab');if(views[remembered]&&remembered!=='settings')selected=remembered}catch(e){}
+let selected='setups';try{const remembered=sessionStorage.getItem('labSelectedTab');if(views[remembered]&&remembered!=='settings'&&remembered!=='overview')selected=remembered}catch(e){}
 select(selected);
 })();
 </script>
