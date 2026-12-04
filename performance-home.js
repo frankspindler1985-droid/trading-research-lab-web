@@ -14,10 +14,23 @@ function line(values,unit){
   const path=all.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
   return '<svg viewBox="0 0 720 230" role="img" aria-label="Kumuliertes Ergebnis"><line x1="32" x2="688" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#64748b" stroke-dasharray="5 5"/><path d="'+path+'" stroke="#70a5ff" fill="none" stroke-width="3"/><text x="12" y="16" fill="#cbd5e1" font-size="12">'+esc(fmt(hi)+' '+unit)+'</text><text x="12" y="222" fill="#cbd5e1" font-size="12">'+esc(fmt(lo)+' '+unit)+'</text></svg>';
 }
+function marketLabel(raw){
+ const s=String(raw||"").toUpperCase();
+ if(s.includes("MSFT"))return "Microsoft (MSFT)";
+ if(s.includes("NVDA"))return "Nvidia (NVDA)";
+ if(s.includes("NASDAQ100"))return "Nasdaq 100";
+ if(s.includes("SP500"))return "S&P 500";
+ if(s.includes("OILBRENT"))return "Brent-Öl";
+ if(s==="BTC-USDT"||s==="BTC-USDC")return "Bitcoin ("+s.slice(-4)+")";
+ if(s==="HYPE-USDT")return "Hyperliquid (HYPE)";
+ if(s==="SOL-USDT")return "Solana (SOL)";
+ if(s==="XAUT-USDT")return "Gold (XAUT)";
+ return s.replace("-USDT","").replace("-USDC","")+" ("+(s.endsWith("-USDC")?"USDC":"USDT")+")";
+}
 function bars(values){
  if(!values.length)return '<p class="muted">Noch keine Orderdaten.</p>';
  const max=Math.max(0.01,...values.map(x=>Math.abs(x.value)));
- return values.map(x=>'<div class="pBarRow"><span title="'+esc(x.label)+'">'+esc(x.label)+'</span><div class="pBarTrack"><div style="width:'+Math.max(1,100*Math.abs(x.value)/max)+'%;background:'+(x.value>=0?'#51d5a5':'#f07883')+'"></div></div><b style="color:'+(x.value>=0?'#51d5a5':'#f07883')+'">'+esc(fmt(x.value))+'</b></div>').join('');
+ return values.map(x=>'<div class="pBarRow"><span title="'+esc(x.label)+'">'+esc(marketLabel(x.label))+'</span><div class="pBarTrack"><div style="width:'+Math.max(1,100*Math.abs(x.value)/max)+'%;background:'+(x.value>=0?'#51d5a5':'#f07883')+'"></div></div><b style="color:'+(x.value>=0?'#51d5a5':'#f07883')+'">'+esc(fmt(x.value))+'</b></div>').join('');
 }
 function metric(id,s){$(id).textContent=s;}
 function sum(a,fn){return a.reduce((v,x)=>v+fn(x),0)}
