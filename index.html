@@ -298,6 +298,7 @@ const defs=[
  ['markets','▥ Märkte','BingX-Charts und Marktauswahl'],
  ['calendar','▦ Kalender','US-Wirtschaftstermine'],
  ['performance','▤ Performance','P&L, Analysen und Journal'],
+ ['cloud','☁ Cloud','Gemeinsame Daten, Anmeldung und Synchronisierung'],
  ['setups','◈ Marktübersicht','Marktscanner und eigene ICT-/AMT-Zonen'],
  ['taxes','€ Steuern','Steuerplanung']
 ];
@@ -323,6 +324,7 @@ const overview=makeView('overview','Dein Trading-Cockpit','Schneller Überblick 
 const markets=makeView('markets','Märkte & BingX-Charts','Kontrakt auswählen, Zeitrahmen wechseln und den Originalchart öffnen');
 const calendar=makeView('calendar','Wirtschaftskalender','US-Termine – vor dem Handel in der Quelle bestätigen');
 const performance=makeView('performance','Performance & Trading-Journal','Gewinne, Verluste, Marktvergleiche und importierte Trades');
+const cloud=makeView('cloud','Gemeinsame Cloud','Zwei Konten, eine private Trading-Datenbank – beide dürfen bearbeiten');
 const setups=makeView('setups','Marktübersicht','Marktscanner, BingX-Kurse und deine ICT-/AMT-Vorbereitung');
 const taxes=makeView('taxes','Steuer-Cockpit','Unverbindliche Rücklagenplanung und Jahresergebnisse');
 if(anchors.metrics)overview.appendChild(anchors.metrics);
@@ -330,13 +332,17 @@ const info=element('div','labTopNotice');
 info.innerHTML='<strong>Wirtschaftstermine im Blick</strong><div class="labSmallDisclaimer">Für den nächsten verifizierten Veröffentlichungstermin öffne den Wirtschaftskalender. Ein automatisch berechneter Countdown ist noch nicht angebunden.</div>';
 info.id='labCalendarSummary'; overview.append(info);
 const shortcutGrid=element('div','labShortcutGrid');
-for(const [name,title,desc] of [['markets','↗ Charts öffnen','BingX-Kontrakte M15 bis D1'],['calendar','▦ Wirtschaftsdaten','US-Termine und erwartete Werte'],['performance','▤ Performance','Netto-P&L, Gewinne und Verluste'],['setups','◈ Märkte analysieren','Marktscanner und Bias mit Datenstand'],['taxes','€ Steuerplanung','Jahresergebnis und Rücklage'],['data','⇅ Daten & Backup','BingX-CSV importieren und sichern']]){
+for(const [name,title,desc] of [['markets','↗ Charts öffnen','BingX-Kontrakte M15 bis D1'],['calendar','▦ Wirtschaftsdaten','US-Termine und erwartete Werte'],['performance','▤ Performance','Netto-P&L, Gewinne und Verluste'],['setups','◈ Märkte analysieren','Marktscanner und Bias mit Datenstand'],['taxes','€ Steuerplanung','Jahresergebnis und Rücklage'],['data','⇅ Daten & Backup','BingX-CSV importieren und sichern'],['cloud','☁ Cloud einrichten','Daten mit deinem Partnergerät synchronisieren']]){
  const btn=element('button','labShortcut');
  btn.type='button';btn.innerHTML='<strong>'+title+'</strong><small>'+desc+'</small>';
  btn.addEventListener('click',()=>select(name==='data'?'performance':name,name==='data'));
  shortcutGrid.appendChild(btn);
 }
 overview.append(shortcutGrid);
+const cloudNotice=element('div','labTopNotice');
+cloudNotice.innerHTML='<strong>☁ Gemeinsam nutzen</strong><p class="labSmallDisclaimer">Du und deine Frau könnt dieselben Trades bearbeiten. Öffne den Reiter Cloud, registriere dich und erstelle euren privaten Bereich.</p>';
+const cloudCta=element('button','btn primary','Cloud-Anmeldung öffnen');cloudCta.type='button';
+cloudCta.addEventListener('click',()=>select('cloud'));cloudNotice.append(cloudCta);overview.insertBefore(cloudNotice,shortcutGrid);
 if(anchors.live){
  const panels=[...anchors.live.querySelectorAll(':scope > .livePanel')];
  if(panels[0])markets.appendChild(panels[0]);
@@ -512,7 +518,7 @@ if(!config||config.url!==projectDefaults.url){config=projectDefaults;localStorag
 try{token=JSON.parse(sessionStorage.getItem(sessionKey)||"null")}catch{}
 function status(t){$("cloudStatus").textContent=t;}
 function setup(){
- const perf=$("labView-performance");
+ const perf=$("labView-cloud")||$("labView-performance");
  if(!perf||$("labCloudPanel"))return;
  const root=document.createElement("section");root.id="labCloudPanel";
  root.innerHTML='<h3>☁ Gemeinsame Cloud-Daten</h3>'+
@@ -532,7 +538,7 @@ function setup(){
  '<button class="btn" id="cPull" type="button">Gemeinsame Daten auf dieses Gerät laden</button></div>'+
  '<p>Beim ersten Mal: Auf dem ersten Handy Bereich erstellen und CSV-Daten hochladen. Danach einmaligen Einladungscode senden. Auf dem zweiten Handy mit eigener E-Mail anmelden, beitreten und Daten laden. Vor dem Herunterladen am besten ein lokales Backup erstellen. Ein Cloud-Import überschreibt die lokalen Daten nur nach ausdrücklicher Bestätigung.</p>'+
  '<div id="cloudStatus" role="status">Cloud noch nicht verbunden. Deine Daten bleiben lokal.</div>';
- perf.insertBefore(root,$("labDataImports")||perf.lastChild);
+ perf.appendChild(root);
  if(config){$("cUrl").value=config.url||"";$("cKey").value=config.key||"";}
  status((config?"Supabase-Server bereit. ":"Projekt noch nicht konfiguriert. ")+(token?"Sitzung vorhanden. ":"Nicht angemeldet. ")+(workspace?"Gemeinsamer Bereich verknüpft.":""));
  bind();
