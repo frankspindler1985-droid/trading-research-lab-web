@@ -2,8 +2,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const quoteMap={
- "BTC-USDT":"BTCUSDT.P","SOL-USDT":"SOLUSDT.P","ETH-USDT":"ETHUSDT.P","XRP-USDT":"XRPUSDT.P","HYPE-USDT":"HYPEUSDT.P","ADA-USDT":"ADAUSDT.P","ZEC-USDT":"ZECUSDT.P","XAUT-USDT":"XAUTUSDT.P",
- "BTC-USDC":"BTCUSDC.P"
+ "BTC-USDT":"BTCUSDT.P","SOL-USDT":"SOLUSDT.P","ETH-USDT":"ETHUSDT.P","XRP-USDT":"XRPUSDT.P","HYPE-USDT":"HYPEUSDT.P","ADA-USDT":"ADAUSDT.P","ZEC-USDT":"ZECUSDT.P" ,"XAUT-USDT":"XAUTUSDT.P"
 };
 const validIntervals=new Set(["5","15","60","240","D","W"]);
 let savedInterval="15";
@@ -73,7 +72,7 @@ document.addEventListener("click",e=>{
  const tr=e.target.closest("#exchangePairs tr");
  if(!tr)return;
  const pair=(tr.dataset.pair||tr.querySelector("td")?.textContent||"").trim().toUpperCase();
- if(!safePair(pair))return;
+ if(!safePair(pair)||pair.endsWith("-USDC"))return;
  if(![...picker.options].some(o=>o.value===pair)){const opt=document.createElement("option");opt.value=pair;opt.textContent=pair;picker.appendChild(opt)}
  state.pair=pair;render();
  const marketTab=document.getElementById("labTab-markets");
