@@ -228,7 +228,7 @@ function ready(){
  if(!host||document.getElementById("marketScanner"))return;
  const section=document.createElement("section");section.id="marketScanner";
  const head=document.createElement("div");head.className="scanHeader";
- head.innerHTML='<div><div class="eyebrow">MARKT-RESEARCH · DATENBASIERT</div><h2 style="margin:3px 0">BingX-Markt-Scanner</h2><p class="scanMeta">Kurse, Kursveränderung, H1/H4-Indikatoren und mögliche Beobachtungsrichtungen. Kein automatischer Trade.</p></div><button id="scanRefresh" class="btn" type="button">↻ Kurse prüfen</button>';
+ head.innerHTML='<div><div class="eyebrow">MARKT-RESEARCH · DATENBASIERT</div><h2 style="margin:3px 0">BingX-Markt-Scanner</h2><p class="scanMeta">Kurse, Kursveränderung, H1/H4-Indikatoren und mögliche Beobachtungsrichtungen. Kein automatischer Trade.</p></div><button id="scanRefresh" class="btn" type="button">↻ Live bei BingX prüfen</button>';
  const state=document.createElement("p");state.id="scanStatus";state.className="scanMeta";state.textContent="Daten werden geprüft …";
  const grid=document.createElement("div");grid.className="scanGrid";grid.id="scanGrid";
  const note=document.createElement("p");note.className="scanMeta";
@@ -236,22 +236,30 @@ function ready(){
  section.append(head,state,grid,note);
  host.insertBefore(section,host.querySelector(".marketZoneDetails")||host.firstChild.nextSibling);
  let refreshing=false;
- async function refresh(){
+ async function refresh(mode="snapshot"){
   if(refreshing)return;refreshing=true;
+  const live=mode==="live",button=document.getElementById("scanRefresh");
+  if(button){button.disabled=true;button.textContent=live?"⏳ BingX wird live abgefragt …":"⏳ Daten werden geprüft …";}
   try{
-  state.textContent="Kurse und Veröffentlichungstermine werden geladen …";
+  state.textContent=live?"Live-Abfrage bei BingX läuft: Ticker und abgeschlossene H1/H4-Kerzen …":"BingX-Momentaufnahme und US-Termine werden geladen …";
   let snapshot,events;
   try{
-   const url=endpoint+"market_snapshot.json?ts="+Date.now();
-   const res=await fetch(url,{cache:"no-store"});
+   const url=(live?"https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market":endpoint+"market_snapshot.json")+"?ts="+Date.now();
+   const res=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(live?35000:12000)});
    if(!res.ok)throw Error("HTTP "+res.status);
    snapshot=await res.json();
-  }catch(e){state.textContent="Kursfeed nicht erreichbar. Kein Bias ohne aktuelle Daten.";grid.innerHTML='<div class="scanCard"><strong>Keine Empfehlung</strong><p class="scanMeta">Marktdaten sind derzeit nicht verifiziert. Bitte den BingX-Chart direkt öffnen.</p></div>';return;}
+   if(live&&snapshot.fetch_mode!=="live_request")throw Error("BingX-Liveantwort nicht verifiziert");
+  }catch(e){
+   const reason=e?.name==="TimeoutError"?"Zeitüberschreitung":String(e?.message||"Verbindung nicht verfügbar");
+   state.textContent=live?"⚠ Live-Abfrage fehlgeschlagen ("+reason+"). Es wurden keine neuen Kurse bestätigt.":"⚠ Markt-Momentaufnahme nicht erreichbar.";
+   grid.innerHTML='<div class="scanCard"><strong>Keine neuen Handelssignale</strong><p class="scanMeta">'+(live?"BingX konnte nicht erneut live geprüft werden. Der bisherige Datenstand wird nicht als frisch ausgegeben.":"Kursdaten sind nicht verifiziert. Bitte BingX direkt öffnen.")+'</p></div>';
+   return;
+  }
   try{const res=await fetch(endpoint+"us_events.json?ts="+Date.now(),{cache:"no-store"});if(res.ok)events=await res.json();}catch(e){}
   const timestamp=new Date(snapshot.generated_at);
   const age=Date.now()-timestamp.getTime();
   const valid=Number.isFinite(age)&&age>=-120000&&age<=35*60*1000&&snapshot.status==="ok"&&snapshot.analysis_mode==="closed_candles_only";
-  if(!valid){state.textContent="Kursdaten veraltet oder ohne gültigen Zeitstempel – keine Empfehlung.";grid.innerHTML='<div class="scanCard">Marktdaten nicht aktuell. Bitte BingX direkt prüfen.</div>';return;}
+  if(!valid){state.textContent="⚠ "+(live?"BingX-Liveantwort":"Momentaufnahme")+" hat keinen aktuellen, überprüfbaren Zeitstempel – keine Empfehlung.";grid.innerHTML='<div class="scanCard">Kein bestätigter aktueller Datenstand. Bitte BingX direkt öffnen.</div>';return;}
   const now=new Date();
   const eventFresh=events&&Date.now()-Date.parse(events.generated_at)>=-120000&&Date.now()-Date.parse(events.generated_at)<3*60*60*1000;
   const upcoming=eventFresh&&Array.isArray(events.events)?events.events.filter(e=>e.currency==="USD"&&e.impact==="High"&&new Date(e.date).getTime()>=now.getTime()&&new Date(e.date).getTime()-now.getTime()<60*60*1000):[];
@@ -267,7 +275,8 @@ function ready(){
   });
   const prio={long:0,short:0,none:1};result.sort((a,b)=>prio[a.kind]-prio[b.kind]||a.symbol.localeCompare(b.symbol));
   const nonCrypto=[{symbol:"MSFT",reason:"BingX-TradFi-Kontrakt: keine geprüfte Kursanbindung."},{symbol:"ES/MES",reason:"Keine börsenlizenzierte ES/MES-Kursversorgung verbunden."}];
-  state.textContent="BingX-Datenstand: "+timestamp.toLocaleString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})+" Uhr · "+(macroKnown?"US-Kalender geprüft":"US-Kalender nicht verfügbar");
+  const fullAnalyses=tradables.filter(m=>m.analysis_status==="ok").length;
+  state.textContent=(live?"✓ Direkt bei BingX geprüft: ":"BingX-Momentaufnahme: ")+timestamp.toLocaleString("de-DE",{timeZone:"Europe/Berlin",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" Uhr · "+fullAnalyses+"/7 H1/H4-Analysen · "+(macroKnown?"US-Kalender geprüft":"US-Kalender nicht verfügbar");
   grid.innerHTML=[...result,...nonCrypto].map(m=>{
    const label=marketNames[m.symbol]||m.symbol;
    const pct=Number.isFinite(m.change24h)?'<span class="'+(m.change24h>=0?"scanPositive":"scanNegative")+'">'+(m.change24h>=0?"+":"")+nf(m.change24h)+" % (24 h)</span>":"Veränderung unbekannt";
@@ -280,7 +289,10 @@ function ready(){
    }).join(" · ");
    return '<article class="scanCard"><div class="scanHeader"><div><h3>'+esc(label)+'</h3><span class="scanMeta">'+esc(m.symbol)+'</span></div><span class="scanBias '+esc(m.kind||"none")+'">'+esc(dir)+'</span></div><div class="scanPrice">'+esc(price)+'</div><div class="scanMeta">'+pct+'</div><p class="scanMeta">'+esc(m.reason||"")+'</p><div class="scanMeta">'+esc(meta)+'</div>'+(m.price?'<div class="scanActions"><button type="button" class="btn" data-scan-chart="'+esc(m.symbol)+'">BingX-Chart öffnen</button></div>':'')+'</article>';
   }).join("");
-  }finally{refreshing=false}
+  }finally{
+   refreshing=false;
+   if(button){button.disabled=false;button.textContent="↻ Live bei BingX prüfen";}
+  }
  }
  grid.addEventListener("click",event=>{
  const button=event.target.closest("[data-scan-chart]");
@@ -291,7 +303,7 @@ function ready(){
   document.getElementById("labTab-markets")?.click();
  }
 });
-document.getElementById("scanRefresh").addEventListener("click",refresh);
+document.getElementById("scanRefresh").addEventListener("click",()=>refresh("live"));
  document.getElementById("labTab-setups")?.addEventListener("click",refresh);
  setInterval(()=>{if(!document.hidden&&!host.hidden)refresh()},300000);
  refresh();
