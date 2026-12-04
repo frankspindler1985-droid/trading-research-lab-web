@@ -367,20 +367,32 @@ function ready(){
   const button=document.getElementById("scanRefresh");
   button.disabled=true;button.textContent="⏳ Prüfe BingX …";
   const status=document.getElementById("scanStatus");
-  status.textContent="Kurse, abgeschlossene Kerzen und Orderbuch werden live abgefragt …";
+  status.textContent="Vorbereitete Marktanalyse und Live-Daten werden geprüft …";
+  let cached=false;
   try{
-   const [snap,macro,events]=await Promise.all([
-    json(liveUrl,48000),
+   // Publish a clearly labelled, fresh-enough CI snapshot first. It is never
+   // called live and cannot silently replace a later verified live request.
+   const livePending=json(liveUrl,48000).then(data=>({data})).catch(error=>({error}));
+   const [macro,events,prepared]=await Promise.all([
     json(endpoint+"macro_research.json").catch(()=>null),
-    json(endpoint+"us_events.json").catch(()=>null)
+    json(endpoint+"us_events.json").catch(()=>null),
+    json(endpoint+"market_snapshot.json").catch(()=>null)
    ]);
+   if(prepared?.status==="ok"&&prepared.analysis_mode==="closed_candles_only"&&isFresh(prepared.generated_at,35*60000)&&Array.isArray(prepared.markets)){
+    render(prepared,macro,events,false);cached=true;
+   }
+   const liveResult=await livePending;
+   if(liveResult.error)throw liveResult.error;
+   const snap=liveResult.data;
    if(snap.status!=="ok"||snap.analysis_mode!=="closed_candles_only"||snap.fetch_mode!=="live_request"||!isFresh(snap.generated_at,5*60000))
     throw Error("Keine aktuelle, vollständig validierte Live-Antwort");
    render(snap,macro,events,true);
   }catch(e){
-   status.textContent="⚠ Live-Prüfung nicht bestätigt: "+String(e.message||"Netzwerkfehler")+". Keine alten Ergebnisse als live ausgegeben.";
-   document.getElementById("scanGrid").innerHTML='<div class="scanCard">Aktuell keine verifizierte Marktanalyse. Später erneut prüfen.</div>';
-   document.getElementById("scannerHeat").innerHTML='<span class="scanMicro">Live-Kurse nicht bestätigt.</span>';
+   status.textContent="⚠ Live-Prüfung nicht bestätigt: "+String(e.message||"Netzwerkfehler")+(cached?". Die angezeigte Momentaufnahme ist nicht live.":". Keine alten Ergebnisse als live ausgegeben.");
+   if(!cached){
+    document.getElementById("scanGrid").innerHTML='<div class="scanCard">Aktuell keine verifizierte Marktanalyse. Später erneut prüfen.</div>';
+    document.getElementById("scannerHeat").innerHTML='<span class="scanMicro">Live-Kurse nicht bestätigt.</span>';
+   }
   }finally{refreshing=false;button.disabled=false;button.textContent="↻ Live prüfen";}
  }
  document.getElementById("scanRefresh").addEventListener("click",refresh);
