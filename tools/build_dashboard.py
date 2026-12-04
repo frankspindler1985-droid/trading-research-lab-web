@@ -29,6 +29,14 @@ def build(destination):
             raise ValueError(f'{name} exceeds the Android size limit')
         (destination/name).write_bytes(data)
         hashes[name] = hashlib.sha256(data).hexdigest()
+    # A new editorial brief is independent of the installed app version.
+    brief = (ROOT / 'market_briefing.json').read_bytes()
+    if len(brief) > 16000:
+        raise ValueError('Daily briefing payload too large')
+    decoded = json.loads(brief)
+    if not isinstance(decoded.get('items'), list) or not 1 <= len(decoded['items']) <= 4:
+        raise ValueError('Daily briefing requires one to four items')
+    (destination / 'market_briefing.json').write_bytes(brief)
     shutil.copyfile(ROOT/'sw.js', destination/'sw.js')
     (destination/'manifest.json').write_text(json.dumps({'version': version, 'files': hashes}, indent=2)+'\n')
     (destination/'.nojekyll').touch()

@@ -363,6 +363,46 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(ticker.locator('.tickerGroup').last.get_attribute('aria-hidden'),'true')
         self.assertEqual(self.errors,[])
 
+    def test_learning_tab_reveals_explanations_only_after_choice(self):
+        from playwright.sync_api import expect
+        self.page.set_viewport_size({'width':320,'height':800})
+        self.page.get_by_role('tab',name='◇ Lernen').click()
+        view=self.page.locator('#labView-lernen')
+        expect(view.get_by_role('img')).to_be_visible()
+        expect(view.locator('#learnResult')).to_be_hidden()
+        view.get_by_role('button',name='Abwarten',exact=True).click()
+        expect(view.locator('#learnResult')).to_contain_text('Passt zu den Übungsregeln')
+        expect(view.locator('#learnResult')).to_contain_text('H1-Trigger fehlt')
+        view.get_by_role('button',name='Nächster Fall').click()
+        expect(view.get_by_text('Solana · H1')).to_be_visible()
+        expect(view.locator('#learnResult')).to_be_hidden()
+        view.get_by_role('button',name='Nächster Fall').click()
+        expect(view.get_by_text('Brent-Öl · H1')).to_be_visible()
+        view.get_by_role('button',name='Einsteigen',exact=True).click()
+        expect(view.locator('#learnResult')).to_contain_text('Auslassen')
+        view.get_by_role('button',name='Neu starten').click()
+        expect(view.get_by_text('Bitcoin · H1')).to_be_visible()
+        expect(view.locator('#learnResult')).to_be_hidden()
+        self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
+        self.assertEqual(self.errors,[])
+
+    def test_learning_briefing_is_dated_and_separate_from_chart(self):
+        from playwright.sync_api import expect
+        self.page.route('**/market_briefing.json*',lambda route:route.fulfill(json={
+            'date':'2020-01-01','items':[{'label':'Brent','text':'Ölbericht im Fokus.',
+            'source_name':'EIA','source_url':'https://www.eia.gov/petroleum/supply/weekly/'}]}))
+        self.page.get_by_role('tab',name='◇ Lernen').click()
+        view=self.page.locator('#labView-lernen')
+        expect(view.get_by_role('img')).to_be_visible()
+        view.get_by_role('button',name='Marktbriefing').click()
+        expect(view.get_by_role('img')).to_be_hidden()
+        expect(view.get_by_role('status').last).to_contain_text('Für heute noch nicht aktualisiert')
+        expect(view.get_by_text('Ölbericht im Fokus.')).to_be_visible()
+        view.get_by_role('button',name='Chart-Training').click()
+        expect(view.get_by_role('img')).to_be_visible()
+        expect(view.get_by_text('Ölbericht im Fokus.')).to_be_hidden()
+        self.assertEqual(self.errors,[])
+
     def test_mobile_navigation_and_chart_origin(self):
         for tab in ['setups','calendar','taxes','performance']:
             self.page.locator('#labTab-'+tab).click()

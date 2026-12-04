@@ -383,6 +383,26 @@ showUpdateState();
 #marketScanner{margin:0}
 #journalSection[hidden],#legacyJournalMetric[hidden]{display:none!important}
 #labView-setups>.labSectionHead{display:none}
+#labView-lernen .learnCard{max-width:680px;background:#141e31;border:1px solid #354969;border-radius:14px;padding:14px;min-width:0}
+#labView-lernen .learnMeta,#labView-lernen .learnNav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#labView-lernen .learnMeta{color:#adc6f6;font-weight:650;font-size:12px}
+#labView-lernen h3{margin:8px 0 4px;font-size:19px}
+#labView-lernen h4{margin:12px 0 6px}
+#labView-lernen p{line-height:1.55;color:#d4e0f5;margin:8px 0}
+#labView-lernen .learnNote{font-size:12px;color:#b5c5df}
+#labView-lernen .learnChart{display:block;width:100%;height:auto;border-radius:9px;background:#0d1729;margin:10px 0}
+#labView-lernen .learnChoices{display:flex;gap:6px;flex-wrap:wrap}
+#labView-lernen .btn{min-height:44px}
+#labView-lernen [aria-pressed=true]{border:2px solid #8eb6ff;color:white;background:#27456d}
+#labView-lernen .learnResult{background:#1b3444;border:1px solid #486b7d;border-radius:9px;padding:10px;margin-top:10px}
+#labView-lernen .learnResult p{margin:4px 0}
+#labView-lernen .learnNav{margin-top:12px}
+#labView-lernen .learnSwitch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#labView-lernen .learnBriefList{list-style:none;padding:0;margin:6px 0 0}
+#labView-lernen .learnBriefItem{padding:10px 0;border-top:1px solid #354969;overflow-wrap:anywhere}
+#labView-lernen .learnBriefItem a{color:#bedbff;font-size:13px;text-decoration:underline}
+
+
 main[data-lab-view='setups'] #labCryptoTicker,main[data-lab-view='setups']>.footer{display:none}
 </style>
 <script id="labTabScript">
@@ -394,11 +414,112 @@ const nav=document.createElement('nav');nav.id='labTabNavigation';nav.setAttribu
 const defs=[
  ['setups','◈ Markt-Scanner','BingX Perpetual Research'],
  ['calendar','▦ Kalender','US-Wirtschaftstermine'],
+ ['lernen','◇ Lernen','Kurze Übungen für zwischendurch'],
  ['performance','▤ Performance','P&L aus Importen'],
  ['taxes','€ Steuern','Futures-Steuerplanung']
 ];
 const views={};
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+function initLearning(host){
+ const choices=["Einsteigen","Abwarten","Auslassen"];
+ const cases=[
+  {market:"Bitcoin · H1",title:"Docht unter dem Tief",text:"Übergeordnet suchst du ein Long-Setup. Der Preis sticht kurz unter die gleich tiefen Tiefs und schließt wieder darüber. Dein Plan verlangt danach einen H1-Schluss über dem letzten Zwischenhoch.",description:"H1-Kerzen mit zwei ähnlichen Tiefs. Die letzte Kerze hat einen Docht unter diesen Tiefs und schließt darunter nicht, aber noch unter dem Zwischenhoch.",bars:[[74,80,68,70],[70,72,61,64],[64,72,61,70],[70,75,66,73],[73,74,63,66],[66,72,61,70],[70,71,55,67]],levels:[[61,"Gleiche Tiefs"],[75,"Zwischenhoch"]],answer:1,why:"Der Docht und die Rückkehr über die Tiefs passen zu einem möglichen Sweep. Dein H1-Trigger fehlt aber noch. Abwarten heißt hier: erst bei einem Schluss über dem Zwischenhoch neu prüfen, nicht den Docht kaufen."},
+  {market:"Solana · H1",title:"Bestätigung an der H4-Zone",text:"Die eingezeichnete H4-Zone war vorab geplant. Ein H1-Schluss liegt jetzt über dem Zwischenhoch, der Rücklauf hält. Im Übungsplan stehen Stop unter dem Rücklauftief, feste Risikogröße und genug Platz bis zum nächsten Widerstand.",description:"Der Kurs reagiert auf die H4-Zone, schließt über dem Zwischenhoch und hält die Rücklaufzone mit der letzten Kerze.",bars:[[68,73,62,64],[64,66,54,57],[57,63,55,61],[61,67,59,65],[65,76,64,74],[74,78,68,71],[71,80,70,78]],levels:[[67,"Zwischenhoch"],[54,"H4-Zone"]],zone:[54,58],answer:0,why:"Unter den ausdrücklich vorgegebenen Übungsregeln ist ein Einstieg vertretbar: Zone, Schluss über der Struktur, Rücklauf und Stop sind definiert. Das macht den Trade planbar, nicht sicher. Ist der Stop nur gedacht oder das Ziel zu nah, gilt diese Antwort nicht."},
+  {market:"Brent-Öl · H1",title:"Der Bewegung hinterher?",text:"Nach einer schnellen Bewegung siehst du eine mögliche Liquiditätslücke. Der Preis ist bereits am eingezeichneten Widerstand. Für diesen Einstieg findest du keinen sinnvollen Stop, der zu deinem Risikolimit passt.",description:"Mehrere große Aufwärtskerzen. Die letzte Kerze endet am Widerstand, weit oberhalb der eingezeichneten Lücke.",bars:[[53,57,51,55],[55,58,54,57],[57,60,55,58],[58,69,57,68],[68,76,66,74],[74,84,72,83],[83,90,81,87]],levels:[[88,"Widerstand"],[63,"Mögliche FVG"]],zone:[60,66],answer:2,why:"Für den jetzigen Versuch fehlt ein tragfähiger Stop und oberhalb ist wenig Platz. Eine FVG ist kein Grund, den Preis zu verfolgen. Neues Setup frühestens nach einem neuen, planbaren Rücklauf. Das Beispiel zeigt einen fiktiven Brent-Chart, keinen aktuellen Ölmarkt."}
+ ];
+ function graph(c){
+  const W=440,H=210, y=v=>172-(v-48)*3.3;
+  const lines=[55,65,75,85].map(v=>'<line x1="20" x2="420" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#293b55"/>').join("");
+  const z=c.zone?'<rect x="20" y="'+y(c.zone[1])+'" width="400" height="'+(y(c.zone[0])-y(c.zone[1]))+'" fill="#28405d" opacity=".8"/>':"";
+  const levels=c.levels.map(([v,label])=>'<line x1="20" x2="420" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#94b7fc" stroke-dasharray="5 5"/><text x="419" y="'+Math.max(14,y(v)-6)+'" text-anchor="end" fill="#cadbfe" font-size="12">'+label+'</text>').join("");
+  const bars=c.bars.map(([o,h,l,close],i)=>{
+    const x=45+i*42, color=close>=o?"#5ce0b1":"#ff8da2";
+    return '<line x1="'+x+'" x2="'+x+'" y1="'+y(h)+'" y2="'+y(l)+'" stroke="'+color+'" stroke-width="2"/><rect x="'+(x-8)+'" y="'+Math.min(y(o),y(close))+'" width="16" height="'+Math.max(2,Math.abs(y(o)-y(close)))+'" rx="2" fill="'+color+'"/>';
+  }).join("");
+  return '<svg class="learnChart" viewBox="0 0 '+W+' '+H+'" role="img" aria-labelledby="learnChartDesc"><title id="learnChartDesc">'+c.description+'</title>'+lines+z+levels+bars+'<line x1="312" x2="312" y1="24" y2="176" stroke="#ffd484" stroke-dasharray="4 5"/><text x="304" y="194" text-anchor="end" fill="#ffd484" font-size="12">Hier entscheidest du</text></svg>';
+ }
+ let current=0, selected=null;
+ const card=element("article","learnCard");
+ host.append(card);
+ function render(focus){
+  const c=cases[current], answered=selected!==null;
+  card.innerHTML='<div class="learnMeta"><span>'+c.market+'</span><span>Fall '+(current+1)+' / '+cases.length+'</span></div>'+
+   '<h3 tabindex="-1" id="learnTitle">'+c.title+'</h3><div class="learnNote">Fiktiver Übungschart · keine Live-Kurse</div>'+graph(c)+
+   '<p>'+c.text+'</p><h4>Was würdest du jetzt tun?</h4><div class="learnChoices">'+
+   choices.map((name,i)=>'<button type="button" class="btn" data-answer="'+i+'" aria-pressed="'+(selected===i)+'">'+name+'</button>').join("")+'</div>'+
+   '<div id="learnResult" role="status" '+(answered?'class="learnResult" tabindex="-1"':'hidden')+'>'+(answered?'<strong>'+((selected===c.answer)?"Passt zu den Übungsregeln":"Nach den Übungsregeln: "+choices[c.answer])+'</strong><p>'+c.why+'</p>':'')+'</div>'+
+   '<div class="learnNav"><button class="btn" type="button" data-prev '+(current===0?'disabled':'')+'>Zurück</button><button class="btn" type="button" data-next>'+(current===cases.length-1?'Neu starten':'Nächster Fall')+'</button></div>';
+  if(focus)card.querySelector(focus)?.focus({preventScroll:true});
+ }
+ card.addEventListener("click",event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  if(button.hasAttribute("data-answer")){selected=Number(button.dataset.answer);render("#learnResult");return}
+  if(button.hasAttribute("data-prev")&&current>0){current--;selected=null;render("#learnTitle");return}
+  if(button.hasAttribute("data-next")){current=(current+1)%cases.length;selected=null;render("#learnTitle")}
+ });
+ render();
+}
+
+function initLearningBriefing(learning,chart){
+ const switches=element("div","learnSwitch");
+ const tabs=["Chart-Training","Marktbriefing"].map(label=>{
+  const b=element("button","btn",label);b.type="button";switches.append(b);return b;
+ });
+ const brief=element("section","learnCard");
+ brief.id="learnBriefing";brief.hidden=true;
+ chart.id="learnExercises";
+ chart.className="learnExercises";
+ tabs.forEach((b,i)=>b.setAttribute("aria-controls",i===0?chart.id:brief.id));
+ learning.append(switches,chart,brief);
+ const status=element("p","learnNote");status.setAttribute("role","status");
+ const list=element("ul","learnBriefList");
+ brief.append(status,list);
+ let last=0,busy=false;
+ const berlin=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"});
+ function external(value){
+  try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password?u.href:null}catch{return null}
+ }
+ async function load(){
+  if(!navigator.onLine||busy||Date.now()-last<60000){
+   if(!last&&!busy)status.textContent="Ohne Verbindung ist kein aktuelles Briefing abrufbar.";
+   return;
+  }
+  busy=true;status.textContent="Briefing wird geladen …";
+  try{
+   const url="https://frankspindler1985-droid.github.io/trading-research-lab-web/market_briefing.json?t="+Date.now();
+   const res=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(8000)});
+   if(!res.ok)throw Error("brief unavailable");
+   const data=await res.json(),today=berlin.format(new Date());
+   const date=String(data?.date||"");
+   const time=Date.parse(date+"T00:00:00Z");
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(time)||date>today||!Array.isArray(data?.items)||data.items.length<1||data.items.length>4)throw Error("invalid brief");
+   const rows=data.items.map(row=>{
+    const url=external(row?.source_url);
+    if(!url||typeof row.label!=="string"||row.label.length>90||typeof row.text!=="string"||!row.text.trim()||row.text.length>400||typeof row.source_name!=="string"||row.source_name.length>80)throw Error("invalid item");
+    const li=element("li","learnBriefItem");const link=element("a","",row.source_name+" ↗");
+    link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+    li.append(element("strong","",row.label),element("p","",row.text),link);
+    return li;
+   });
+   list.replaceChildren(...rows);
+   const human=new Date(time).toLocaleDateString("de-DE",{timeZone:"UTC",day:"numeric",month:"long",year:"numeric"});
+   status.textContent=(date===today?"Stand: ":"Letztes Briefing: ")+human+(date<today?" · Für heute noch nicht aktualisiert.":"");
+   last=Date.now();
+  }catch{
+   list.replaceChildren();
+   status.textContent="Aktuelles Briefing nicht abrufbar.";
+  }finally{busy=false}
+ }
+ function choose(i){
+  chart.hidden=i!==0;brief.hidden=i!==1;
+  tabs.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+  if(i===1)load();
+ }
+ tabs.forEach((b,i)=>b.addEventListener("click",()=>choose(i)));
+ choose(0);
+}
+
 function makeView(key,title,description){
  const v=element('section','labSection');v.id='labView-'+key;v.setAttribute('role','tabpanel');v.setAttribute('aria-labelledby','labTab-'+key);v.hidden=true;
  const head=element('div','labSectionHead'),div=element('div');
@@ -421,6 +542,10 @@ const calendar=makeView('calendar','Wirtschaftskalender','');
 const performance=makeView('performance','Performance','');
 
 const setups=makeView('setups','Markt-Scanner','');
+const learning=makeView('lernen','Chart-Training','Eine Entscheidung pro Chart. Lerne in zwei Minuten und ohne Live-Risiko.');
+const chartTraining=element('div');
+initLearning(chartTraining);
+initLearningBriefing(learning,chartTraining);
 const taxes=makeView('taxes','Steuern','');
 if(anchors.metrics)overview.appendChild(anchors.metrics);
 const info=element('div','labTopNotice');

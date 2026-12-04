@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-04",
+  "items": [
+    {
+      "label": "Fed · BTC und US-Indizes",
+      "text": "Die nächste Fed-Sitzung ist am 8. und 9. Dezember.",
+      "source_name": "Federal Reserve",
+      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
+    },
+    {
+      "label": "Brent-Öl",
+      "text": "Der nächste US-Energieausblick erscheint am 8. Dezember.",
+      "source_name": "US Energy Information Administration",
+      "source_url": "https://www.eia.gov/outlooks/steo/report/petro_prod.php"
+    }
+  ]
+}
