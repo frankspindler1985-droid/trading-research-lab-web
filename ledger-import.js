@@ -44,16 +44,21 @@ async function ingest(file){
  if(!file)return;
  if(file.size>15*1024*1024)throw Error("Datei ist größer als 15 MB");
  const parsed=parse(await file.text());
- const prior=new Set(ledger.map(uniqueKey));
- // Identische Buchungen sind ohne eindeutige Transaktions-ID nicht immer unterscheidbar.
- // Duplikate über mehrere Exporte vermeiden; innerhalb einer Datei intakte Duplikate erhalten.
- const incoming=parsed.filter(x=>!prior.has(uniqueKey(x)));
+ // A multiset avoids losing legitimate identical rows within one export.
+ const prior=new Map();
+ for(const row of ledger){const k=uniqueKey(row);prior.set(k,(prior.get(k)||0)+1);}
+ const incoming=[];
+ for(const row of parsed){
+  const k=uniqueKey(row),count=prior.get(k)||0;
+  if(count>0)prior.set(k,count-1);
+  else incoming.push(row);
+ }
  if(!incoming.length){alert("Keine neuen Buchungen gefunden. Hinweis: Dieser Export enthält keine eindeutige Transaktions-ID.");return;}
  ledger.push(...incoming);ledger.sort((a,b)=>a.time.localeCompare(b.time));
  try{localStorage.setItem(KEY,JSON.stringify(ledger));}catch(e){ledger.splice(ledger.length-incoming.length,incoming.length);throw Error("Gerätespeicher voll");}
- render();alert(incoming.length+" Buchungen importiert. Für exakte Deduplizierung bei überlappenden Exporten sind eindeutige Transaktions-IDs notwendig.");
+ render();window.dispatchEvent(new Event("lab-data-imported"));alert(incoming.length+" Buchungen importiert. Für exakte Deduplizierung bei überlappenden Exporten sind eindeutige Transaktions-IDs notwendig.");
 }
 $("ledgerCSV").addEventListener("change",async e=>{try{await ingest(e.target.files?.[0]);}catch(err){alert("Transaction-Import fehlgeschlagen: "+err.message);}e.target.value="";});
-$("ledgerClear").onclick=()=>{if(confirm("Alle importierten Transaction-Buchungen löschen?")){ledger=[];localStorage.removeItem(KEY);render();}};
+$("ledgerClear").onclick=()=>{if(confirm("Alle importierten Transaction-Buchungen löschen?")){ledger=[];localStorage.removeItem(KEY);render();window.dispatchEvent(new Event("lab-data-imported"));}};
 render();
 })();
