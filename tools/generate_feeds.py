@@ -65,7 +65,9 @@ def candles(symbol, interval):
             continue
     parsed = sorted(set(parsed))
     latest_timestamp=parsed[-1][0] if parsed else 0
-    if latest_timestamp < (now_ms - (interval_ms + 2 * 3600000)) or latest_timestamp > now_ms:
+    # The most recent *completed* H4 candle opened 4-8h ago during the next H4 bar.
+    # Allow up to two intervals plus ten minutes for exchange publication lag.
+    if latest_timestamp < now_ms - (2 * interval_ms + 10 * 60000) or latest_timestamp > now_ms:
         raise ValueError(f"{interval} candles have no current timestamp")
     closes = [close for _, close in parsed]
     if len(closes) < 55:
