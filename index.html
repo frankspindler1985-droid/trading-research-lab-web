@@ -485,4 +485,162 @@ body.bingxFullscreenMode{overflow:hidden!important}
 @media(max-width:850px){#performanceHome .pDonuts{grid-template-columns:1fr}#performanceHome .pDonutRing{width:112px;height:112px}}
 @media(max-width:400px){#performanceHome .pDonutBody{gap:9px}#performanceHome .pDonutRing{width:100px;height:100px}#performanceHome .pDonutCenter strong{font-size:17px}}
 </style>
+
+<style id="labCloudStyles">
+#labCloudPanel{margin:18px 0;padding:16px;border:1px solid #405470;border-radius:16px;background:#121e33}
+#labCloudPanel h3{margin:0 0 8px}#labCloudPanel p{color:#afbed3;font-size:13px;line-height:1.55}
+#labCloudPanel .cloudGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#labCloudPanel label{display:flex;flex-direction:column;gap:6px;color:#aab8cf;font-size:12px}
+#labCloudPanel input{min-width:0;padding:11px;color:#fff;background:#0d1729;border:1px solid #405470;border-radius:9px}
+#labCloudPanel .cloudButtons{display:flex;gap:9px;flex-wrap:wrap;margin:11px 0}
+#labCloudPanel button{min-height:44px}
+#cloudStatus{padding:10px;border:1px solid #405470;border-radius:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:600px){#labCloudPanel .cloudGrid{grid-template-columns:1fr}}
+</style>
+<script id="cloudSyncClient">
+(()=>{
+"use strict";
+const $=id=>document.getElementById(id);
+const keys={orders:"trading-lab-exchange-orders-v1",ledger:"trading-lab-futures-ledger-v1",journal:"trading-research-lab-v1"};
+const configKey="trl-cloud-pub-v1",sessionKey="trl-cloud-session-v1",workspaceKey="trl-cloud-ws-v1";
+let config=null,token=null,workspace=localStorage.getItem(workspaceKey),versions={},busy=false;
+try{config=JSON.parse(localStorage.getItem(configKey)||"null")}catch{}
+try{token=JSON.parse(sessionStorage.getItem(sessionKey)||"null")}catch{}
+function status(t){$("cloudStatus").textContent=t;}
+function setup(){
+ const perf=$("labView-performance");
+ if(!perf||$("labCloudPanel"))return;
+ const root=document.createElement("section");root.id="labCloudPanel";
+ root.innerHTML='<h3>☁ Gemeinsame Cloud-Daten</h3>'+
+ '<p>Zwei persönliche Anmeldungen, gleiche Schreibrechte. Eure Trading-Daten gehören in eine private Supabase-Datenbank, niemals in GitHub Pages.</p>'+
+ '<div class="cloudGrid"><label>Supabase-Projekt-URL<input id="cUrl" type="url" autocomplete="off" placeholder="https://projekt.supabase.co"></label>'+
+ '<label>Publishable-/Anon-Key, niemals einen Secret-Key<input id="cKey" autocomplete="off"></label></div>'+
+ '<div class="cloudButtons"><button class="btn" id="cCfg" type="button">Cloud-Projekt speichern</button></div>'+
+ '<div class="cloudGrid"><label>Deine E-Mail-Adresse<input id="cEmail" type="email" autocomplete="username"></label>'+
+ '<label>Passwort<input id="cPass" type="password" autocomplete="current-password"></label></div>'+
+ '<div class="cloudButtons"><button class="btn" id="cSignup" type="button">Registrieren</button>'+
+ '<button class="btn primary" id="cLogin" type="button">Anmelden</button><button class="btn" id="cLogout" type="button">Abmelden</button></div>'+
+ '<div class="cloudButtons"><button class="btn" id="cCreate" type="button">Gemeinsamen Bereich erstellen</button>'+
+ '<button class="btn" id="cInvite" type="button">Einladungscode erstellen</button></div>'+
+ '<label>Einladungscode vom anderen Gerät<input id="cCode" autocomplete="off"></label>'+
+ '<div class="cloudButtons"><button class="btn" id="cJoin" type="button">Beitreten</button></div>'+
+ '<div class="cloudButtons"><button class="btn primary" id="cPush" type="button">Lokale Daten in Cloud speichern</button>'+
+ '<button class="btn" id="cPull" type="button">Gemeinsame Daten auf dieses Gerät laden</button></div>'+
+ '<p>Beim ersten Mal: Auf dem ersten Handy Bereich erstellen und CSV-Daten hochladen. Danach einmaligen Einladungscode senden. Auf dem zweiten Handy mit eigener E-Mail anmelden, beitreten und Daten laden. Vor dem Herunterladen am besten ein lokales Backup erstellen. Ein Cloud-Import überschreibt die lokalen Daten nur nach ausdrücklicher Bestätigung.</p>'+
+ '<div id="cloudStatus" role="status">Cloud noch nicht verbunden. Deine Daten bleiben lokal.</div>';
+ perf.insertBefore(root,$("labDataImports")||perf.lastChild);
+ if(config){$("cUrl").value=config.url||"";$("cKey").value=config.key||"";}
+ status((config?"Projekt hinterlegt. ":"Projekt noch nicht konfiguriert. ")+(token?"Sitzung vorhanden. ":"Nicht angemeldet. ")+(workspace?"Gemeinsamer Bereich verknüpft.":""));
+ bind();
+}
+function validConfig(){
+ if(!config?.url||!config?.key)throw Error("Zuerst Projekt-URL und Publishable-/Anon-Key eingeben.");
+ const u=new URL(config.url);
+ if(u.protocol!=="https:"||!u.hostname.endsWith(".supabase.co"))throw Error("Nur gültige Supabase-HTTPS-Projektadressen erlaubt.");
+ if(config.key.startsWith("sb_secret_"))throw Error("Secret-Key darf nicht in der App verwendet werden.");
+ return u.origin;
+}
+async function request(path,method="GET",body=null,auth=true){
+ const url=validConfig()+path;
+ if(auth&&!token?.access_token)throw Error("Bitte zuerst anmelden.");
+ const headers={"apikey":config.key,"Content-Type":"application/json"};
+ if(token?.access_token)headers.Authorization="Bearer "+token.access_token;
+ const res=await fetch(url,{method,headers,cache:"no-store",body:body===null?undefined:JSON.stringify(body)});
+ const raw=await res.text();
+ let data;try{data=JSON.parse(raw)}catch{data=raw}
+ if(!res.ok)throw Error(data?.message||data?.error_description||data?.error||"HTTP "+res.status);
+ return data;
+}
+async function refresh(){
+ if(!token?.access_token)throw Error("Bitte anmelden.");
+ if(Date.now()<(token.expires_at||0)-60000)return;
+ if(!token.refresh_token)throw Error("Sitzung abgelaufen. Erneut anmelden.");
+ const r=await request("/auth/v1/token?grant_type=refresh_token","POST",{refresh_token:token.refresh_token},false);
+ token={access_token:r.access_token,refresh_token:r.refresh_token,expires_at:Date.now()+Number(r.expires_in||3600)*1000};
+ sessionStorage.setItem(sessionKey,JSON.stringify(token));
+}
+async function rpc(name,body){await refresh();return request("/rest/v1/rpc/"+name,"POST",body)}
+async function docs(){
+ await refresh();if(!workspace)throw Error("Zuerst gemeinsamen Bereich wählen.");
+ const rows=await request("/rest/v1/lab_docs?workspace_id=eq."+encodeURIComponent(workspace)+"&select=doc_key,payload,version");
+ if(!Array.isArray(rows)||rows.length!==3)throw Error("Kein Cloud-Zugriff oder Dokumente unvollständig.");
+ return rows;
+}
+async function guard(fn){
+ if(busy)return;busy=true;
+ try{await fn()}catch(err){status("Cloud-Fehler: "+err.message)}
+ finally{busy=false}
+}
+function bind(){
+ const on=(id,fn)=>$(id).addEventListener("click",()=>guard(fn));
+ on("cCfg",async()=>{
+  config={url:$("cUrl").value.trim().replace(/\/+$/,""),key:$("cKey").value.trim()};
+  validConfig();localStorage.setItem(configKey,JSON.stringify(config));
+  status("Cloud-Projekt hinterlegt. Bitte anmelden.");
+ });
+ on("cSignup",async()=>{
+  const email=$("cEmail").value.trim(),password=$("cPass").value;
+  if(password.length<8)throw Error("Passwort mindestens 8 Zeichen.");
+  await request("/auth/v1/signup","POST",{email,password},false);
+  $("cPass").value="";status("Registrierung eingereicht. Falls erforderlich, E-Mail bestätigen und dann anmelden.");
+ });
+ on("cLogin",async()=>{
+  const email=$("cEmail").value.trim(),password=$("cPass").value;
+  const r=await request("/auth/v1/token?grant_type=password","POST",{email,password},false);
+  if(!r.access_token)throw Error("Login fehlgeschlagen.");
+  token={access_token:r.access_token,refresh_token:r.refresh_token,expires_at:Date.now()+Number(r.expires_in||3600)*1000};
+  sessionStorage.setItem(sessionKey,JSON.stringify(token));$("cPass").value="";
+  status("Angemeldet. Gemeinsamen Bereich erstellen oder mit Einladung beitreten.");
+ });
+ on("cLogout",async()=>{token=null;versions={};sessionStorage.removeItem(sessionKey);status("Abgemeldet; lokale Daten bleiben erhalten.");});
+ on("cCreate",async()=>{
+  workspace=await rpc("lab_create_workspace",{});
+  if(!workspace)throw Error("Kein Workspace zurückgegeben.");
+  localStorage.setItem(workspaceKey,workspace);versions={};
+  status("Privaten Bereich erstellt. Jetzt Daten hochladen, danach Einladung für zweites Gerät erzeugen.");
+ });
+ on("cInvite",async()=>{
+  if(!workspace)throw Error("Kein gemeinsamer Bereich gewählt.");
+  const code=await rpc("lab_make_invite",{w:workspace});
+  status("Einmaliger Einladungscode (7 Tage gültig): "+code+"\\nBitte privat an deine Frau schicken.");
+ });
+ on("cJoin",async()=>{
+  const invite=$("cCode").value.trim();
+  if(!/^[a-f0-9]{36}$/.test(invite))throw Error("Ungültiges Codeformat.");
+  workspace=await rpc("lab_join_workspace",{invite});
+  localStorage.setItem(workspaceKey,workspace);versions={};$("cCode").value="";
+  status("Gleichberechtigt beigetreten. Nun gemeinsame Daten herunterladen.");
+ });
+ on("cPush",async()=>{
+  const rows=await docs();
+  if(rows.some(r=>r.version>0&&versions[r.doc_key]===undefined))throw Error("Cloud enthält bereits Daten. Erst herunterladen, sonst droht Überschreiben.");
+  if(rows.some(r=>versions[r.doc_key]!==undefined&&versions[r.doc_key]!==r.version))throw Error("Cloud wurde auf anderem Gerät bearbeitet. Bitte neu laden.");
+  if(!confirm("Lokale Trades, Buchungen und Journal ersetzen die gemeinsame Cloud-Version. Fortfahren?"))return;
+  for(const row of rows){
+   const key=keys[row.doc_key];
+   const content=JSON.parse(localStorage.getItem(key)||(row.doc_key==="journal"?"{}":"[]"));
+   const updated=await rpc("lab_save_doc",{w:workspace,k:row.doc_key,content,expected_version:row.version});
+   versions[row.doc_key]=updated;
+  }
+  status("Gemeinsame Daten hochgeladen. Auf dem zweiten Gerät nun Cloud-Daten laden.");
+ });
+ on("cPull",async()=>{
+  const rows=await docs();
+  if(rows.every(r=>r.version===0))throw Error("Cloud enthält noch keine hochgeladenen Daten.");
+  if(!confirm("Gemeinsame Cloud-Daten ersetzen lokale Trading-Daten. Hast du ein Backup erstellt? Fortfahren?"))return;
+  for(const row of rows){
+   if(row.doc_key==="journal"&&!Array.isArray(row.payload?.assets))continue;
+   if(row.doc_key!=="journal"&&!Array.isArray(row.payload))continue;
+   localStorage.setItem(keys[row.doc_key],JSON.stringify(row.payload));versions[row.doc_key]=row.version;
+  }
+  status("Daten übernommen. Dashboard wird neu geladen.");location.reload();
+ });
+ window.addEventListener("lab-data-imported",()=>{
+  if(token&&workspace)status("Neue CSV-Daten importiert. Jetzt „Lokale Daten in Cloud speichern“ drücken, damit sie auch auf dem zweiten Gerät ankommen.");
+ });
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup);else setup();
+})();
+</script>
+
 </body></html>
