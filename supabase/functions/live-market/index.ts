@@ -44,44 +44,102 @@ async function candles(symbol:string,interval:"1h"|"4h"){
  const q=new URLSearchParams({symbol,interval,limit:"110"});
  const data=await request("/openApi/swap/v3/quote/klines?"+q);
  if(!Array.isArray(data)||data.length<55)throw Error("Insufficient candles");
- const finished=new Map<number,number>();
+ const finished=new Map<number,{close:number,quote:number}>();
  for(const row of data){
   const t=Number(Array.isArray(row)?row[0]:row?.openTime??row?.time??row?.timestamp);
   const c=Number(Array.isArray(row)?row[4]:row?.close);
+  const q=Number(Array.isArray(row)?row[7]??Number(row[5])*c:row?.quoteAssetVolume??Number(row?.volume)*c);
   if(!Number.isSafeInteger(t)||t<=0||t%duration!==0||t>now||!Number.isFinite(c)||c<=0||t+duration>now-5000)continue;
-  if(finished.has(t)&&finished.get(t)!==c)throw Error("Conflicting close");
-  finished.set(t,c);
+  if(finished.has(t)&&finished.get(t)?.close!==c)throw Error("Conflicting close");
+  finished.set(t,{close:c,quote:Number.isFinite(q)&&q>=0?q:NaN});
  }
  let bars=[...finished].sort((a,b)=>a[0]-b[0]);
  for(let i=bars.length-1;i>0;i--)if(bars[i][0]-bars[i-1][0]!==duration){bars=bars.slice(i);break;}
  if(bars.length<55)throw Error("Gaps in closed candles");
  const closed=bars[bars.length-1][0]+duration;
  if(closed>now||now-closed>duration+45*60000)throw Error("Last closed candle stale");
- const closes=bars.map(x=>x[1]);
- return {indicators:{ema20:round(ema(closes,20)),ema50:round(ema(closes,50)),rsi14:round(rsi(closes),2)},closed_at:new Date(closed).toISOString()};
+ const closes=bars.map(x=>x[1].close);
+ const volume=bars.map(x=>x[1].quote);
+ const current=volume.at(-1),history=volume.slice(-21,-1);
+ const avg=history.length===20&&history.every(v=>Number.isFinite(v)&&v>0)?history.reduce((a,b)=>a+b,0)/20:NaN;
+ const rvol=Number.isFinite(current)&&Number.isFinite(avg)&&avg>0?round(current/avg,2):null;
+ return {indicators:{ema20:round(ema(closes,20)),ema50:round(ema(closes,50)),rsi14:round(rsi(closes),2),
+    rvol,volume_quote:Number.isFinite(current)&&current>=0?round(current,2):null,
+    volume_source:"BingX abgeschlossene "+interval+"-Kerze / 20 Vorperioden"},
+   closed_at:new Date(closed).toISOString()};
+
 }
 async function tickers(){
  const data=await request("/openApi/swap/v2/quote/ticker");
- const result=new Map<string,{price:number;change24h:number|null}>();
+ const result=new Map<string,{price:number;change24h:number|null;volume24hQuote:number|null}>();
  for(const x of (Array.isArray(data)?data:[data])){
   if(!x||!symbols.includes(x.symbol))continue;
   const price=Number(x.lastPrice),at=Number(x.closeTime),opened=Number(x.openPrice);
   if(!Number.isFinite(price)||price<=0||!Number.isFinite(at)||Math.abs(Date.now()-at)>120000)continue;
-  result.set(x.symbol,{price,change24h:Number.isFinite(opened)&&opened>0?round((price/opened-1)*100,3):null});
+  const q=Number(x.quoteVolume);
+  result.set(x.symbol,{price,change24h:Number.isFinite(opened)&&opened>0?round((price/opened-1)*100,3):null,volume24hQuote:Number.isFinite(q)&&q>=0?round(q,2):null});
  }
  return result;
 }
+
+// A single order-book snapshot provides *candidate* liquidity areas, not
+// a Bookmap historical heatmap, confirmed limit orders, or backtested odds.
+function depthZones(book:any,price:number){
+ const at=Number(book?.T);
+ if(!Number.isFinite(at)||Math.abs(Date.now()-at)>120000)throw Error("Order-book timestamp stale");
+ const step=price*0.0015;
+ function side(raw:any,bid:boolean){
+  if(!Array.isArray(raw))return [];
+  const bands=new Map<number,{low:number;high:number;notional:number;levels:number}>();
+  for(const entry of raw){
+   const px=Number(entry?.[0]),qty=Number(entry?.[1]);
+   if(!Number.isFinite(px)||!Number.isFinite(qty)||px<=0||qty<=0||Math.abs(px-price)/price>0.04)continue;
+   if(bid&&px>=price||!bid&&px<=price)continue;
+   const band=Math.floor(px/step);
+   const old=bands.get(band)||{low:px,high:px,notional:0,levels:0};
+   old.low=Math.min(old.low,px);old.high=Math.max(old.high,px);
+   old.notional+=px*qty;old.levels++;
+   bands.set(band,old);
+  }
+  const arr=[...bands.values()].sort((a,b)=>b.notional-a.notional);
+  return arr.slice(0,2).map(v=>({low:round(v.low),high:round(v.high),
+       notional_quote:round(v.notional,2),levels:v.levels,
+       distance_pct:round((Math.abs((v.low+v.high)/2-price)/price)*100,2)}));
+ }
+ return {collected_at:new Date(at).toISOString(),quality:"one_snapshot_only",
+         bids:side(book.bids,true),asks:side(book.asks,false)};
+}
 async function live(){
  const errors:{symbol:string;interval?:string;error:string}[]=[];
- let quotes=new Map<string,{price:number;change24h:number|null}>();
+ let quotes=new Map<string,{price:number;change24h:number|null;volume24hQuote:number|null}>();
  try{quotes=await tickers()}catch(e){errors.push({symbol:"ALL_TICKERS",error:String(e).slice(0,140)})}
  const markets:any[]=new Array(symbols.length);
+ let premium=new Map<string,number>();
+ try{
+  const data=await request("/openApi/swap/v2/quote/premiumIndex");
+  for(const row of (Array.isArray(data)?data:[data])){
+   const funding=Number(row?.lastFundingRate),timestamp=Number(row?.time);
+   if(symbols.includes(row?.symbol)&&Number.isFinite(funding)&&Number.isFinite(timestamp)&&Math.abs(Date.now()-timestamp)<180000)
+    premium.set(row.symbol,funding);
+  }
+ }catch(e){errors.push({symbol:"FUNDING",error:String(e).slice(0,140)})}
+ // Respect the exchange's per-IP depth endpoint throttle (approximately 1/s).
+ let depthTurn=Promise.resolve();
+ function getDepth(symbol:string,price:number){
+  const task=depthTurn.then(async()=>{
+   try{return depthZones(await request("/openApi/swap/v2/quote/depth?"+new URLSearchParams({symbol,limit:"100"})),price)}
+   finally{await new Promise(r=>setTimeout(r,1100))}
+  });
+  depthTurn=task.then(()=>{},()=>{});
+  return task;
+ }
  let pos=0;
  async function worker(){
   while(pos<symbols.length){
    const i=pos++,symbol=symbols[i],quote=quotes.get(symbol);
    const item:any={
     symbol,price:quote?.price??null,change24h:quote?.change24h??null,
+    volume24hQuote:quote?.volume24hQuote??null,funding_rate:premium.get(symbol)??null,liquidity:null,
     price_source:"BingX public swap 24h ticker",
     h1:null,h4:null,closed_h1_at:null,closed_h4_at:null,analysis_status:"unavailable",
     analysis_mode:"closed_candles_only",source:"BingX public perpetual market API"
@@ -94,6 +152,10 @@ async function live(){
      item["closed_"+key+"_at"]=data.closed_at;
     }catch(e){errors.push({symbol,interval,error:String(e).slice(0,140)})}
    }));
+   if(item.price!==null){
+     try{item.liquidity=await getDepth(symbol,item.price)}
+     catch(e){errors.push({symbol,interval:"depth",error:String(e).slice(0,140)})}
+   }
    if(item.price!==null&&item.h1&&item.h4)item.analysis_status="ok";
    markets[i]=item;
   }
