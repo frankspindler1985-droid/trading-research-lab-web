@@ -36,9 +36,9 @@ jobs:
               data=Path(path).read_bytes()
               if len(data)>2_000_000: raise RuntimeError(f'{path} is too large')
               hashes[path]=hashlib.sha256(data).hexdigest()
-          Path('manifest.json').write_text(json.dumps({'version':8,'files':hashes},indent=2)+'\n',encoding='utf-8')
+          Path('manifest.json').write_text(json.dumps({'version':9,'files':hashes},indent=2)+'\n',encoding='utf-8')
           Path('.nojekyll').touch()
-          print('Created dashboard v8 manifest')
+          print('Created dashboard v9 manifest')
           PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
