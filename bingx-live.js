@@ -92,12 +92,42 @@ document.addEventListener("click",e=>{
 });
 function embedCalendar(){
  const host=$("econCalendar");
- const widget=document.createElement("div");widget.className="tradingview-widget-container";widget.style.cssText="height:100%;width:100%";
- const inner=document.createElement("div");inner.className="tradingview-widget-container__widget";inner.style.cssText="height:100%;width:100%";widget.appendChild(inner);
- const script=document.createElement("script");script.async=true;script.type="text/javascript";
- script.src="https://s3.tradingview.com/external-embedding/embed-widget-events.js";
- script.textContent=JSON.stringify({colorTheme:"dark",isTransparent:true,width:"100%",height:"580",locale:"de",importanceFilter:"0,1",countryFilter:"us",currencyFilter:"USD"});
- widget.appendChild(script);host.replaceChildren(widget);
+ if(!host)return;
+ const endpoint="https://frankspindler1985-droid.github.io/trading-research-lab-web/us_events.json";
+ host.innerHTML='<div class="econErr">Wichtige US-Termine werden geladen …</div>';
+ const formatDate=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+ const time=d=>new Intl.DateTimeFormat("de-DE",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit",hour12:false}).format(d)+" Uhr";
+ const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ function headline(msg){
+  const summary=document.getElementById("labCalendarSummary");
+  if(summary)summary.innerHTML='<strong>Wichtige US-Wirtschaftstermine heute</strong><div class="labSmallDisclaimer">'+esc(msg)+'</div>';
+ }
+ fetch(endpoint+"?ts="+Date.now(),{cache:"no-store"}).then(async response=>{
+  if(!response.ok)throw Error("HTTP "+response.status);
+  const data=await response.json();
+  if(data.status!=="ok")throw Error("Kalenderdaten nicht verfügbar");
+  const stamp=new Date(data.generated_at);
+  if(!Number.isFinite(stamp.getTime())||Date.now()-stamp.getTime()>3*60*60*1000||stamp.getTime()-Date.now()>2*60*1000)throw Error("Kalenderdaten sind veraltet");
+  const now=new Date(),date=formatDate(now);
+  const events=(data.events||[]).filter(e=>{
+   const d=new Date(e.date);
+   return e.currency==="USD"&&e.impact==="High"&&Number.isFinite(d.getTime())&&formatDate(d)===date;
+  }).sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if(!events.length){
+   host.innerHTML='<div class="econEvent"><div><strong>✓</strong></div><div><strong>Heute keine wichtigen US-Wirtschaftsdaten</strong><small>Nur US-Ereignisse mit hoher Marktrelevanz (★★★). Quellenstand: '+esc(time(stamp))+'</small></div></div>';
+   headline("Heute keine hochrelevanten US-Termine im geprüften Kalenderfeed.");
+   return;
+  }
+  host.innerHTML=events.map(e=>{
+   const d=new Date(e.date),past=d.getTime()<now.getTime();
+   return '<div class="econEvent"><time>'+esc(time(d))+'</time><div><strong>'+esc(e.title)+'</strong><small>🇺🇸 USA · ★★★'+(past?' · bereits veröffentlicht':' · geplant')+'</small><small>Erwartet: '+esc(e.forecast||"–")+' · Vorher: '+esc(e.previous||"–")+(e.actual?' · Ist: '+esc(e.actual):'')+'</small></div></div>';
+  }).join("");
+  const future=events.find(e=>new Date(e.date)>=now);
+  headline(future?"Nächster Termin: "+time(new Date(future.date))+" – "+future.title:events.length+" hochrelevante US-Veröffentlichungen heute; alle planmäßigen Uhrzeiten liegen bereits zurück.");
+ }).catch(err=>{
+  host.innerHTML='<div class="econErr"><strong>US-Kalender aktuell nicht verfügbar.</strong><p class="scanMeta">Es werden keine Termine geraten. Prüfe Veröffentlichungen vor dem Handel in einer verlässlichen Quelle.</p><a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">Kalenderquelle öffnen ↗</a></div>';
+  headline("Kalenderdaten nicht erreichbar – vor dem Trading direkt prüfen.");
+ });
 }
 window.TradingLabLive={refreshChart:render,refreshCalendar:embedCalendar};
 render();embedCalendar();
