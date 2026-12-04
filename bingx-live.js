@@ -69,9 +69,9 @@ document.addEventListener("click",e=>{
  if(!safePair(pair)||pair.endsWith("-USDC"))return;
  if(![...picker.options].some(o=>o.value===pair)){const opt=document.createElement("option");opt.value=pair;opt.textContent=pair;picker.appendChild(opt)}
  state.pair=pair;render();
- const marketTab=document.getElementById("labTab-markets");
- if(marketTab)marketTab.click();
- else document.getElementById("bingxChart")?.scrollIntoView({behavior:"smooth",block:"start"});
+ const scannerTab=document.getElementById("labTab-setups");
+ scannerTab?.click();
+ window.open(url(pair),"_blank","noopener,noreferrer");
 });
 // Watchlist shortcut: clicking a known crypto instrument selects its BingX contract.
 document.addEventListener("click",e=>{
@@ -299,8 +299,8 @@ function initCryptoTicker(){
  },10000);
  connectSocket();
 
- wrapper.addEventListener("click",()=>document.getElementById("labTab-markets")?.click());
- wrapper.title="BingX-Märkte öffnen. Live-Kurse mit BingX-Momentaufnahmen als Ersatz.";
+ wrapper.addEventListener("click",()=>document.getElementById("labTab-setups")?.click());
+ wrapper.title="BingX-Markt-Scanner öffnen.";
  refreshTicker();
  setInterval(()=>{if(!document.hidden)refreshTicker()},300000);
 
