@@ -38,7 +38,7 @@ jobs:
               hashes[path]=hashlib.sha256(data).hexdigest()
           Path('manifest.json').write_text(json.dumps({'version':8,'files':hashes},indent=2)+'\n',encoding='utf-8')
           Path('.nojekyll').touch()
-          print('Created dashboard v7 manifest')
+          print('Created dashboard v8 manifest')
           PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
