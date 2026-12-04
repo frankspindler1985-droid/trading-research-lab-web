@@ -34,3 +34,18 @@
 - Keine statistisch belegten Eintrittswahrscheinlichkeiten, keine Level-2-Zeithistorie und keine Bookmap-Integration.
 - Keine vollständige automatische Auswertung coin-spezifischer Fundamentalmeldungen oder validierte hawkish/dovish-NLP-Klassifikation.
 - Steuerberechnungen sind unverbindliche Näherungen und ersetzen keine individuelle steuerrechtliche Prüfung.
+
+## Technische Produktionsüberwachung
+
+Der Read-only-Check `python3 tools/check_dashboard_health.py` prüft das öffentliche
+Update-Paket per Prüfsumme, BingX-Liveantwort und Watchlist-Abdeckung sowie das Alter
+der öffentlichen Ersatz-, Makro- und Kalenderexporte. Kritische Fehler ergeben
+Exit-Code 1; Teilabdeckung und alte Ersatzdaten werden getrennt als Warnung
+ausgegeben. Beispielsweise bedeutet fehlendes Funding keinen Ausfall aller Kurse.
+Die Prüfung fragt keine Konten, Nutzer- oder Telefondaten ab.
+
+GitHub führt die Prüfung nach einem erfolgreichen Pages-Deployment und bei
+manuellem Start aus. Der unabhängige Dot-Check ist separat und hängt nicht von
+GitHub-Cron ab. Die Prüfung deckt öffentliche Infrastruktur ab; sie beweist
+weder eine Geräteinstallation noch jede Bedienfunktion oder Vollständigkeit des
+Kalenders. Die Tests simulieren Fehler lokal ohne Ausfallmeldungen an Nutzer.
