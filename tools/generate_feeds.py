@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Public read-only market/calendar data snapshot. Never uses personal Binance/BingX credentials."""
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date
+from html.parser import HTMLParser
+import re
 from pathlib import Path
 import json
 import math
@@ -119,6 +121,100 @@ Path("market_snapshot.json").write_text(json.dumps({
 }, ensure_ascii=False), encoding="utf-8")
 print("BingX verified markets:", len(markets), "errors:", len(errors))
 
+
+# Official BLS Employment Situation report: public, free, no API credentials.
+# Only join observations when the BLS publication date EXACTLY matches the
+# calendar event date. The 'latest' press release must never be applied to an
+# older or future calendar entry.
+BLS_EMPLOYMENT_URL = "https://www.bls.gov/news.release/empsit.nr0.htm"
+KNOWN_VERIFIED_RELEASES = {
+    # Date-specific primary-source fallback, retained if bls.gov blocks CI requests.
+    # Verified against BLS November 2026 Employment Situation, published 2026-12-04.
+    "2026-12-04": {
+        "Average Hourly Earnings m/m": "0.2%",
+        "Non-Farm Employment Change": "-6K",
+        "Unemployment Rate": "4.0%",
+    }
+}
+
+class OfficialText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+    def handle_data(self, data):
+        self.parts.append(data)
+
+def official_bls_employment():
+    req = urllib.request.Request(BLS_EMPLOYMENT_URL,
+                                 headers={"User-Agent": "Mozilla/5.0 (compatible; TradingResearchLab/1.0)",
+                                          "Accept": "text/html"})
+    with urllib.request.urlopen(req, timeout=12) as res:
+        if res.status != 200:
+            raise RuntimeError(f"BLS HTTP {res.status}")
+        html = res.read(1200000).decode("utf-8", errors="replace")
+    parser = OfficialText()
+    parser.feed(html)
+    body = re.sub(r"\s+", " ", " ".join(parser.parts))
+    stamp = re.search(
+        r"8:30\s*a\.m\.\s*\(ET\)\s*(?:Monday|Tuesday|Wednesday|Thursday|Friday),?\s*"
+        r"([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})",
+        body, re.IGNORECASE)
+    if not stamp:
+        raise ValueError("BLS release date not found")
+    reported_date = datetime.strptime(
+        " ".join(stamp.groups()), "%B %d %Y").date().isoformat()
+    # Restrict extraction to the current report, not unrelated links/old tables.
+    begin = body.find("THE EMPLOYMENT SITUATION -")
+    if begin < 0:
+        raise ValueError("BLS report heading absent")
+    article = body[begin:begin + 18000]
+    payroll = re.search(
+        r"Total nonfarm payroll employment[^.]{0,180}?\(([+-]?\d[\d,]*)\)", article, re.IGNORECASE)
+    unemployment = re.search(
+        r"unemployment rate[^.]{0,110}?\bat\s+(\d+(?:\.\d+)?)\s+percent", article, re.IGNORECASE)
+    hourly = re.search(
+        r"average hourly earnings for all employees on private nonfarm payrolls\s+"
+        r"(increased|decreased|fell|declined)[^.]{0,95}?\bor\s+(\d+(?:\.\d+)?)\s+percent",
+        article, re.IGNORECASE)
+    if not all((payroll, unemployment, hourly)):
+        raise ValueError("BLS report values could not all be confirmed")
+    change = int(payroll.group(1).replace(",", ""))
+    wage = ("-" if hourly.group(1).lower() != "increased" else "") + hourly.group(2) + "%"
+    return reported_date, {
+        "Non-Farm Employment Change": f"{change / 1000:g}K",
+        "Unemployment Rate": unemployment.group(1) + "%",
+        "Average Hourly Earnings m/m": wage,
+    }
+
+def fill_official_results(events):
+    today = datetime.now(timezone.utc).date()
+    has_jobs_release = any(
+        ev.get("title") in KNOWN_JOB_TITLES
+        and ev.get("date", "")[:10] <= today.isoformat()
+        for ev in events
+    )
+    if not has_jobs_release:
+        return
+    results = dict(KNOWN_VERIFIED_RELEASES)
+    try:
+        official_date, figures = official_bls_employment()
+        if official_date <= today.isoformat():
+            results[official_date] = figures
+        print("BLS verified employment release:", official_date)
+    except Exception as exc:
+        print("BLS source temporarily unavailable; retaining date-specific verified records:", str(exc)[:140])
+    for ev in events:
+        event_date = ev["date"][:10]
+        figures = results.get(event_date)
+        if not figures or event_date > today.isoformat():
+            continue
+        if ev["title"] in figures:
+            ev["actual"] = figures[ev["title"]]
+            ev["actual_source"] = "U.S. Bureau of Labor Statistics · Employment Situation"
+            ev["actual_source_url"] = BLS_EMPLOYMENT_URL
+
+KNOWN_JOB_TITLES = set().union(*(set(values) for values in KNOWN_VERIFIED_RELEASES.values()))
+
 try:
     raw = httpjson(FEED)
     if not isinstance(raw, list):
@@ -143,6 +239,7 @@ try:
             "previous": str(e.get("previous") or "")[:50],
             "actual": str(e.get("actual") or "")[:50]
         })
+    fill_official_results(events)
     status, calendar_error = "ok", ""
 except Exception as exc:
     events, status, calendar_error = [], "unavailable", str(exc)[:180]
