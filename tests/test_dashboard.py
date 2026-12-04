@@ -386,6 +386,37 @@ class Dashboard(unittest.TestCase):
         self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
         self.assertEqual(self.errors,[])
 
+    def test_scanner_marks_only_recent_sourced_market_news(self):
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+        from playwright.sync_api import expect
+        berlin=datetime.now(ZoneInfo('Europe/Berlin'))
+        today=berlin.date().isoformat()
+        candle=berlin.isoformat()
+        payload={'generated_at':candle,'status':'ok','fetch_mode':'live_request',
+            'analysis_mode':'closed_candles_only','markets':[{'symbol':'BTC-USDT','price':48500},{'symbol':'SOL-USDT','price':62}],
+            'watchlist':[{'symbol':'NCCO1OILBRENT2USD-USDT','price':91}]}
+        brief={'date':today,'items':[
+            {'kind':'news','markets':['BRENT'],'published_at':candle,'text':'EIA-Meldung für Brent.',
+             'source_url':'https://www.eia.gov/petroleum/supply/weekly/','source_name':'EIA'},
+            {'kind':'calendar','markets':['BTC'],'published_at':candle,'text':'Fed-Termin.',
+             'source_url':'https://www.federalreserve.gov/','source_name':'Fed'},
+            {'kind':'news','markets':['SOL'],'published_at':(berlin-timedelta(days=1)).isoformat(),'text':'Alter Artikel.',
+             'source_url':'https://www.sec.gov/','source_name':'SEC'}]}
+        self.page.route('**/functions/v1/live-market*',lambda route:route.fulfill(json=payload))
+        self.page.route('**/market_briefing.json*',lambda route:route.fulfill(json=brief))
+        expect(self.page.locator('#scanRefresh')).to_be_enabled()
+        self.page.locator('#scanRefresh').click()
+        self.page.locator('#scanTradFi > summary').click()
+        badge=self.page.locator('.marketBulletin summary')
+        expect(badge).to_have_count(1)
+        expect(badge).to_have_attribute('aria-label','Marktnachricht zu BRENT')
+        badge.click()
+        expect(self.page.get_by_text('EIA-Meldung für Brent.')).to_be_visible()
+        self.assertNotIn('Fed-Termin',self.page.locator('#marketScanner').inner_text())
+        self.assertNotIn('Alter Artikel',self.page.locator('#marketScanner').inner_text())
+        self.assertEqual(self.errors,[])
+
     def test_learning_briefing_is_dated_and_separate_from_chart(self):
         from playwright.sync_api import expect
         self.page.route('**/market_briefing.json*',lambda route:route.fulfill(json={
