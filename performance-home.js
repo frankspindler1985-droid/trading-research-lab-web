@@ -1,4 +1,15 @@
 (()=>{
+const dayFormat=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"});
+function exchangeTime(raw){
+ const value=String(raw??"").trim().replace(" ","T");
+ if(!value)return NaN;
+ return Date.parse(value+(/Z$|[+-]\d{2}:?\d{2}$/i.test(value)?"":"+08:00"));
+}
+function tradingDay(raw){
+ const time=exchangeTime(raw);
+ return Number.isFinite(time)?dayFormat.format(time):"";
+}
+(()=>{
 'use strict';
 const $=id=>document.getElementById(id);
 const get=(key)=>{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}};
@@ -89,13 +100,7 @@ function render(){
  showVolume();
  const range=document.getElementById('pRange')?.value||'90';
  const cutoff=range==='all'?-Infinity:Date.now()-Number(range)*86400000;
- const when=raw=>{
-  const v=String(raw||'').trim();
-  if(!v)return NaN;
-  const normalized=v.replace(' ','T');
-  return Date.parse(normalized+(normalized.endsWith('Z')||/[+-]\d{2}:?\d{2}$/.test(normalized)?'':'+08:00'));
- };
- const inRange=raw=>range==='all'||when(raw)>=cutoff;
+ const inRange=raw=>range==='all'||(exchangeTime(raw)>=cutoff&&exchangeTime(raw)<=Date.now());
  const orders=get('trading-lab-exchange-orders-v1').filter(o=>o.quote==='USDT'&&inRange(o.date));
  const allLedger=get('trading-lab-futures-ledger-v1');
  const ledger=allLedger.filter(e=>inRange(e.time));
@@ -105,16 +110,17 @@ function render(){
  const profit=sum(wins,o=>n(o.pnl)+n(o.fee)), loss=-sum(losses,o=>n(o.pnl)+n(o.fee));
  metric('pCloseCount',String(closes.length));
  metric('pWinrate',closes.length?fmt(wins.length/closes.length*100,1)+' %':'–');
- metric('pPF',loss>0?fmt(profit/loss):'–');
+ metric('pPF',loss>0?fmt(profit/loss):profit>0?'∞':'–');
  metric('pAvgWin',wins.length?fmt(profit/wins.length):'–');
  metric('pAvgLoss',losses.length?fmt(-loss/losses.length):'–');
- const jw=journal.filter(t=>n(t.r)>0),jl=journal.filter(t=>n(t.r)<0);
+ const periodJournal=journal.filter(t=>range==="all"||t.date>=dayFormat.format(cutoff)&&t.date<=dayFormat.format(Date.now()));
+ const jw=periodJournal.filter(t=>n(t.r)>0),jl=periodJournal.filter(t=>n(t.r)<0);
  metric('pCRV',jw.length&&jl.length?fmt((sum(jw,t=>n(t.r))/jw.length)/(-sum(jl,t=>n(t.r))/jl.length)):'Nicht verfügbar');
  const byCurrency={};for(const e of ledger){if(e.type==='Transfer')continue;const c=e.asset;if(c!=='USDT')continue;(byCurrency[c]??=[]).push(e)}
  let net=[],monthly=[];
  for(const [currency,entries] of Object.entries(byCurrency)){
    const total=sum(entries,e=>n(e.amount));net.push(currency+': '+fmt(total));
-   const days={};for(const e of entries){const d=String(e.time).slice(0,10);days[d]=(days[d]||0)+n(e.amount)}
+   const days={};for(const e of entries){const d=tradingDay(e.time);days[d]=(days[d]||0)+n(e.amount)}
    let running=0;let points=Object.entries(days).sort((a,b)=>a[0].localeCompare(b[0])).map(([date,val])=>({date,value:running+=val}));
    monthly.push({currency,points});
  }
@@ -127,21 +133,19 @@ function render(){
   hero.className=used.length?(total<0?'negative':'positive'):'';
  }
  const days={};
- const weekday=[0,0,0,0,0,0,0],weekCounts=[0,0,0,0,0,0,0];
+ const weekday=[0,0,0,0,0,0,0];
  for(const e of used){
-  const day=String(e.time||'').slice(0,10);
+  const day=tradingDay(e.time);
   if(day)days[day]=(days[day]||0)+n(e.amount);
-  const ts=when(e.time);
+  const ts=exchangeTime(e.time);
   if(!Number.isFinite(ts))continue;
-  const weekdayText=new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:'Europe/Berlin'}).format(new Date(ts));
-  const map={Mon:0,Tue:1,Wed:2,Thu:3,Fri:4,Sat:5,Sun:6};
-  const wi=map[weekdayText];if(wi!==undefined){weekday[wi]+=n(e.amount);weekCounts[wi]++;}
+  const wi=(new Date(day+'T00:00:00Z').getUTCDay()+6)%7;weekday[wi]+=n(e.amount);
  }
  const dayValues=Object.entries(days).sort((a,b)=>a[0].localeCompare(b[0]));
  let cumulative=0,peak=0,drawdown=0;
  for(const [,value] of dayValues){cumulative+=value;peak=Math.max(peak,cumulative);drawdown=Math.max(drawdown,peak-cumulative);}
  const worstDay=dayValues.length?dayValues.reduce((m,x)=>x[1]<m[1]?x:m):null;
- metric('pWorstDay',worstDay?fmt(worstDay[1])+' USDT':'–');
+ metric('pWorstDay',worstDay?fmt(Math.min(0,worstDay[1]))+' USDT':'–');
  metric('pDD',dayValues.length?fmt(drawdown)+' USDT':'–');
  metric('pFeesTotal',fmt(sum(used.filter(e=>e.type==='Trading fee'),e=>n(e.amount)))+' USDT');
  metric('pFundingTotal',fmt(sum(used.filter(e=>e.type==='Funding Fee'),e=>n(e.amount)))+' USDT');
@@ -168,21 +172,22 @@ function render(){
  $('pBest').innerHTML=bars(top.slice(0,6));
  $('pWorst').innerHTML=bars(top.slice(-6).reverse());
  const yr=Number($('pTaxYear').value);
- const filtered=allLedger.filter(e=>String(e.time).startsWith(String(yr))&&e.type!=='Transfer');
+ const filtered=allLedger.filter(e=>tradingDay(e.time).startsWith(String(yr))&&e.type!=='Transfer');
  const taxes={};for(const e of filtered){if(e.asset==='USDT'||e.asset==='USDC')taxes[e.asset]=(taxes[e.asset]||0)+n(e.amount)}
  const label=Object.keys(taxes).length?'Importierte Futures-Buchungen erfasst (einschließlich kleiner Nebenpositionen).':'Keine Buchungen';
  $('pTaxSource').textContent=label||'Noch keine Buchungen für '+yr;
  const fx=n($('pFx').value);
  // Tax uses all imported assets internally, including hidden minor balances.
- if(!Object.keys(taxes).length){metric('pTaxPreview','Nicht berechenbar');}
+ if(!Object.keys(taxes).length||fx<=0){metric('pTaxPreview','Nicht berechenbar');}
  else {const gross=Object.values(taxes).reduce((a,b)=>a+b,0);metric('pTaxPreview',gross<0?'0 € Rücklage (Verlust im Export)':'Ca. '+fmt(gross*fx)+' € steuerliche Bemessungsgrundlage (nur Näherung)');}
- $('pTaxApply').disabled=!Object.keys(taxes).length;
+ $('pTaxApply').disabled=!Object.keys(taxes).length||fx<=0;
  $('pTaxApply').onclick=()=>{
   const gross=Object.values(taxes).reduce((a,b)=>a+b,0);
   const val=Math.max(0,gross*fx).toFixed(2);
   if(!confirm('Nur unverbindliche Schätzung übertragen? Kurs ist manuell und nicht historisch taggenau.'))return;
   const field=$('taxCapital');if(!field)return alert('Steuerformular nicht gefunden');
-  field.value=val;field.dispatchEvent(new Event('input',{bubbles:true}));
+  const yearField=$('taxYear');if(yearField.value!==String(yr)){yearField.value=String(yr);yearField.dispatchEvent(new Event('change'));}
+  field.dataset.source="manual";field.value=val;field.dispatchEvent(new Event('input',{bubbles:true}));
   document.getElementById('taxModule')?.scrollIntoView({behavior:'smooth'});
  };
  $('pUpdated').textContent='USDT-Auswertung · '+orders.length+' Orders · '+ledger.filter(e=>e.asset==='USDT').length+' Buchungen';
@@ -203,6 +208,12 @@ const nf=(n,d=2)=>Number(n).toLocaleString("de-DE",{minimumFractionDigits:d,maxi
 const marketNames={"BTC-USDT":"Bitcoin (BTC)","SOL-USDT":"Solana (SOL)","ETH-USDT":"Ethereum (ETH)","HYPE-USDT":"Hyperliquid (HYPE)","XRP-USDT":"XRP","ADA-USDT":"Cardano (ADA)","ZEC-USDT":"Zcash (ZEC)","MSFT":"Microsoft (MSFT)","ES/MES":"S&P 500 Futures"};
 function evaluate(m,blocked){
  const h=m.h4,one=m.h1;
+ const now=Date.now();
+ for(const [key,hours] of [["closed_h1_at",1],["closed_h4_at",4]]){
+  const age=now-Date.parse(m[key]);
+  if(!Number.isFinite(age)||age<0||age>(hours*60+45)*60000)
+   return {kind:"none",label:"Keine Empfehlung",reason:"Kerzenschluss fehlt oder ist veraltet."};
+ }
  if(!h||!one||![h.ema20,h.ema50,h.rsi14,one.ema20,one.ema50,one.rsi14,m.price].every(Number.isFinite))
   return {kind:"none",label:"Keine Empfehlung",reason:"Kurs-/Indikatordaten unvollständig."};
  if(blocked)return {kind:"none",label:"Keine Empfehlung",reason:"Hochrelevante US-Daten innerhalb der nächsten Stunde. Erst Marktreaktion abwarten."};
@@ -212,7 +223,6 @@ function evaluate(m,blocked){
  if(bear)return {kind:"short",label:"Short prüfen",reason:"EMA 20 unter EMA 50 auf H4 und H1, RSI bestätigt den bärischen Bias."};
  return {kind:"none",label:"Keine Empfehlung",reason:"Zeitrahmen oder Momentum bestätigen keine klare Richtung."};
 }
-const berlinDate=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
 function ready(){
  const host=document.getElementById("labView-setups");
  if(!host||document.getElementById("marketScanner"))return;
@@ -225,8 +235,10 @@ function ready(){
  note.innerHTML="Quellen: BingX öffentliche Kursdaten; Wirtschaftsdaten: öffentlicher Forex-Factory-Wochenfeed. Keine Orderbuch-/Orderblock-/AMT-Value-Profile-Auswertung, keine verifizierten Unternehmens-Quartalszahlen. „Long/Short prüfen“ heißt <strong>nicht</strong> „jetzt einsteigen“. Nicht unterstützte Kontrakte werden nicht durch fremde Märkte ersetzt.";
  section.append(head,state,grid,note);
  host.insertBefore(section,host.querySelector(".marketZoneDetails")||host.firstChild.nextSibling);
- let previous=null;
+ let refreshing=false;
  async function refresh(){
+  if(refreshing)return;refreshing=true;
+  try{
   state.textContent="Kurse und Veröffentlichungstermine werden geladen …";
   let snapshot,events;
   try{
@@ -238,18 +250,18 @@ function ready(){
   try{const res=await fetch(endpoint+"us_events.json?ts="+Date.now(),{cache:"no-store"});if(res.ok)events=await res.json();}catch(e){}
   const timestamp=new Date(snapshot.generated_at);
   const age=Date.now()-timestamp.getTime();
-  const valid=Number.isFinite(age)&&age>=-120000&&age<=90*60*1000;
+  const valid=Number.isFinite(age)&&age>=-120000&&age<=35*60*1000&&snapshot.status==="ok"&&snapshot.analysis_mode==="closed_candles_only";
   if(!valid){state.textContent="Kursdaten veraltet oder ohne gültigen Zeitstempel – keine Empfehlung.";grid.innerHTML='<div class="scanCard">Marktdaten nicht aktuell. Bitte BingX direkt prüfen.</div>';return;}
-  const now=new Date(),date=berlinDate(now);
-  const eventFresh=events&&Math.abs(Date.now()-new Date(events.generated_at).getTime())<3*60*60*1000;
-  const upcoming=eventFresh&&Array.isArray(events.events)?events.events.filter(e=>e.currency==="USD"&&e.impact==="High"&&berlinDate(new Date(e.date))===date&&new Date(e.date).getTime()>=now.getTime()&&new Date(e.date).getTime()-now.getTime()<60*60*1000):[];
+  const now=new Date();
+  const eventFresh=events&&Date.now()-Date.parse(events.generated_at)>=-120000&&Date.now()-Date.parse(events.generated_at)<3*60*60*1000;
+  const upcoming=eventFresh&&Array.isArray(events.events)?events.events.filter(e=>e.currency==="USD"&&e.impact==="High"&&new Date(e.date).getTime()>=now.getTime()&&new Date(e.date).getTime()-now.getTime()<60*60*1000):[];
   // Missing calendar coverage is treated as unknown, not as confirmation of no risk.
-  const macroKnown=!!eventFresh&&events.status==="ok";
+  const macroKnown=!!eventFresh&&events.status==="ok"&&events.weekly_status!=="unavailable"&&!events.error&&Array.isArray(events.events);
   const tradables=Array.isArray(snapshot.markets)?snapshot.markets:[];
   const watch=["BTC-USDT","SOL-USDT","HYPE-USDT","ETH-USDT","XRP-USDT","ADA-USDT","ZEC-USDT"];
   const result=watch.map(sym=>{
    const market=tradables.find(x=>x.symbol===sym);
-   if(!market||!Number.isFinite(market.price))return {symbol:sym,kind:"none",reason:"Keine verifizierten Kursdaten.",price:null};
+   if(!market)return {symbol:sym,kind:"none",reason:"Keine verifizierten Kursdaten.",price:null};
    const decision=macroKnown?evaluate(market,upcoming.length>0):{kind:"none",label:"Keine Empfehlung",reason:"Wirtschaftskalender nicht verifiziert. Marktrisiko unklar."};
    return {...market,...decision};
   });
@@ -261,10 +273,14 @@ function ready(){
    const pct=Number.isFinite(m.change24h)?'<span class="'+(m.change24h>=0?"scanPositive":"scanNegative")+'">'+(m.change24h>=0?"+":"")+nf(m.change24h)+" % (24 h)</span>":"Veränderung unbekannt";
    const price=Number.isFinite(m.price)?nf(m.price,m.price<1?5:2)+" USDT":"Kein geprüfter Live-Kurs";
    const dir=m.label||"Keine Empfehlung";
-   const meta=Number.isFinite(m.h4?.rsi14)?"H4 RSI "+nf(m.h4.rsi14,1)+" · H4 EMA20 "+nf(m.h4.ema20):"Kein Indikatorsignal";
+   const meta=["h1","h4"].map(key=>{
+    const bar=m[key],closed=Date.parse(m["closed_"+key+"_at"]);
+    if(!bar||![bar.rsi14,bar.ema20,bar.ema50,closed].every(Number.isFinite))return key.toUpperCase()+" nicht verfügbar";
+    return key.toUpperCase()+" EMA20/50 "+nf(bar.ema20)+" / "+nf(bar.ema50)+" · RSI "+nf(bar.rsi14,1)+" · Schluss "+new Date(closed).toLocaleString("de-DE",{timeZone:"Europe/Berlin"});
+   }).join(" · ");
    return '<article class="scanCard"><div class="scanHeader"><div><h3>'+esc(label)+'</h3><span class="scanMeta">'+esc(m.symbol)+'</span></div><span class="scanBias '+esc(m.kind||"none")+'">'+esc(dir)+'</span></div><div class="scanPrice">'+esc(price)+'</div><div class="scanMeta">'+pct+'</div><p class="scanMeta">'+esc(m.reason||"")+'</p><div class="scanMeta">'+esc(meta)+'</div>'+(m.price?'<div class="scanActions"><button type="button" class="btn" data-scan-chart="'+esc(m.symbol)+'">BingX-Chart öffnen</button></div>':'')+'</article>';
   }).join("");
-  previous=snapshot;
+  }finally{refreshing=false}
  }
  grid.addEventListener("click",event=>{
  const button=event.target.closest("[data-scan-chart]");
@@ -277,6 +293,7 @@ function ready(){
 });
 document.getElementById("scanRefresh").addEventListener("click",refresh);
  document.getElementById("labTab-setups")?.addEventListener("click",refresh);
+ setInterval(()=>{if(!document.hidden&&!host.hidden)refresh()},300000);
  refresh();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ready);else ready();
@@ -296,9 +313,11 @@ function setup(){
  if(!panel||document.getElementById("autoTaxBasis"))return;
  const box=document.createElement("div");box.className="subtlebox";box.id="autoTaxBasis";box.style.marginBottom="14px";
  box.innerHTML='<strong>Automatische BingX-Jahresauswertung</strong><p id="autoTaxText" class="taxMuted">Importierte Buchungen werden geprüft …</p><p class="taxMuted">Nur eine Steuerschätzung. Stablecoins sind nicht immer exakt USD wert; Referenzkurse sind keine tatsächlichen Börsenumrechnungskurse. Andere Konten und steuerliche Verluste können fehlen.</p>';
+ const apply=document.createElement("button");apply.type="button";apply.id="autoTaxApply";apply.className="btn";apply.textContent="Jahresschätzung in Steuerfeld übernehmen";apply.hidden=true;
+ apply.addEventListener("click",()=>compute(true));box.appendChild(apply);
  panel.insertBefore(box,panel.children[1]||null);
  const year=document.getElementById("taxYear");
- year.addEventListener("change",()=>{const p=document.getElementById("pTaxYear");if(p)p.value=year.value;compute();});
+ year.addEventListener("change",()=>{const p=document.getElementById("pTaxYear");if(p){p.value=year.value;p.dispatchEvent(new Event("change"));}compute();});
  window.addEventListener("lab-data-imported",()=>{
   document.getElementById("pRefresh")?.click();
   compute();
@@ -313,34 +332,45 @@ async function refreshFx(){
   if(!res.ok)throw Error("HTTP "+res.status);
   const data=await res.json();
   const stamp=new Date(data.generated_at);
-  if(data.status!=="ok"||!Number.isFinite(stamp.getTime())||Date.now()-stamp.getTime()>7*86400000)throw Error("Referenzkurse nicht aktuell");
+  if(data.status!=="ok"||!Number.isFinite(stamp.getTime())||stamp.getTime()-Date.now()>120000||Date.now()-stamp.getTime()>7*86400000)throw Error("Referenzkurse nicht aktuell");
   fx=data.rates;compute();
  }catch(e){fx=null;compute();}
 }
-function compute(){
+function compute(overwrite=false){
  const year=document.getElementById("taxYear")?.value;
  const out=document.getElementById("autoTaxText"),field=document.getElementById("taxCapital");
  if(!year||!out||!field)return;
- const rows=getRows().filter(x=>String(x.time||"").startsWith(year)&&x.type!=="Transfer"&&["USDT","USDC"].includes(x.asset));
- if(!rows.length){out.textContent="Für "+year+" sind keine Futures-Kontobuchungen importiert. Bitte Transaction History importieren. Spot-Krypto wird nicht automatisch erfasst.";return;}
- const tradeSum=rows.reduce((total,x)=>total+num(x.amount),0);
+ const apply=document.getElementById("autoTaxApply");
+ apply.hidden=true;
+ function clearEstimate(){
+  if(field.dataset.source!=="auto")return;
+  field.dataset.source="";field.value="0";field.dispatchEvent(new Event("input",{bubbles:true}));
+ }
+ const rows=getRows().filter(x=>tradingDay(x.time).startsWith(year)&&x.type!=="Transfer"&&["USDT","USDC"].includes(x.asset));
+ if(!rows.length){clearEstimate();out.textContent="Für "+year+" sind keine Futures-Kontobuchungen importiert. Bitte Transaction History importieren. Spot-Krypto wird nicht automatisch erfasst.";return;}
  const source=rows.length+" importierte Buchungen, zusammengefasst ohne zusätzliche Nebenwährungsanzeige";
- if(!fx){out.textContent=rows.length+" importierte Buchungen in "+year+": "+source+". Historische USD/EUR-Referenzkurse nicht verfügbar – EUR-Steuerfeld bleibt unverändert.";return;}
+ if(!fx){clearEstimate();out.textContent=rows.length+" importierte Buchungen in "+year+": "+source+". Historische USD/EUR-Referenzkurse nicht verfügbar – Automatische Schätzung nicht verfügbar.";return;}
  const dayRates=Object.keys(fx).sort();
  let euro=0,unmatched=0;
  for(const x of rows){
-  const date=String(x.time).slice(0,10);
+  const date=tradingDay(x.time);
   let lo=0,hi=dayRates.length-1,idx=-1;
   while(lo<=hi){const mid=(lo+hi)>>1;if(dayRates[mid]<=date){idx=mid;lo=mid+1}else hi=mid-1}
-  if(idx<0||(Date.parse(date)-Date.parse(dayRates[idx]))>5*86400000){unmatched++;continue;}
+  if(idx<0||!Number.isFinite(fx[dayRates[idx]])||fx[dayRates[idx]]<=0||(Date.parse(date)-Date.parse(dayRates[idx]))>5*86400000){unmatched++;continue;}
   euro+=num(x.amount)*num(fx[dayRates[idx]]);
  }
- if(unmatched){out.textContent=source+" · "+unmatched+" Buchungen ohne passenden EUR-Referenzkurs. EUR-Steuerfeld wird aus Sicherheitsgründen nicht automatisch überschrieben.";return;}
- field.value=Math.max(0,euro).toFixed(2);
- field.dispatchEvent(new Event("input",{bubbles:true}));
+ if(unmatched){clearEstimate();out.textContent=source+" · "+unmatched+" Buchungen ohne passenden EUR-Referenzkurs. Keine vollständige EUR-Schätzung möglich.";return;}
+ const manual=field.dataset.source==="manual" && overwrite!==true;
+ if(manual){apply.hidden=false;}
+ else{
+  field.dataset.source="auto";field.value=Math.max(0,euro).toFixed(2);
+  field.dispatchEvent(new Event("input",{bubbles:true}));
+ }
  const sign=euro<0?"Verlust (keine automatische Erstattung)":"positives vorläufiges Ergebnis";
- const dates=rows.map(x=>String(x.time).slice(0,10)).sort();
- out.innerHTML='<strong>'+fmt(euro)+' €</strong> indikatives Netto-Jahresergebnis ('+sign+').<br>'+source+' · '+rows.length+' Buchungen · Zeitraum '+dates[0]+' bis '+dates[dates.length-1]+'.<br>Taggenahe USD/EUR-Referenzkurse (vorheriger Werktag falls nötig); kein steuerlich geprüftes Ergebnis. Für geschätzte Kapitalertragsteuer wurde nur der positive Betrag übernommen.';
+ const dates=rows.map(x=>tradingDay(x.time)).sort();
+ out.textContent=fmt(euro)+' € indikatives Netto-Jahresergebnis ('+sign+'). '+source+' · '+rows.length+' Buchungen · Zeitraum '+dates[0]+' bis '+dates[dates.length-1]+'. Taggenahe USD/EUR-Referenzkurse (vorheriger Werktag falls nötig); kein steuerlich geprüftes Ergebnis. '+(manual?'Deine manuelle Eingabe bleibt erhalten.':'Der positive Betrag steht im Steuerfeld.');
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup);else setup();
+})();
+
 })();

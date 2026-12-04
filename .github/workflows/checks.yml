@@ -1,0 +1,28 @@
+name: Dashboard regression checks
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python tools/build_dashboard.py _site
+      - run: python -m unittest discover -s tests -p test_feeds.py
+      - run: pip install playwright==1.62.0
+      - run: CHROMIUM="$(command -v google-chrome)" python tests/test_dashboard.py
+      - name: Test schema installation, upgrades, RLS and atomic uploads
+        env:
+          PGPASSWORD: local-test
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f tests/db_fixture.sql \
+            -f cloud/supabase_schema.sql -f cloud/supabase_schema.sql -f tests/db_sync.sql

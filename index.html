@@ -84,12 +84,57 @@
 <div id="tab-sources" class="hide"><h2>Datenversorgung – Integrationsplan</h2><p class="muted">Diese HTML-Datei läuft offline und speichert im Browser. Automatische Daten brauchen einen Server oder einen externen Dienst. API-Schlüssel dürfen nicht ungeschützt in dieser Datei stehen.</p><table><thead><tr><th>Bereich</th><th>Geplante Quelle</th><th>Status</th></tr></thead><tbody><tr><td>Aktienkurse / Earnings</td><td>Financial Modeling Prep oder Finnhub; Abdeckung/Lizenz prüfen</td><td class="warning">Offen</td></tr><tr><td>Krypto-Kurse</td><td>CoinGecko API</td><td class="warning">Offen</td></tr><tr><td>ES/MES & Volume Profiles</td><td>Börsenlizenzierte Daten/TradingView + eigene Chart-Annotationen</td><td class="warning">Offen</td></tr><tr><td>Alarme</td><td>TradingView-Webhooks → HTTPS-Endpunkt</td><td class="warning">Offen</td></tr><tr><td>Ereignisse / Makro</td><td>Dedizierter Wirtschaftskalender + Unternehmens-IR</td><td class="warning">Offen</td></tr></tbody></table><div class="hint mini" style="margin-top:12px">Später: Scheduler → Backend → Datenbank → Dashboard. Datenstand, Quelle, Zeitzone und Qualität pro Datensatz sichtbar machen.</div></div></section><section class="panel"><div class="panelhead"><h2>Nächste US-Termine</h2><button class="btn" id="econShowAll" type="button" aria-expanded="false">Alle Termine</button></div><div id="econUpcoming" aria-live="polite"></div><div id="upcoming" hidden></div></section></div></div><footer class="footer muted mini">Trading Research Lab</footer><section class="panel" id="journalSection" style="margin-top:16px"><div class="panelhead"><div><div class="eyebrow">Trade Analytics</div><h2>Persönliches Trading-Journal (R)</h2></div><div class="actions"><button class="btn" id="exportCsv" type="button">↓ Trades CSV</button><button class="btn" id="toggleJournal" type="button">+ Trade erfassen</button></div></div><p class="muted mini">Hier erfasst du selbst bewertete Trades in R. Deine importierten BingX-Daten werden separat automatisch ausgewertet. Für ein echtes R-Multiple brauchst du das ursprünglich geplante Risiko bzw. den Stop-Loss.</p><div class="journalstats"><div class="metric"><div class="muted mini">Trades</div><strong id="jCount">0</strong></div><div class="metric"><div class="muted mini">Trefferquote</div><strong id="jWin">–</strong></div><div class="metric"><div class="muted mini">Erwartungswert</div><strong id="jExpect">–</strong></div><div class="metric"><div class="muted mini">Profit Factor</div><strong id="jPF">–</strong></div></div><div class="grid2"><div class="subtlebox"><div class="muted mini">Kumuliertes Ergebnis (R)</div><div class="score" id="jTotal">–</div><div class="muted mini">Max. Drawdown: <b id="jDD">–</b> · Ø Gewinner: <b id="jAvgWin">–</b> · Ø Verlierer: <b id="jAvgLoss">–</b></div></div><div class="subtlebox"><div class="muted mini">Auswertung filtern</div><div class="inputrow"><label>Markt</label><select id="jFilterAsset"><option value="all">Alle Märkte</option></select></div><div class="inputrow" style="margin-top:7px"><label>Setup</label><select id="jFilterSetup"><option value="all">Alle Setups</option><option>Orderblock</option><option>Breaker Block</option><option>Reaction Block</option><option>Sonstiges</option></select></div></div></div><h3 style="font-size:14px;margin:17px 0 7px">Equity-Kurve in R (chronologisch)</h3><svg id="equity" viewBox="0 0 800 220" role="img" aria-label="Kumuliertes Ergebnis in R"><text x="20" y="110" fill="#91a0b7">Noch keine Trades</text></svg><form id="tradeForm" class="subtlebox hide" style="margin-top:14px"><h3 style="margin:0 0 10px">Abgeschlossenen Trade eintragen</h3><div class="journalform"><div class="inputrow"><label>Datum</label><input id="trDate" type="date" required></div><div class="inputrow"><label>Markt</label><select id="trAsset" required></select></div><div class="inputrow"><label>Richtung</label><select id="trSide"><option>Long</option><option>Short</option></select></div><div class="inputrow"><label>ICT-Setup</label><select id="trSetup"><option>Orderblock</option><option>Breaker Block</option><option>Reaction Block</option><option>Sonstiges</option></select></div><div class="inputrow"><label>AMT-Kontext</label><select id="trAMT"><option>Unbekannt / nicht erfasst</option><option>Balance / in Value</option><option>VAL-Reaktion</option><option>VAH-Reaktion</option><option>Akzeptanz außerhalb Value</option><option>Trend / Imbalance</option></select></div><div class="inputrow"><label>Realisiertes Netto-R (z. B. 1.5 oder -1)</label><input id="trR" type="number" step="0.01" required placeholder="-1.00"></div><div class="inputrow"><label>Regeln eingehalten?</label><select id="trRules"><option>Ja</option><option>Nein</option><option>Unklar</option></select></div><div class="inputrow wide"><label>Notiz / Fehler / Screenshot-Link (optional)</label><input id="trNote" maxlength="400" placeholder="Warum eingestiegen? Was gelernt?"></div></div><div class="actions" style="margin-top:12px"><button type="submit" class="btn primary">Trade speichern</button><button type="button" class="btn" id="cancelTrade">Abbrechen</button></div></form><div class="panelhead" style="margin-top:17px"><h3 style="margin:0;font-size:15px">Trade-Historie</h3><span class="mini muted" id="jFiltered">0 Trades</span></div><div class="journal-table"><table><thead><tr><th>Datum</th><th>Markt</th><th>Setup</th><th>AMT</th><th>Richtung</th><th>Netto R</th><th>Aktion</th></tr></thead><tbody id="tradeRows"></tbody></table></div><p class="mini muted">Trefferquote = Gewinntrades / alle abgeschlossenen Trades (Break-even eingeschlossen). Profit Factor = Summe Gewinne / Betrag der Verluste. Drawdown auf Basis abgeschlossener Trade-R-Werte. Bei gemischten Positionsrisiken ist kumuliertes R keine echte Kontokurve.</p></section></main>
 <dialog id="modal" style="background:#172238;color:#eaf0fa;border:1px solid #43516c;border-radius:16px;padding:24px;width:min(94vw,480px)"><form id="modalForm" method="dialog"><h2 id="modalTitle" style="margin-top:0"></h2><div id="modalFields" class="checks"></div><div class="actions" style="justify-content:flex-end;margin-top:18px"><button type="button" class="btn" id="cancelModal">Abbrechen</button><button type="submit" class="btn primary">Speichern</button></div></form></dialog>
 <script>
-'use strict';const KEY='trading-research-lab-v1';const defs=[['structure','Marktstruktur / Bias definiert',15],['zone','ICT-Zone nach eigener Regel validiert',25],['amt','AMT / Value-Kontext geprüft',20],['trigger','Konkrete Entry-Bestätigung definiert',20],['risk','SL, Ziel & Risiko geklärt',20]];const base=(symbol,name,type)=>({id:crypto.randomUUID(),symbol,name,type,status:'watch',side:'neutral',checks:{},entry:'',stop:'',target:'',tvLink:'',notes:'',month:'open',week:'open',day:'open',value:'open',zones:'',updated:''});const initial=()=>({assets:[base('ES/MES','S&P 500 Futures','Future'),base('MSFT','Microsoft','Aktie'),base('BTC/USD','Bitcoin','Krypto'),base('SOL/USD','Solana','Krypto')],events:[],trades:[]});let state;try{state=JSON.parse(localStorage.getItem(KEY))||initial();if(!Array.isArray(state.assets)||!Array.isArray(state.events))throw Error()}catch{state=initial()}state.trades=Array.isArray(state.trades)?state.trades:[];let selected=state.assets[0]?.id||null,tab='setup';const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const current=()=>state.assets.find(a=>a.id===selected);const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch{alert('Speichern fehlgeschlagen: Browser-Speicher nicht verfügbar. Bitte Backup exportieren.');return false}};const pts=a=>defs.reduce((n,[k,,w])=>n+(a.checks?.[k]?w:0),0);const toDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};const dateLabel=s=>toDate(s).toLocaleDateString('de-DE',{day:'2-digit',month:'short',year:'numeric'});const today=()=>{let d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};const upcoming=()=>state.events.filter(e=>toDate(e.date)>=today()).sort((a,b)=>a.date.localeCompare(b.date));function draw(){if(!current()&&state.assets.length)selected=state.assets[0].id;$('metricAssets').textContent=state.assets.length;$('metricSetups').textContent=state.assets.filter(a=>a.status==='prepared'||a.status==='trigger').length;let horizon=new Date(today());horizon.setDate(horizon.getDate()+7);$('metricEvents').textContent=upcoming().filter(e=>toDate(e.date)<horizon).length;$('assetList').innerHTML=state.assets.map(a=>`<button class="asset ${a.id===selected?'active':''}" data-id="${esc(a.id)}"><div><div class="ticker">${esc(a.symbol)}</div><div class="mini muted">${esc(a.name)} · ${esc(a.type)}</div></div><div class="pill">${pts(a)} / 100</div></button>`).join('')||'<p class="muted">Noch keine Märkte.</p>';document.querySelectorAll('.asset').forEach(b=>b.onclick=()=>{selected=b.dataset.id;draw()});const a=current();$('activeName').textContent=a?`${a.symbol} · ${a.name}`:'Kein Markt ausgewählt';$('activeType').textContent=a?.type||'';document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));for(const name of ['setup','amt','events','sources'])$('tab-'+name).classList.toggle('hide',name!==tab);if(a){$('score').textContent=pts(a);$('scoreBar').style.width=pts(a)+'%';$('scoreLabel').textContent=pts(a)===100?'Alle Kriterien markiert – kein Beleg für Profitabilität':pts(a)>=60?'Mehrere Kriterien dokumentiert':'Weitere Setup-Regeln noch offen';$('checks').innerHTML=defs.map(([k,label,w])=>`<label class="check"><span>${esc(label)} <span class="muted mini">(${w} P.)</span></span><input type="checkbox" data-check="${k}" ${a.checks?.[k]?'checked':''}></label>`).join('');document.querySelectorAll('[data-check]').forEach(x=>x.onchange=()=>{a.checks[x.dataset.check]=x.checked;a.updated=new Date().toISOString();persist();draw()});for(const k of ['status','side','entry','stop','target','tvLink','notes','month','week','day','value','zones'])$(k).value=a[k]??'';$('savedSetup').textContent=a.updated?'Letzte Speicherung: '+new Date(a.updated).toLocaleString('de-DE'):'';let reg=[a.month,a.week,a.day];$('regime').textContent=reg.every(x=>x==='up')?'Monat/Woche/Tag übereinstimmend OTF Up (manuell eingegeben).':reg.every(x=>x==='down')?'Monat/Woche/Tag übereinstimmend OTF Down (manuell eingegeben).':reg.some(x=>x==='open')?'Noch unvollständig – keine verlässliche Regimeaussage.':'Gemischte oder balancierte Marktlage: keine eindeutige M/W/D-Ausrichtung.'}renderEvents();renderUpcoming();renderJournal()}
+'use strict';
+const documentKeys = {
+ orders: 'trading-lab-exchange-orders-v1', ledger: 'trading-lab-futures-ledger-v1',
+ journal: 'trading-research-lab-v1', metrics: 'trading-lab-shared-volume-v1'
+};
+function validateDocument(key, value) {
+ const object = row => row !== null && typeof row === 'object' && !Array.isArray(row);
+ const strings = (row, fields) => object(row) && fields.every(field => typeof row[field] === 'string');
+ const valid = {
+  orders: () => Array.isArray(value) && value.every(row => strings(row,['id','date','pair','type','quote']) && Number.isFinite(row.pnl) && Number.isFinite(row.fee)),
+  ledger: () => Array.isArray(value) && value.every(row => strings(row,['time','asset','type']) && Number.isFinite(row.amount)),
+  journal: () => object(value) && (!Object.keys(value).length || (
+   Array.isArray(value.assets) && value.assets.every(row => strings(row,['id','symbol']) && (row.checks == null || object(row.checks))) &&
+   Array.isArray(value.events) && value.events.every(row => strings(row,['id','date'])) &&
+   (value.trades === undefined || Array.isArray(value.trades) && value.trades.every(row => strings(row,['id','date']) && Number.isFinite(row.r))))),
+  metrics: () => object(value)
+ };
+ if(!valid[key] || !valid[key]()) throw Error('Ungültiges Dokument: '+key);
+}
+function storeDocuments(documents) {
+ const before = new Map(), written = [];
+ for(const [key,value] of Object.entries(documents)) {
+  validateDocument(key,value);
+  before.set(key,localStorage.getItem(documentKeys[key]));
+ }
+ try {
+  for(const [key,value] of Object.entries(documents)) {
+   localStorage.setItem(documentKeys[key],JSON.stringify(value));
+   written.push(key);
+  }
+ } catch(error) {
+  // Free all newly written space before restoring any larger previous value.
+  for(const key of written)localStorage.removeItem(documentKeys[key]);
+  for(const key of written)if(before.get(key)!==null)localStorage.setItem(documentKeys[key],before.get(key));
+  throw error;
+ }
+}
+const KEY='trading-research-lab-v1';const defs=[['structure','Marktstruktur / Bias definiert',15],['zone','ICT-Zone nach eigener Regel validiert',25],['amt','AMT / Value-Kontext geprüft',20],['trigger','Konkrete Entry-Bestätigung definiert',20],['risk','SL, Ziel & Risiko geklärt',20]];const base=(symbol,name,type)=>({id:crypto.randomUUID(),symbol,name,type,status:'watch',side:'neutral',checks:{},entry:'',stop:'',target:'',tvLink:'',notes:'',month:'open',week:'open',day:'open',value:'open',zones:'',updated:''});const initial=()=>({assets:[base('ES/MES','S&P 500 Futures','Future'),base('MSFT','Microsoft','Aktie'),base('BTC/USD','Bitcoin','Krypto'),base('SOL/USD','Solana','Krypto')],events:[],trades:[]});let state;try{state=JSON.parse(localStorage.getItem(KEY))||initial();if(!Array.isArray(state.assets)||!Array.isArray(state.events))throw Error()}catch{state=initial()}state.trades=Array.isArray(state.trades)?state.trades:[];let selected=state.assets[0]?.id||null,tab='setup';const $=id=>document.getElementById(id);const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const current=()=>state.assets.find(a=>a.id===selected);const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch{alert('Speichern fehlgeschlagen: Browser-Speicher nicht verfügbar. Bitte Backup exportieren.');return false}};const pts=a=>defs.reduce((n,[k,,w])=>n+(a.checks?.[k]?w:0),0);const toDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};const dateLabel=s=>toDate(s).toLocaleDateString('de-DE',{day:'2-digit',month:'short',year:'numeric'});const today=()=>{let d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};const upcoming=()=>state.events.filter(e=>toDate(e.date)>=today()).sort((a,b)=>a.date.localeCompare(b.date));function draw(){if(!current()&&state.assets.length)selected=state.assets[0].id;$('metricAssets').textContent=state.assets.length;$('metricSetups').textContent=state.assets.filter(a=>a.status==='prepared'||a.status==='trigger').length;let horizon=new Date(today());horizon.setDate(horizon.getDate()+7);$('metricEvents').textContent=upcoming().filter(e=>toDate(e.date)<horizon).length;$('assetList').innerHTML=state.assets.map(a=>`<button class="asset ${a.id===selected?'active':''}" data-id="${esc(a.id)}"><div><div class="ticker">${esc(a.symbol)}</div><div class="mini muted">${esc(a.name)} · ${esc(a.type)}</div></div><div class="pill">${pts(a)} / 100</div></button>`).join('')||'<p class="muted">Noch keine Märkte.</p>';document.querySelectorAll('.asset').forEach(b=>b.onclick=()=>{selected=b.dataset.id;draw()});const a=current();$('activeName').textContent=a?`${a.symbol} · ${a.name}`:'Kein Markt ausgewählt';$('activeType').textContent=a?.type||'';document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));for(const name of ['setup','amt','events','sources'])$('tab-'+name).classList.toggle('hide',name!==tab);if(a){$('score').textContent=pts(a);$('scoreBar').style.width=pts(a)+'%';$('scoreLabel').textContent=pts(a)===100?'Alle Kriterien markiert – kein Beleg für Profitabilität':pts(a)>=60?'Mehrere Kriterien dokumentiert':'Weitere Setup-Regeln noch offen';$('checks').innerHTML=defs.map(([k,label,w])=>`<label class="check"><span>${esc(label)} <span class="muted mini">(${w} P.)</span></span><input type="checkbox" data-check="${k}" ${a.checks?.[k]?'checked':''}></label>`).join('');document.querySelectorAll('[data-check]').forEach(x=>x.onchange=()=>{(a.checks??={})[x.dataset.check]=x.checked;a.updated=new Date().toISOString();persist();draw()});for(const k of ['status','side','entry','stop','target','tvLink','notes','month','week','day','value','zones'])$(k).value=a[k]??'';$('savedSetup').textContent=a.updated?'Letzte Speicherung: '+new Date(a.updated).toLocaleString('de-DE'):'';let reg=[a.month,a.week,a.day];$('regime').textContent=reg.every(x=>x==='up')?'Monat/Woche/Tag übereinstimmend OTF Up (manuell eingegeben).':reg.every(x=>x==='down')?'Monat/Woche/Tag übereinstimmend OTF Down (manuell eingegeben).':reg.some(x=>x==='open')?'Noch unvollständig – keine verlässliche Regimeaussage.':'Gemischte oder balancierte Marktlage: keine eindeutige M/W/D-Ausrichtung.'}renderEvents();renderUpcoming();renderJournal()}
 function renderEvents(){let a=current();let ev=state.events.filter(e=>e.assetId===a?.id).sort((a,b)=>a.date.localeCompare(b.date));$('eventList').innerHTML=ev.map(e=>`<div class="event"><div class="date">${esc(dateLabel(e.date))}</div><div class="spacer"><strong>${esc(e.title)}</strong><div class="muted mini">${esc(e.kind)} · ${esc(e.impact)}${e.source?' · Quelle: '+esc(e.source):''}</div><div class="mini">${esc(e.note||'')}</div></div><button class="btn mini" data-del-event="${esc(e.id)}">✕</button></div>`).join('')||'<div class="subtlebox muted">Noch keine Ereignisse für diesen Markt erfasst.</div>';document.querySelectorAll('[data-del-event]').forEach(b=>b.onclick=()=>{if(confirm('Ereignis wirklich löschen?')){state.events=state.events.filter(e=>e.id!==b.dataset.delEvent);persist();draw()}})}function renderUpcoming(){let ev=upcoming().slice(0,8);$('upcoming').innerHTML=ev.map(e=>{let a=state.assets.find(a=>a.id===e.assetId);return `<div class="event"><div class="date">${esc(dateLabel(e.date))}</div><div class="spacer"><strong>${esc(e.title)}</strong><div class="muted mini">${esc(a?.symbol||'Unbekannt')} · ${esc(e.kind)} · ${esc(e.impact)}</div></div></div>`}).join('')||'<p class="muted">Keine zukünftigen Ereignisse manuell erfasst. Das bedeutet <strong>nicht</strong>, dass keine Events anstehen.</p>'}
 const modal=$('modal');$('cancelModal').onclick=()=>modal.close();function openModal(title,fields,onSubmit){$('modalTitle').textContent=title;$('modalFields').innerHTML=fields.map(f=>`<div class="inputrow"><label>${esc(f.label)}</label>${f.type==='select'?`<select name="${f.key}" required>${f.options.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('')}</select>`:`<input name="${f.key}" type="${f.type||'text'}" ${f.required?'required':''} ${f.placeholder?'placeholder="'+esc(f.placeholder)+'"':''} maxlength="250">`}</div>`).join('');$('modalForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);onSubmit(Object.fromEntries(f));modal.close()};modal.showModal()}
-$('addAsset').onclick=()=>openModal('Markt hinzufügen',[{key:'symbol',label:'Ticker / Symbol',required:true,placeholder:'z. B. NVDA'},{key:'name',label:'Marktname',required:true},{key:'type',label:'Assetklasse',type:'select',options:['Aktie','Krypto','Future','Forex','ETF','Sonstige']}],f=>{if(state.assets.some(a=>a.symbol.toUpperCase()===f.symbol.trim().toUpperCase()))return alert('Symbol existiert bereits.');let a=base(f.symbol.trim().toUpperCase(),f.name.trim(),f.type);state.assets.push(a);selected=a.id;persist();draw()});$('removeAsset').onclick=()=>{let a=current();if(!a)return;if(confirm(`Markt ${a.symbol} inklusive zugehöriger Ereignisse löschen?`)){state.assets=state.assets.filter(x=>x.id!==a.id);state.events=state.events.filter(e=>e.assetId!==a.id);selected=state.assets[0]?.id||null;persist();draw()}};$('addEvent').onclick=()=>{if(!current())return;openModal('Ereignis erfassen',[{key:'date',label:'Datum',type:'date',required:true},{key:'title',label:'Titel',required:true,placeholder:'z. B. Quartalsbericht'},{key:'kind',label:'Kategorie',type:'select',options:['Earnings','Makro','Fed / Zinsen','Krypto','Unternehmensnews','Sonstige']},{key:'impact',label:'Relevanz (manuelle Einschätzung)',type:'select',options:['hoch','mittel','niedrig','ungeprüft']},{key:'source',label:'Quelle / Link (optional)'},{key:'note',label:'Kurze Notiz (optional)'}],f=>{state.events.push({...f,id:crypto.randomUUID(),assetId:selected});persist();draw()})};$('showEvents').onclick=()=>{tab='events';draw();window.scrollTo({top:200,behavior:'smooth'})};document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw()});function saveFields(keys){let a=current();if(!a)return;for(let k of keys)a[k]=$(k).value;a.updated=new Date().toISOString();persist();draw()}$('saveSetup').onclick=()=>saveFields(['status','side','entry','stop','target','tvLink','notes']);$('saveAmt').onclick=()=>saveFields(['month','week','day','value','zones']);$('openTV').onclick=()=>{let link=$('tvLink').value.trim();if(!/^https:\/\/(www\.)?tradingview\.com\//i.test(link))return alert('Bitte eine gültige TradingView-HTTPS-Adresse im Setup eintragen und speichern.');window.open(link,'_blank','noopener,noreferrer')};$('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,exportedAt:new Date().toISOString(),...state},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='trading-research-lab-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};$('import').onclick=()=>$('importfile').click();$('importfile').onchange=async e=>{try{let content=JSON.parse(await e.target.files[0].text());if(!Array.isArray(content.assets)||!Array.isArray(content.events)||content.assets.some(a=>typeof a.id!=='string'||typeof a.symbol!=='string'))throw Error('Ungültige Struktur');if(!confirm('Aktuelle Daten durch Backup ersetzen?'))return;state={assets:content.assets,events:content.events,trades:Array.isArray(content.trades)?content.trades:[]};selected=state.assets[0]?.id||null;persist();draw();renderJournal()}catch(err){alert('Datei konnte nicht importiert werden: '+err.message)}e.target.value=''};
+$('addAsset').onclick=()=>openModal('Markt hinzufügen',[{key:'symbol',label:'Ticker / Symbol',required:true,placeholder:'z. B. NVDA'},{key:'name',label:'Marktname',required:true},{key:'type',label:'Assetklasse',type:'select',options:['Aktie','Krypto','Future','Forex','ETF','Sonstige']}],f=>{if(state.assets.some(a=>a.symbol.toUpperCase()===f.symbol.trim().toUpperCase()))return alert('Symbol existiert bereits.');let a=base(f.symbol.trim().toUpperCase(),f.name.trim(),f.type);state.assets.push(a);selected=a.id;persist();draw()});$('removeAsset').onclick=()=>{let a=current();if(!a)return;if(confirm(`Markt ${a.symbol} inklusive zugehöriger Ereignisse löschen?`)){state.assets=state.assets.filter(x=>x.id!==a.id);state.events=state.events.filter(e=>e.assetId!==a.id);selected=state.assets[0]?.id||null;persist();draw()}};$('addEvent').onclick=()=>{if(!current())return;openModal('Ereignis erfassen',[{key:'date',label:'Datum',type:'date',required:true},{key:'title',label:'Titel',required:true,placeholder:'z. B. Quartalsbericht'},{key:'kind',label:'Kategorie',type:'select',options:['Earnings','Makro','Fed / Zinsen','Krypto','Unternehmensnews','Sonstige']},{key:'impact',label:'Relevanz (manuelle Einschätzung)',type:'select',options:['hoch','mittel','niedrig','ungeprüft']},{key:'source',label:'Quelle / Link (optional)'},{key:'note',label:'Kurze Notiz (optional)'}],f=>{state.events.push({...f,id:crypto.randomUUID(),assetId:selected});persist();draw()})};if($('showEvents'))$('showEvents').onclick=()=>{tab='events';draw();window.scrollTo({top:200,behavior:'smooth'})};document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw()});function saveFields(keys){let a=current();if(!a)return;for(let k of keys)a[k]=$(k).value;a.updated=new Date().toISOString();persist();draw()}$('saveSetup').onclick=()=>saveFields(['status','side','entry','stop','target','tvLink','notes']);$('saveAmt').onclick=()=>saveFields(['month','week','day','value','zones']);$('openTV').onclick=()=>{let link=$('tvLink').value.trim();if(!/^https:\/\/(www\.)?tradingview\.com\//i.test(link))return alert('Bitte eine gültige TradingView-HTTPS-Adresse im Setup eintragen und speichern.');window.open(link,'_blank','noopener,noreferrer')};$('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:2,exportedAt:new Date().toISOString(),...state,
+ orders:JSON.parse(localStorage.getItem(documentKeys.orders)||'[]'),ledger:JSON.parse(localStorage.getItem(documentKeys.ledger)||'[]'),
+ metrics:JSON.parse(localStorage.getItem(documentKeys.metrics)||'{}')},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='trading-research-lab-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};$('import').onclick=()=>$('importfile').click();$('importfile').onchange=async e=>{try{let content=JSON.parse(await e.target.files[0].text());const journal={assets:content.assets,events:content.events,trades:content.trades??[]};
+ const documents={journal};
+ if(content.version===2)for(const key of ['orders','ledger','metrics'])documents[key]=content[key];
+ else if(content.version!=null&&content.version!==1)throw Error('Unbekannte Backup-Version');
+ for(const [key,value] of Object.entries(documents))validateDocument(key,value);
+ if(!confirm('Die im Backup enthaltenen Daten auf diesem Gerät ersetzen?'))return;
+ storeDocuments(documents);location.reload();}catch(err){alert('Datei konnte nicht importiert werden: '+err.message)}e.target.value=''};
 function fmtR(n){return (n>0?'+':'')+n.toFixed(2)+' R'}
-function filteredTrades(){return state.trades.filter(t=>($('jFilterAsset').value==='all'||t.assetId===$('jFilterAsset').value)&&($('jFilterSetup').value==='all'||t.setup===$('jFilterSetup').value)).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id))}
+function filteredTrades(){return state.trades.filter(t=>($('jFilterAsset').value==='all'||t.assetId===$('jFilterAsset').value)&&($('jFilterSetup').value==='all'||t.setup===$('jFilterSetup').value)).sort((a,b)=>a.date.localeCompare(b.date))}
 function renderJournal(){
  const prevFilter=$('jFilterAsset').value||'all';const prevTrade=$('trAsset').value||selected;
  const opts=state.assets.map(a=>`<option value="${esc(a.id)}">${esc(a.symbol)}</option>`).join('');
@@ -111,7 +156,11 @@ function renderJournal(){
 $('jFilterAsset').onchange=renderJournal;$('jFilterSetup').onchange=renderJournal;
 $('toggleJournal').onclick=()=>{const form=$('tradeForm');form.classList.toggle('hide');$('trDate').value=$('trDate').value||new Date().toLocaleDateString('en-CA');if(!form.classList.contains('hide')){form.scrollIntoView({behavior:'smooth',block:'start'});$('trDate').focus({preventScroll:true});}};$('cancelTrade').onclick=()=>$('tradeForm').classList.add('hide');
 $('tradeForm').onsubmit=e=>{e.preventDefault();const n=Number($('trR').value);if(!Number.isFinite(n)||Math.abs(n)>1000)return alert('Bitte gültiges Netto-R eingeben.');const aid=$('trAsset').value;const a=state.assets.find(a=>a.id===aid);if(!a)return alert('Markt fehlt.');state.trades.push({id:crypto.randomUUID(),date:$('trDate').value,assetId:aid,symbol:a.symbol,side:$('trSide').value,setup:$('trSetup').value,amt:$('trAMT').value,r:n,rules:$('trRules').value,note:$('trNote').value.trim()});persist();e.target.reset();$('tradeForm').classList.add('hide');renderJournal()};
-$('exportCsv').onclick=()=>{const cols=['Datum','Markt','Richtung','Setup','AMT','Netto R','Regeln eingehalten','Notiz'];const ts=filteredTrades();const rows=[cols,...ts.map(t=>[t.date,state.assets.find(a=>a.id===t.assetId)?.symbol||t.symbol,t.side,t.setup,t.amt,String(t.r),t.rules,t.note])];const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv='\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='trading-journal.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+$('exportCsv').onclick=()=>{const cols=['Datum','Markt','Richtung','Setup','AMT','Netto R','Regeln eingehalten','Notiz'];const ts=filteredTrades();const rows=[cols,...ts.map(t=>[t.date,state.assets.find(a=>a.id===t.assetId)?.symbol||t.symbol,t.side,t.setup,t.amt,String(t.r),t.rules,t.note])];const cell=(v,index)=>{
+ const raw=String(v??'');
+ const text=index!==5 && /^\s*[=+@-]/.test(raw)?"'"+raw:raw;
+ return '"'+text.replace(/"/g,'""')+'"';
+};const csv='\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='trading-journal.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
 
 draw();
 </script>
@@ -128,7 +177,10 @@ document.getElementById('installApp')?.addEventListener('click',async()=>{
  deferredInstallPrompt=null;document.getElementById('installApp').style.display='none';
 });
 window.addEventListener('appinstalled',()=>{document.getElementById('installApp').style.display='none'});
-if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
+if(location.hostname==='appassets.androidplatform.net' && 'serviceWorker' in navigator){
+ // Native assets are available offline and the updater verifies every file.
+ navigator.serviceWorker.getRegistrations().then(list=>Promise.all(list.map(r=>r.unregister()))).catch(()=>{});
+}else if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(err=>console.warn('Offline-Serviceworker:',err)));
 }
 </script>
@@ -170,7 +222,14 @@ const key='trading-lab-taxplan-v01';
 const ids=['taxYear','taxCapital','taxSpot','taxAllowance','taxChurch','taxMarginal','taxPaid'];
 let settings={};try{settings=JSON.parse(localStorage.getItem(key))||{}}catch{}
 const el=id=>document.getElementById(id);
-ids.forEach(id=>{if(settings[id]!==undefined)el(id).value=settings[id]});
+const defaults=Object.fromEntries(ids.map(id=>[id,el(id).value]));
+ const years=settings.years??{};
+ if(settings.taxYear && !years[settings.taxYear])years[settings.taxYear]=settings;
+ function loadYear(year){
+  for(const id of ids)el(id).value=id==='taxYear'?year:(years[year]?.[id]??defaults[id]);
+  el('taxCapital').dataset.source=years[year]?.capitalSource || (Number(el('taxCapital').value)!==0?'manual':'');
+ }
+ loadYear(settings.selectedYear||settings.taxYear||defaults.taxYear);
 const num=id=>Number(el(id).value)||0;
 const eur=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
 function calculate(){
@@ -185,10 +244,14 @@ function calculate(){
  el('taxSpotEstimate').textContent=eur(spot);
  el('taxReserve').textContent=eur(reserve);
  const data={};ids.forEach(id=>data[id]=el(id).value);
- try{localStorage.setItem(key,JSON.stringify(data))}catch{}
+ data.capitalSource=el('taxCapital').dataset.source||'';years[data.taxYear]=data;
+ try{localStorage.setItem(key,JSON.stringify({selectedYear:data.taxYear,years}))}catch{}
 }
-ids.forEach(id=>el(id).addEventListener('input',calculate));
-el('taxClear').onclick=()=>{localStorage.removeItem(key);ids.forEach(id=>{if(id==='taxAllowance')el(id).value='1000';else if(id==='taxMarginal')el(id).value='30';else if(id==='taxYear')el(id).value='2026';else el(id).value='0'});calculate()};
+el('taxCapital').addEventListener('input',event=>{if(event.isTrusted)el('taxCapital').dataset.source='manual'});
+ids.filter(id=>id!=='taxYear').forEach(id=>el(id).addEventListener('input',calculate));
+el('taxYear').addEventListener('change',()=>{loadYear(el('taxYear').value);calculate()});
+el('taxClear').onclick=()=>{const year=el('taxYear').value;delete years[year];loadYear(year);calculate()};
+
 calculate();
 })();
 </script>
@@ -575,23 +638,33 @@ body.bingxFullscreenMode{overflow:hidden!important}
 (()=>{
 "use strict";
 const $=id=>document.getElementById(id);
-const keys={orders:"trading-lab-exchange-orders-v1",ledger:"trading-lab-futures-ledger-v1",journal:"trading-research-lab-v1"};
+const keys=documentKeys;
 const configKey="trl-cloud-pub-v1",sessionKey="trl-cloud-session-v1",workspaceKey="trl-cloud-ws-v1",versionKey="trl-cloud-versions-v1";
 let config=null,token=null,workspace=localStorage.getItem(workspaceKey),versions={},busy=false;
-try{versions=JSON.parse(sessionStorage.getItem(versionKey)||"{}")}catch{}
+function rememberVersions(){sessionStorage.setItem(versionKey,JSON.stringify({workspace,url:config.url,values:versions}));}
 try{config=JSON.parse(localStorage.getItem(configKey)||"null")}catch{}
 // Public project URL and publishable client key; no secret or service-role credentials.
 const projectDefaults={url:"https://pgtolcxkbzbbhvhfzehb.supabase.co",key:"sb_publishable_uK2Yoo0WGKNPCxa6C5BuMw_6JHYOc7g"};
-if(!config||config.url!==projectDefaults.url){config=projectDefaults;localStorage.setItem(configKey,JSON.stringify(config));}
-try{token=JSON.parse(sessionStorage.getItem(sessionKey)||"null")}catch{}
+if(!config){config=projectDefaults;localStorage.setItem(configKey,JSON.stringify(config));}
+try{
+ token=JSON.parse(sessionStorage.getItem(sessionKey)||"null");
+ if(token && (token.project||projectDefaults.url)!==config.url){
+  token=null;sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(versionKey);
+ }
+}catch{}
+try{
+ const saved=JSON.parse(sessionStorage.getItem(versionKey)||"null");
+ if(saved?.workspace===workspace && saved?.url===config.url)versions=saved.values||{};
+}catch{}
 function status(t){const el=$("cloudStatus");if(el)el.textContent=t;}
 function uploadNotice(t){const el=$("cloudUploadNotice");if(el)el.textContent=t;}
 async function restoreWorkspace(){
  const found=await rpc("lab_my_workspaces",{});
  if(!Array.isArray(found))throw Error("Bestehende Cloud-Bereiche konnten nicht geprüft werden.");
  const existing=found.filter(x=>x.workspace_id);
- if(!existing.length)return false;
+ if(!existing.length){workspace=null;localStorage.removeItem(workspaceKey);versions={};sessionStorage.removeItem(versionKey);return false;}
  const known=existing.find(x=>x.workspace_id===workspace);
+ if(!known){versions={};sessionStorage.removeItem(versionKey);}
  workspace=(known||existing[0]).workspace_id;
  localStorage.setItem(workspaceKey,workspace);
  status("✅ Angemeldet. Vorhandener gemeinsamer Bereich wurde gefunden.\n"+(existing.length>1?"Es gibt "+existing.length+" bereits angelegte Bereiche. Wir verwenden den ältesten bzw. vorher gewählten Bereich.\n":"")+"Nächster Schritt: Tippe auf „Lokale Daten in Cloud speichern“, um deine BingX-Daten einmalig hochzuladen.");
@@ -637,18 +710,22 @@ function setup(){
  displayLocalCounts();
  if(token?.access_token)guard(async()=>{const hasWorkspace=await restoreWorkspace();if(hasWorkspace)await autoFirstSync();});
 }
-function validConfig(){
- if(!config?.url||!config?.key)throw Error("Zuerst Projekt-URL und Publishable-/Anon-Key eingeben.");
- const u=new URL(config.url);
+function validConfig(candidate=config){
+ if(!candidate?.url||!candidate?.key)throw Error("Zuerst Projekt-URL und Publishable-/Anon-Key eingeben.");
+ const u=new URL(candidate.url);
  if(u.protocol!=="https:"||!u.hostname.endsWith(".supabase.co"))throw Error("Nur gültige Supabase-HTTPS-Projektadressen erlaubt.");
- if(config.key.startsWith("sb_secret_"))throw Error("Secret-Key darf nicht in der App verwendet werden.");
+ let role;
+ if(candidate.key.split(".").length===3){
+  try{role=JSON.parse(atob(candidate.key.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).role}catch{}
+ }
+ if(!candidate.key.startsWith("sb_publishable_")&&role!=="anon")throw Error("Secret-Key darf nicht in der App verwendet werden.");
  return u.origin;
 }
 async function request(path,method="GET",body=null,auth=true){
  const url=validConfig()+path;
  if(auth&&!token?.access_token)throw Error("Bitte zuerst anmelden.");
  const headers={"apikey":config.key,"Content-Type":"application/json"};
- if(token?.access_token)headers.Authorization="Bearer "+token.access_token;
+ if(auth&&token?.access_token)headers.Authorization="Bearer "+token.access_token;
  const res=await fetch(url,{method,headers,cache:"no-store",body:body===null?undefined:JSON.stringify(body)});
  const raw=await res.text();
  let data;try{data=JSON.parse(raw)}catch{data=raw}
@@ -660,7 +737,7 @@ async function refresh(){
  if(Date.now()<(token.expires_at||0)-60000)return;
  if(!token.refresh_token)throw Error("Sitzung abgelaufen. Erneut anmelden.");
  const r=await request("/auth/v1/token?grant_type=refresh_token","POST",{refresh_token:token.refresh_token},false);
- token={access_token:r.access_token,refresh_token:r.refresh_token,expires_at:Date.now()+Number(r.expires_in||3600)*1000};
+ token={project:config.url,access_token:r.access_token,refresh_token:r.refresh_token,expires_at:Date.now()+Number(r.expires_in||3600)*1000};
  sessionStorage.setItem(sessionKey,JSON.stringify(token));
 }
 async function rpc(name,body){await refresh();return request("/rest/v1/rpc/"+name,"POST",body)}
@@ -683,26 +760,14 @@ function displayLocalCounts(){
  el.textContent="Daten auf diesem Gerät: "+countLocal("orders")+" Orders · "+countLocal("ledger")+" Buchungen";
 }
 function adoptCloudDocs(rows,{allowReplace=false}={}){
- const orderDoc=rows.find(x=>x.doc_key==="orders"),ledgerDoc=rows.find(x=>x.doc_key==="ledger");
- if(!Array.isArray(orderDoc?.payload)||!Array.isArray(ledgerDoc?.payload))throw Error("Ungültiges Datenformat im gemeinsamen Bereich.");
- const orders=orderDoc.payload.length,ledger=ledgerDoc.payload.length;
- if(!orders&&!ledger)throw Error("Der gemeinsame Bereich enthält noch keine BingX-Daten.");
- if(!allowReplace&&(countLocal("orders")||countLocal("ledger")))return {skipped:true,orders,ledger};
- // Persist first, then display verified counts; never discard existing data unless explicitly approved.
- for(const row of rows){
-  if(row.doc_key==="orders"||row.doc_key==="ledger"){
-    if(!Array.isArray(row.payload))throw Error("Ungültiger Dateninhalt: "+row.doc_key);
-    localStorage.setItem(keys[row.doc_key],JSON.stringify(row.payload));
-  }else if(row.doc_key==="journal"){
-    if(row.payload&&typeof row.payload==="object"&&!Array.isArray(row.payload)){
-      if(allowReplace||!localStorage.getItem(keys.journal))localStorage.setItem(keys.journal,JSON.stringify(row.payload));
-    }
-  }else if(row.doc_key==="metrics"&&row.payload&&typeof row.payload==="object"&&!Array.isArray(row.payload)){
-    localStorage.setItem("trading-lab-shared-volume-v1",JSON.stringify(row.payload));
-  }
-  versions[row.doc_key]=row.version;
- }
- sessionStorage.setItem(versionKey,JSON.stringify(versions));
+ const documents=Object.fromEntries(rows.map(row=>[row.doc_key,row.payload]));
+ for(const [key,value] of Object.entries(documents))validateDocument(key,value);
+ const orders=documents.orders.length,ledger=documents.ledger.length;
+ if(!allowReplace && Object.values(keys).some(key=>localStorage.getItem(key)!==null))return {skipped:true,orders,ledger};
+ if(!Object.values(documents).some(value=>Object.keys(value).length))return {skipped:true,orders,ledger};
+ storeDocuments(documents);
+ versions=Object.fromEntries(rows.map(row=>[row.doc_key,row.version]));
+ rememberVersions();
  displayLocalCounts();
  window.dispatchEvent(new Event("lab-volume-updated"));
  window.dispatchEvent(new Event("lab-data-imported"));
@@ -711,7 +776,7 @@ function adoptCloudDocs(rows,{allowReplace=false}={}){
 async function autoFirstSync(){
  if(!token?.access_token||!workspace)return;
  displayLocalCounts();
- if(countLocal("orders")||countLocal("ledger"))return;
+ if(Object.values(keys).some(key=>localStorage.getItem(key)!==null))return;
  uploadNotice("Cloud verbunden. Prüfe, ob gemeinsame Trading-Daten verfügbar sind …");
  const rows=await docs();
  const result=adoptCloudDocs(rows);
@@ -731,8 +796,13 @@ async function guard(fn){
 function bind(){
  const on=(id,fn)=>$(id).addEventListener("click",()=>guard(fn));
  on("cCfg",async()=>{
-  config={url:$("cUrl").value.trim().replace(/\/+$/,""),key:$("cKey").value.trim()};
-  validConfig();localStorage.setItem(configKey,JSON.stringify(config));
+  const candidate={url:$("cUrl").value.trim().replace(/\/+$/,""),key:$("cKey").value.trim()};
+  validConfig(candidate);
+  if(candidate.url!==config.url || candidate.key!==config.key){
+   token=null;workspace=null;versions={};
+   sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(versionKey);localStorage.removeItem(workspaceKey);
+  }
+  config=candidate;localStorage.setItem(configKey,JSON.stringify(config));
   status("Cloud-Projekt hinterlegt. Bitte anmelden.");
  });
  on("cSignup",async()=>{
@@ -745,7 +815,7 @@ function bind(){
   const email=$("cEmail").value.trim(),password=$("cPass").value;
   const r=await request("/auth/v1/token?grant_type=password","POST",{email,password},false);
   if(!r.access_token)throw Error("Login fehlgeschlagen.");
-  token={access_token:r.access_token,refresh_token:r.refresh_token,expires_at:Date.now()+Number(r.expires_in||3600)*1000};
+  token={project:config.url,access_token:r.access_token,refresh_token:r.refresh_token,expires_at:Date.now()+Number(r.expires_in||3600)*1000};
   sessionStorage.setItem(sessionKey,JSON.stringify(token));$("cPass").value="";
   versions={};sessionStorage.removeItem(versionKey);
   status("✅ Anmeldung erfolgreich: "+email+". Vorhandene Cloud-Bereiche werden geprüft …");
@@ -789,7 +859,7 @@ function bind(){
     volumeReference:{amount,currency:"USDT",period,source:"Manuelle BingX-Statistik",date:new Date().toISOString().slice(0,10)}};
   if(!confirm("Handelsvolumen "+amount.toLocaleString("de-DE")+" USDT für "+period+" im gemeinsamen Cloud-Bereich speichern?")){uploadNotice("Volumenänderung abgebrochen.");return;}
   const version=await rpc("lab_save_doc",{w:workspace,k:"metrics",content:next,expected_version:metrics.version});
-  versions.metrics=version;sessionStorage.setItem(versionKey,JSON.stringify(versions));
+  versions.metrics=version;rememberVersions();
   localStorage.setItem("trading-lab-shared-volume-v1",JSON.stringify(next));
   window.dispatchEvent(new Event("lab-volume-updated"));
   uploadNotice("✅ Gehandeltes Volumen gespeichert: "+amount.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" USDT ("+period+").");
@@ -801,17 +871,17 @@ function bind(){
   if(rows.some(r=>versions[r.doc_key]!==undefined&&versions[r.doc_key]!==r.version))throw Error("Cloud wurde auf anderem Gerät bearbeitet. Bitte neu laden.");
   const localOrderCount=JSON.parse(localStorage.getItem(keys.orders)||"[]").length;
   const localLedgerCount=JSON.parse(localStorage.getItem(keys.ledger)||"[]").length;
-  if(!localOrderCount&&!localLedgerCount&&rows.some(r=>r.version>0))throw Error("Keine lokalen BingX-Daten: Bestehende Cloud-Daten werden nicht mit leeren Listen überschrieben.");
+  if(!localOrderCount&&!localLedgerCount&&rows.some(r=>Array.isArray(r.payload)&&r.payload.length))throw Error("Keine lokalen BingX-Daten: Bestehende Cloud-Daten werden nicht mit leeren Listen überschrieben.");
   if(!confirm("Lokale Trading-Daten ("+localOrderCount+" Orders und "+localLedgerCount+" Buchungen) ersetzen die gemeinsame Cloud-Version. Fortfahren?")){uploadNotice("Upload abgebrochen. Cloud-Daten unverändert.");return;}
-  let done=0;
+  const documents={},expected={};
   for(const row of rows){
-   uploadNotice("Übertrage "+(done+1)+" von "+rows.length+" Dokumenten …");
-   const key=keys[row.doc_key];
-   const content=JSON.parse(localStorage.getItem(key)||(row.doc_key==="journal"?"{}":"[]"));
-   const updated=await rpc("lab_save_doc",{w:workspace,k:row.doc_key,content,expected_version:row.version});
-   versions[row.doc_key]=updated;done++;
+   const key=row.doc_key;
+   documents[key]=JSON.parse(localStorage.getItem(keys[key])||(key==="journal"?"{}":"[]"));
+   validateDocument(key,documents[key]);expected[key]=row.version;
   }
-  sessionStorage.setItem(versionKey,JSON.stringify(versions));
+  const saved=await rpc("lab_save_snapshot",{w:workspace,documents,expected});
+  Object.assign(versions,saved);
+  rememberVersions();
   uploadNotice("✅ Upload erfolgreich: "+localOrderCount+" Orders und "+localLedgerCount+" Transaktionsbuchungen gespeichert.");
   status("✅ Gemeinsame Daten hochgeladen. Auf dem zweiten Gerät nun Cloud-Daten laden.");
  });
@@ -821,9 +891,9 @@ function bind(){
   const orderDoc=rows.find(row=>row.doc_key==="orders"),ledgerDoc=rows.find(row=>row.doc_key==="ledger");
   const orderCount=Array.isArray(orderDoc?.payload)?orderDoc.payload.length:0;
   const ledgerCount=Array.isArray(ledgerDoc?.payload)?ledgerDoc.payload.length:0;
-  if(!orderCount&&!ledgerCount)throw Error("Im gemeinsamen Bereich sind noch keine BingX-Daten gespeichert.");
+  if(!rows.some(row=>row.payload && Object.keys(row.payload).length))throw Error("Der gemeinsame Bereich enthält noch keine Daten.");
   uploadNotice("In der Cloud: "+orderCount+" Orders und "+ledgerCount+" Buchungen. Auf diesem Gerät: "+countLocal("orders")+" Orders und "+countLocal("ledger")+" Buchungen.");
-  if((countLocal("orders")||countLocal("ledger"))&&!confirm("Die gemeinsamen Cloud-Daten überschreiben deine lokalen Trading-Daten. Hast du ein Backup erstellt? Fortfahren?")){uploadNotice("Download abgebrochen. Lokale Daten unverändert.");return;}
+  if(!confirm("Die gemeinsamen Cloud-Daten überschreiben deine lokalen Trading-Daten. Hast du ein Backup erstellt? Fortfahren?")){uploadNotice("Download abgebrochen. Lokale Daten unverändert.");return;}
   const result=adoptCloudDocs(rows,{allowReplace:true});
   sessionStorage.setItem("trl-last-cloud-download","✅ Download erfolgreich: "+result.orders+" Orders und "+result.ledger+" Buchungen.");
   uploadNotice("✅ Download erfolgreich: "+result.orders+" Orders und "+result.ledger+" Buchungen.");
@@ -831,6 +901,7 @@ function bind(){
   setTimeout(()=>window.location.reload(),500);
  });
  window.addEventListener("lab-data-imported",()=>{
+  displayLocalCounts();
   if(token&&workspace)status("Neue CSV-Daten importiert. Jetzt „Lokale Daten in Cloud speichern“ drücken, damit sie auch auf dem zweiten Gerät ankommen.");
  });
 }
