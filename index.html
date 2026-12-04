@@ -506,6 +506,9 @@ const configKey="trl-cloud-pub-v1",sessionKey="trl-cloud-session-v1",workspaceKe
 let config=null,token=null,workspace=localStorage.getItem(workspaceKey),versions={},busy=false;
 try{versions=JSON.parse(sessionStorage.getItem(versionKey)||"{}")}catch{}
 try{config=JSON.parse(localStorage.getItem(configKey)||"null")}catch{}
+// Public project URL and publishable client key; no secret or service-role credentials.
+const projectDefaults={url:"https://pgtolcxkbzbbhvhfzehb.supabase.co",key:"sb_publishable_uK2Yoo0WGKNPCxa6C5BuMw_6JHYOc7g"};
+if(!config||config.url!==projectDefaults.url){config=projectDefaults;localStorage.setItem(configKey,JSON.stringify(config));}
 try{token=JSON.parse(sessionStorage.getItem(sessionKey)||"null")}catch{}
 function status(t){$("cloudStatus").textContent=t;}
 function setup(){
@@ -514,9 +517,9 @@ function setup(){
  const root=document.createElement("section");root.id="labCloudPanel";
  root.innerHTML='<h3>☁ Gemeinsame Cloud-Daten</h3>'+
  '<p>Zwei persönliche Anmeldungen, gleiche Schreibrechte. Eure Trading-Daten gehören in eine private Supabase-Datenbank, niemals in GitHub Pages.</p>'+
- '<div class="cloudGrid"><label>Supabase-Projekt-URL<input id="cUrl" type="url" autocomplete="off" placeholder="https://projekt.supabase.co"></label>'+
+ '<details><summary>Server-Verbindung (bereits eingerichtet)</summary><div class="cloudGrid"><label>Supabase-Projekt-URL<input id="cUrl" type="url" autocomplete="off" placeholder="https://projekt.supabase.co"></label>'+
  '<label>Publishable-/Anon-Key, niemals einen Secret-Key<input id="cKey" autocomplete="off"></label></div>'+
- '<div class="cloudButtons"><button class="btn" id="cCfg" type="button">Cloud-Projekt speichern</button></div>'+
+ '<div class="cloudButtons"><button class="btn" id="cCfg" type="button">Cloud-Projekt speichern</button></div></details>'+
  '<div class="cloudGrid"><label>Deine E-Mail-Adresse<input id="cEmail" type="email" autocomplete="username"></label>'+
  '<label>Passwort<input id="cPass" type="password" autocomplete="current-password"></label></div>'+
  '<div class="cloudButtons"><button class="btn" id="cSignup" type="button">Registrieren</button>'+
@@ -531,7 +534,7 @@ function setup(){
  '<div id="cloudStatus" role="status">Cloud noch nicht verbunden. Deine Daten bleiben lokal.</div>';
  perf.insertBefore(root,$("labDataImports")||perf.lastChild);
  if(config){$("cUrl").value=config.url||"";$("cKey").value=config.key||"";}
- status((config?"Projekt hinterlegt. ":"Projekt noch nicht konfiguriert. ")+(token?"Sitzung vorhanden. ":"Nicht angemeldet. ")+(workspace?"Gemeinsamer Bereich verknüpft.":""));
+ status((config?"Supabase-Server bereit. ":"Projekt noch nicht konfiguriert. ")+(token?"Sitzung vorhanden. ":"Nicht angemeldet. ")+(workspace?"Gemeinsamer Bereich verknüpft.":""));
  bind();
 }
 function validConfig(){
