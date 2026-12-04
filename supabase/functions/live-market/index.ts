@@ -1,5 +1,7 @@
 // On-demand, read-only BingX perpetual quotes and H1/H4 indicators. No API credentials.
 const symbols=["BTC-USDT","SOL-USDT","HYPE-USDT","ETH-USDT","XRP-USDT","ADA-USDT","ZEC-USDT"];
+const watchlistSymbols=["NCSISP5002USD-USDT", "NCSINASDAQ1002USD-USDT", "NCSKNVDA2USD-USDT", "NCSKMSFT2USD-USDT", "NCCO1OILBRENT2USD-USDT"];
+const quoteSymbols=new Set([...symbols,"BNB-USDT",...watchlistSymbols]);
 const allowed=new Set(["https://frankspindler1985-droid.github.io","https://appassets.androidplatform.net"]);
 const base="https://open-api.bingx.com";
 const durations={"1h":3600000,"4h":14400000} as const;
@@ -73,7 +75,7 @@ async function tickers(){
  const data=await request("/openApi/swap/v2/quote/ticker");
  const result=new Map<string,{price:number;change24h:number|null;volume24hQuote:number|null}>();
  for(const x of (Array.isArray(data)?data:[data])){
-  if(!x||!symbols.includes(x.symbol))continue;
+  if(!x||!quoteSymbols.has(x.symbol))continue;
   const price=Number(x.lastPrice),at=Number(x.closeTime),opened=Number(x.openPrice);
   if(!Number.isFinite(price)||price<=0||!Number.isFinite(at)||Math.abs(Date.now()-at)>120000)continue;
   const q=Number(x.quoteVolume);
@@ -133,10 +135,8 @@ async function live(){
   depthTurn=task.then(()=>{},()=>{});
   return task;
  }
- let pos=0;
- async function worker(){
-  while(pos<symbols.length){
-   const i=pos++,symbol=symbols[i],quote=quotes.get(symbol);
+ async function market(symbol:string, withDepth:boolean){
+  const quote=quotes.get(symbol);
    const item:any={
     symbol,price:quote?.price??null,change24h:quote?.change24h??null,
     volume24hQuote:quote?.volume24hQuote??null,funding_rate:premium.get(symbol)??null,liquidity:null,
@@ -152,16 +152,24 @@ async function live(){
      item["closed_"+key+"_at"]=data.closed_at;
     }catch(e){errors.push({symbol,interval,error:String(e).slice(0,140)})}
    }));
-   if(item.price!==null){
-     try{item.liquidity=await getDepth(symbol,item.price)}
-     catch(e){errors.push({symbol,interval:"depth",error:String(e).slice(0,140)})}
-   }
-   if(item.price!==null&&item.h1&&item.h4)item.analysis_status="ok";
-   markets[i]=item;
+  if(withDepth&&item.price!==null){
+   try{item.liquidity=await getDepth(symbol,item.price)}
+   catch(e){errors.push({symbol,interval:"depth",error:String(e).slice(0,140)})}
   }
+  if(item.price!==null&&item.h1&&item.h4)item.analysis_status="ok";
+  return item;
  }
- await Promise.all([worker(),worker(),worker()]);
- return {generated_at:new Date().toISOString(),markets,errors,
+ let pos=0;
+ async function worker(){
+  while(pos<symbols.length){const i=pos++;markets[i]=await market(symbols[i],true)}
+ }
+ // Keep the 7-market API stable for installed dashboards. Supplementary rows are additive.
+ const [bnb]=await Promise.all([market("BNB-USDT",false),worker(),worker(),worker()]);
+ const watchlist=watchlistSymbols.map(symbol=>({
+  symbol,price:quotes.get(symbol)?.price??null,change24h:quotes.get(symbol)?.change24h??null,
+  price_source:"BingX public TradFi perpetual 24h ticker"
+ }));
+ return {generated_at:new Date().toISOString(),markets,additional_markets:[bnb],watchlist,errors,
   status:markets.some(x=>x.price!==null)?"ok":"unavailable",
   source:"BingX public perpetual API · on-demand",analysis_mode:"closed_candles_only",fetch_mode:"live_request"};
 }

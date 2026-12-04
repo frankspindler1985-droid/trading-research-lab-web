@@ -14,6 +14,9 @@ import urllib.error
 
 NOW = datetime.now(timezone.utc).isoformat()
 SYMBOLS = ["BTC-USDT", "SOL-USDT", "HYPE-USDT", "ETH-USDT", "XRP-USDT", "ADA-USDT", "ZEC-USDT"]
+ADDITIONAL_SYMBOLS = ["BNB-USDT"]
+WATCHLIST_SYMBOLS = ["NCSISP5002USD-USDT", "NCSINASDAQ1002USD-USDT", "NCSKNVDA2USD-USDT", "NCSKMSFT2USD-USDT", "NCCO1OILBRENT2USD-USDT"]
+ALL_QUOTE_SYMBOLS = frozenset(SYMBOLS + ADDITIONAL_SYMBOLS + WATCHLIST_SYMBOLS)
 BASE = "https://open-api.bingx.com"
 FEED = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 
@@ -111,7 +114,7 @@ def indicators(values):
 # Ticker and indicator feeds are independent. If historical klines fail, the
 # banner must still receive valid exchange prices (and never fabricated values).
 def generate_markets():
-    markets, errors = [], []
+    markets, extra_markets, errors = [], [], []
     ticker_data = {}
     try:
         response = httpjson(f"{BASE}/openApi/swap/v2/quote/ticker")
@@ -124,7 +127,7 @@ def generate_markets():
             if not isinstance(item, dict):
                 continue
             symbol = str(item.get("symbol", ""))
-            if symbol not in SYMBOLS:
+            if symbol not in ALL_QUOTE_SYMBOLS:
                 continue
             try:
                 last = float(item.get("lastPrice", ""))
@@ -146,7 +149,7 @@ def generate_markets():
         errors.append({"symbol": "ALL_TICKERS", "error": str(exc)[:180]})
         print("BingX public ticker fetch failed:", str(exc)[:180])
 
-    for sym in SYMBOLS:
+    for sym in SYMBOLS + ADDITIONAL_SYMBOLS:
         item = ticker_data.get(sym, {})
         if not item:
             errors.append({"symbol": sym, "error": "No verified BingX ticker price"})
@@ -169,10 +172,13 @@ def generate_markets():
         if m["h1"] and m["h4"]:
             m["analysis_status"] = "ok"
         if item or m["h1"] or m["h4"]:
-            markets.append(m)
+            (extra_markets if sym in ADDITIONAL_SYMBOLS else markets).append(m)
 
+    watchlist = [{"symbol": sym, **ticker_data.get(sym, {"price": None, "change24h": None})}
+                 for sym in WATCHLIST_SYMBOLS]
     Path("market_snapshot.json").write_text(json.dumps({
-        "generated_at": NOW, "markets": markets, "errors": errors,
+        "generated_at": NOW, "markets": markets, "additional_markets": extra_markets,
+        "watchlist": watchlist, "errors": errors,
         "status": "ok" if markets else "unavailable",
         "source": "BingX public perpetual API",
         "analysis_mode": "closed_candles_only",

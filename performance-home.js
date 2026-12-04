@@ -204,8 +204,15 @@ render();
 "use strict";
 const endpoint="https://frankspindler1985-droid.github.io/trading-research-lab-web/";
 const liveUrl="https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market";
-const names={"BTC-USDT":"Bitcoin","ETH-USDT":"Ethereum","SOL-USDT":"Solana","HYPE-USDT":"Hyperliquid","XRP-USDT":"XRP","ADA-USDT":"Cardano","ZEC-USDT":"Zcash"};
-const watch=["BTC-USDT","SOL-USDT","HYPE-USDT","ETH-USDT","XRP-USDT","ADA-USDT","ZEC-USDT"];
+const names={"BTC-USDT":"Bitcoin","ETH-USDT":"Ethereum","SOL-USDT":"Solana","HYPE-USDT":"Hyperliquid","XRP-USDT":"XRP","ADA-USDT":"Cardano","ZEC-USDT":"Zcash","BNB-USDT":"BNB"};
+const watch=["BTC-USDT","SOL-USDT","HYPE-USDT","ETH-USDT","XRP-USDT","ADA-USDT","ZEC-USDT","BNB-USDT"];
+const tradFi=[
+ ["NCSISP5002USD-USDT","S&P 500","SP500-USDT"],
+ ["NCSINASDAQ1002USD-USDT","Nasdaq 100","NASDAQ100-USDT"],
+ ["NCSKNVDA2USD-USDT","Nvidia","NVDA-USDT"],
+ ["NCSKMSFT2USD-USDT","Microsoft","MSFT-USDT"],
+ ["NCCO1OILBRENT2USD-USDT","Brent-Öl","Oil-Brent-USDT"],
+];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=(value,d=2)=>Number(value).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
 const formatPrice=value=>nf(value,value<1?5:value<100?3:2);
@@ -261,6 +268,9 @@ function ready(){
  #marketScanner .heatCell b,#marketScanner .heatCell span{display:block}
  #marketScanner .heatCell span{font-size:12px;margin-top:3px}
  #marketScanner .scanMicro{font-size:12px;color:#bacce3}
+ #marketScanner .watchExtra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-bottom:10px}
+ #marketScanner .watchRow{min-width:0;background:#1a2940;border:1px solid #3b5273;border-radius:8px;padding:8px;display:grid;gap:4px}
+ #marketScanner .watchRow a{color:#bfdaff;font-weight:600;overflow-wrap:anywhere}
  #marketScanner .scan-detail-line{margin:0 0 10px;line-height:1.45}
  #marketScanner .macro-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  #marketScanner .macro-card,#marketScanner .macro-fed,#marketScanner .macro-btc{min-width:0;padding:12px;border:1px solid #3b5273;border-radius:10px;background:#1a2940;overflow-wrap:anywhere}
@@ -287,6 +297,7 @@ function ready(){
  '<p class="scan-prep">Keine belastbare Intraday-Zone aus dem Feed.</p></header>'+
  '<p class="scan-risk" id="scanEvents">US-Termine werden geladen …</p>'+
  '<div id="scanGrid" class="scanGrid"></div>'+
+ '<details class="scan-fold" id="scanTradFi"><summary>Watchlist · Indizes, Aktien, Rohstoffe</summary><p class="scanMicro">BingX-Perpetuals, keine Aktien oder CME-Futures. Nur Kurse, kein Scanner-Ranking.</p><div class="watchExtra" id="scanTradFiRows"></div></details>'+
  '<details class="scan-fold" id="scanMarketDetails"><summary>24-Stunden-Bewegung · Heatmap</summary><div class="scannerHeat" id="scannerHeat"><span class="scanMicro">Lade Kurse …</span></div></details>'+
  '<details class="scan-fold"><summary>Makro &amp; Fed · Bitcoin-Kontext</summary><div id="scannerMacro"><p class="scanMicro">Quellen werden geladen …</p></div></details>'+
  '<p class="scan-sources">Trendhinweis aus H1/H4. Kein Handelssignal und keine Aussage zu Markt-Balance.</p>';
@@ -365,9 +376,21 @@ function ready(){
   renderMacro(macro,validMacro);
   renderEvents(upcoming,validEvents);
  }
+ function renderTradFi(payload){
+  const rows=Array.isArray(payload?.watchlist)?payload.watchlist:[];
+  document.getElementById("scanTradFiRows").innerHTML=tradFi.map(([symbol,name,slug])=>{
+   const market=rows.find(m=>m?.symbol===symbol);
+   const quoted=Number.isFinite(market?.price)&&market.price>0;
+   return '<div class="watchRow" data-symbol="'+symbol+'"><a href="https://bingx.com/en/perpetual/'+slug+'" target="_blank" rel="noopener noreferrer">'+esc(name)+' ↗</a>'+
+    (quoted?'<b>'+formatPrice(market.price)+' USDT</b><span class="scanMicro">24 h '+esc(pct24(market.change24h))+'</span>':'<span class="scanMicro">Kein bestätigter Kurs</span>')+'</div>';
+  }).join('');
+ }
+ renderTradFi(null);
  function render(markets,live){
   const time=new Date(markets.generated_at);
-  const matched=watch.map(symbol=>markets.markets.find(m=>m?.symbol===symbol)).filter(m=>m&&Number.isFinite(m.price)&&m.price>0);
+  const input=Array.isArray(markets.additional_markets)?markets.markets.concat(markets.additional_markets):markets.markets;
+  const matched=watch.map(symbol=>input.find(m=>m?.symbol===symbol)).filter(m=>m&&Number.isFinite(m.price)&&m.price>0);
+  renderTradFi(markets);
   previousMarkets=matched;
   document.getElementById("scanStatus").textContent=(live?"BingX Live-Abfrage · ":"BingX-Momentaufnahme · ")+when(time)+" Uhr · "+matched.length+"/"+watch.length+" Kurse";
   heat(matched);
@@ -410,7 +433,7 @@ function ready(){
    status.textContent="⚠ Live-Prüfung nicht bestätigt: "+String(e.message||"Netzwerkfehler")+(cached?". Die angezeigte Momentaufnahme ist nicht live.":". Keine alten Ergebnisse als live ausgegeben.");
    if(!cached){
     document.getElementById("scanGrid").innerHTML='<div class="scanCard">Aktuell keine verifizierte Marktanalyse. Später erneut prüfen.</div>';
-    previousMarkets=[];
+    previousMarkets=[];renderTradFi(null);
     document.getElementById("scannerHeat").innerHTML='<span class="scanMicro">Live-Kurse nicht bestätigt.</span>';
    }
   }finally{refreshing=false;button.disabled=false;button.textContent="↻ Live prüfen";}

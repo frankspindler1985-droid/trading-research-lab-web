@@ -252,6 +252,37 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
         self.assertEqual(self.errors,[])
 
+    def test_watchlist_distinguishes_bnb_and_tradfi_from_missing_prices(self):
+        from playwright.sync_api import expect
+        now=self.now()
+        def market(sym,price):
+            return {'symbol':sym,'price':price,'change24h':-2}
+        tradfi=[market('NCSISP5002USD-USDT',7289),market('NCSINASDAQ1002USD-USDT',26862),
+                market('NCSKNVDA2USD-USDT',137.49),market('NCSKMSFT2USD-USDT',451.11),
+                market('NCCO1OILBRENT2USD-USDT',91.50)]
+        payload={'status':'ok','analysis_mode':'closed_candles_only','fetch_mode':'live_request',
+                 'generated_at':now,'markets':[market('BTC-USDT',48000)],
+                 'additional_markets':[market('BNB-USDT',475)],'watchlist':tradfi}
+        self.page.route('**/functions/v1/live-market*',lambda route:route.fulfill(json=payload))
+        button=self.page.locator('#scanRefresh')
+        expect(button).to_be_enabled()
+        button.click()
+        expect(self.page.locator('#scanGrid [data-symbol="BNB-USDT"]')).to_contain_text('475,00')
+        self.page.locator('#scanTradFi > summary').click()
+        rows=self.page.locator('#scanTradFiRows .watchRow')
+        self.assertEqual(rows.count(),5)
+        for label in ('S&P 500','Nasdaq 100','Nvidia','Microsoft','Brent-Öl'):
+            self.assertTrue(rows.get_by_text(label,exact=False).is_visible())
+        self.assertNotIn('S&P 500',self.page.locator('#scanGrid').inner_text())
+        self.assertNotIn('Kein bestätigter Kurs',self.page.locator('#scanTradFiRows').inner_text())
+        payload.pop('additional_markets')
+        payload['watchlist']=[market('SPX-USDT',0.17)]
+        expect(button).to_be_enabled()
+        button.click()
+        expect(rows.get_by_text('Kein bestätigter Kurs')).to_have_count(5)
+        self.assertNotIn('0,17',self.page.locator('#scanTradFiRows').inner_text())
+        self.assertEqual(self.errors,[])
+
     def test_macro_cards_distinguish_direction_missing_and_stale(self):
         from datetime import date, timedelta
         today=date.today()
@@ -314,21 +345,21 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(self.errors,[])
 
     def test_banner_icons_load_locally_and_keep_live_price_placeholders(self):
-        symbols=['BTC','SOL','HYPE','ETH','XRP','ADA','ZEC']
+        symbols=['BTC','SOL','HYPE','ETH','XRP','ADA','ZEC','BNB']
         self.page.locator('#labTab-performance').click()
         ticker=self.page.locator('#labCryptoTicker')
         self.assertTrue(ticker.is_visible())
         primary=ticker.locator('.tickerGroup').first
         self.assertEqual(primary.locator('.tickerCoin b').all_text_contents(),symbols)
         logos=ticker.locator('img.tickerCoinIcon')
-        self.assertEqual(logos.count(),14)
+        self.assertEqual(logos.count(),16)
         self.page.wait_for_function("""() => [...document.querySelectorAll('#tickerTrack img')]
             .every(img=>img.complete && img.naturalWidth===48 && img.naturalHeight===48)""")
-        self.assertEqual(len(set(logos.evaluate_all('(items)=>items.map(img=>img.getAttribute("src"))'))),7)
+        self.assertEqual(len(set(logos.evaluate_all('(items)=>items.map(img=>img.getAttribute("src"))'))),8)
         self.assertTrue(logos.evaluate_all("""items=>items.every(img=>
            img.getAttribute('src').startsWith('data:image/png;base64,') &&
            img.getAttribute('alt')==='' && img.width===18)"""))
-        self.assertEqual(primary.locator('.tickerPrice').all_text_contents(),['–']*7)
+        self.assertEqual(primary.locator('.tickerPrice').all_text_contents(),['–']*8)
         self.assertEqual(ticker.locator('.tickerGroup').last.get_attribute('aria-hidden'),'true')
         self.assertEqual(self.errors,[])
 
