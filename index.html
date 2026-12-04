@@ -500,7 +500,7 @@ body.bingxFullscreenMode{overflow:hidden!important}
 #labCloudPanel input{min-width:0;padding:11px;color:#fff;background:#0d1729;border:1px solid #405470;border-radius:9px}
 #labCloudPanel .cloudButtons{display:flex;gap:9px;flex-wrap:wrap;margin:11px 0}
 #labCloudPanel button{min-height:44px}
-#cloudStatus{padding:10px;border:1px solid #405470;border-radius:10px;overflow-wrap:anywhere;white-space:pre-wrap}
+#cloudStatus{padding:12px;border:1px solid #405470;border-radius:10px;overflow-wrap:anywhere;white-space:pre-wrap;margin:10px 0;background:#172842;color:#eef6ff;font-size:14px;font-weight:600;line-height:1.55}
 @media(max-width:600px){#labCloudPanel .cloudGrid{grid-template-columns:1fr}}
 </style>
 <script id="cloudSyncClient">
@@ -529,7 +529,8 @@ function setup(){
  '<div class="cloudGrid"><label>Deine E-Mail-Adresse<input id="cEmail" type="email" autocomplete="username"></label>'+
  '<label>Passwort<input id="cPass" type="password" autocomplete="current-password"></label></div>'+
  '<div class="cloudButtons"><button class="btn" id="cSignup" type="button">Registrieren</button>'+
- '<button class="btn primary" id="cLogin" type="button">Anmelden</button><button class="btn" id="cLogout" type="button">Abmelden</button></div>'+
+ '<button class="btn primary" id="cLogin" type="button">Anmelden</button><button class="btn" id="cLogout" type="button">Abmelden</button></div>'+ 
+ '<div id="cloudStatus" class="cloudStatusTop" role="status" aria-live="polite">Noch nicht angemeldet.</div>'+
  '<div class="cloudButtons"><button class="btn" id="cCreate" type="button">Gemeinsamen Bereich erstellen</button>'+
  '<button class="btn" id="cInvite" type="button">Einladungscode erstellen</button></div>'+
  '<label>Einladungscode vom anderen Gerät<input id="cCode" autocomplete="off"></label>'+
@@ -537,10 +538,10 @@ function setup(){
  '<div class="cloudButtons"><button class="btn primary" id="cPush" type="button">Lokale Daten in Cloud speichern</button>'+
  '<button class="btn" id="cPull" type="button">Gemeinsame Daten auf dieses Gerät laden</button></div>'+
  '<p>Beim ersten Mal: Auf dem ersten Handy Bereich erstellen und CSV-Daten hochladen. Danach einmaligen Einladungscode senden. Auf dem zweiten Handy mit eigener E-Mail anmelden, beitreten und Daten laden. Vor dem Herunterladen am besten ein lokales Backup erstellen. Ein Cloud-Import überschreibt die lokalen Daten nur nach ausdrücklicher Bestätigung.</p>'+
- '<div id="cloudStatus" role="status">Cloud noch nicht verbunden. Deine Daten bleiben lokal.</div>';
+ '<p class="muted mini">Deine lokalen BingX-CSV-Dateien bleiben vorhanden, bis du selbst Daten hochlädst oder herunterlädst.</p>';
  perf.appendChild(root);
  if(config){$("cUrl").value=config.url||"";$("cKey").value=config.key||"";}
- status((config?"Supabase-Server bereit. ":"Projekt noch nicht konfiguriert. ")+(token?"Sitzung vorhanden. ":"Nicht angemeldet. ")+(workspace?"Gemeinsamer Bereich verknüpft.":""));
+ status((config?"Supabase-Server bereit. ":"Projekt noch nicht konfiguriert. ")+(token?.access_token?"✅ Anmeldung vorhanden. ":"Nicht angemeldet. ")+(workspace?"Gemeinsamer Bereich verknüpft.":""));
  bind();
 }
 function validConfig(){
@@ -601,9 +602,9 @@ function bind(){
   token={access_token:r.access_token,refresh_token:r.refresh_token,expires_at:Date.now()+Number(r.expires_in||3600)*1000};
   sessionStorage.setItem(sessionKey,JSON.stringify(token));$("cPass").value="";
   versions={};sessionStorage.removeItem(versionKey);
-  status("Angemeldet. Gemeinsamen Bereich erstellen oder mit Einladung beitreten.");
+  status("✅ Anmeldung erfolgreich: "+email+"\nNächster Schritt: Tippe auf „Gemeinsamen Bereich erstellen“.");
  });
- on("cLogout",async()=>{token=null;versions={};sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(versionKey);status("Abgemeldet; lokale Daten bleiben erhalten.");});
+ on("cLogout",async()=>{token=null;versions={};sessionStorage.removeItem(sessionKey);sessionStorage.removeItem(versionKey);status("Abgemeldet. Lokale Daten bleiben erhalten.");});
  on("cCreate",async()=>{
   workspace=await rpc("lab_create_workspace",{});
   if(!workspace)throw Error("Kein Workspace zurückgegeben.");
