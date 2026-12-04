@@ -275,6 +275,25 @@ class Dashboard(unittest.TestCase):
         self.assertFalse(self.page.locator('#legacyJournalMetric').is_visible())
         self.assertEqual(self.errors,[])
 
+    def test_banner_icons_load_locally_and_keep_live_price_placeholders(self):
+        symbols=['BTC','SOL','HYPE','ETH','XRP','ADA','ZEC']
+        self.page.locator('#labTab-performance').click()
+        ticker=self.page.locator('#labCryptoTicker')
+        self.assertTrue(ticker.is_visible())
+        primary=ticker.locator('.tickerGroup').first
+        self.assertEqual(primary.locator('.tickerCoin b').all_text_contents(),symbols)
+        logos=ticker.locator('img.tickerCoinIcon')
+        self.assertEqual(logos.count(),14)
+        self.page.wait_for_function("""() => [...document.querySelectorAll('#tickerTrack img')]
+            .every(img=>img.complete && img.naturalWidth===48 && img.naturalHeight===48)""")
+        self.assertEqual(len(set(logos.evaluate_all('(items)=>items.map(img=>img.getAttribute("src"))'))),7)
+        self.assertTrue(logos.evaluate_all("""items=>items.every(img=>
+           img.getAttribute('src').startsWith('data:image/png;base64,') &&
+           img.getAttribute('alt')==='' && img.width===18)"""))
+        self.assertEqual(primary.locator('.tickerPrice').all_text_contents(),['–']*7)
+        self.assertEqual(ticker.locator('.tickerGroup').last.get_attribute('aria-hidden'),'true')
+        self.assertEqual(self.errors,[])
+
     def test_mobile_navigation_and_chart_origin(self):
         for tab in ['setups','calendar','taxes','performance']:
             self.page.locator('#labTab-'+tab).click()
