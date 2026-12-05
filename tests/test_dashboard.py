@@ -368,6 +368,7 @@ class Dashboard(unittest.TestCase):
         self.page.set_viewport_size({'width':320,'height':800})
         self.page.get_by_role('tab',name='◇ Lernen').click()
         view=self.page.locator('#labView-lernen')
+        view.get_by_role('button',name='Archiv öffnen').click()
         expect(view.get_by_role('img')).to_be_visible()
         expect(view.locator('#learnResult')).to_be_hidden()
         view.get_by_role('button',name='Abwarten',exact=True).click()
@@ -384,6 +385,43 @@ class Dashboard(unittest.TestCase):
         expect(view.get_by_text('Bitcoin · H1')).to_be_visible()
         expect(view.locator('#learnResult')).to_be_hidden()
         self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
+        self.assertEqual(self.errors,[])
+
+    def test_daily_learning_uses_berlin_date_and_distinct_chart_decisions(self):
+        from datetime import datetime, timezone
+        from playwright.sync_api import expect
+
+        def day_cases(instant, display_date):
+            self.page.clock.set_fixed_time(instant)
+            self.page.reload()
+            self.page.get_by_role('tab',name='◇ Lernen').click()
+            view=self.page.locator('#labView-lernen')
+            expect(view.get_by_text('Tagestraining · '+display_date)).to_be_visible()
+            cases={}
+            for i in range(1,11):
+                expect(view.get_by_text('Fall '+str(i)+' / 10',exact=True)).to_be_visible()
+                expect(view.locator('#learnResult')).to_be_hidden()
+                title=view.locator('#learnTitle').inner_text()
+                chart=view.locator('.learnChart').inner_html()
+                prompt=view.locator('.learnChart + p').inner_text()
+                view.get_by_role('button',name='Abwarten',exact=True).click()
+                expect(view.locator('#learnResult')).to_be_visible()
+                cases[title]=(chart,prompt,view.locator('#learnResult').inner_text())
+                view.get_by_role('button',name='Nächster Fall' if i<10 else 'Neu starten').click()
+            self.assertEqual(len(cases),10)
+            self.assertEqual(len({chart for chart,_,_ in cases.values()}),10)
+            expect(view.get_by_text('Fall 1 / 10',exact=True)).to_be_visible()
+            return cases
+
+        before=datetime(2026,12,4,22,55,tzinfo=timezone.utc)
+        after=datetime(2026,12,4,23,5,tzinfo=timezone.utc)
+        first=day_cases(before,'04.12.2026')
+        self.assertEqual(first,day_cases(before,'04.12.2026'))
+        second=day_cases(after,'05.12.2026')
+        self.assertEqual(set(first), set(second))
+        for title in first:
+            self.assertNotEqual(first[title][0],second[title][0])
+            self.assertNotEqual(first[title][2],second[title][2])
         self.assertEqual(self.errors,[])
 
     def test_scanner_marks_only_recent_sourced_market_news(self):
@@ -432,6 +470,33 @@ class Dashboard(unittest.TestCase):
         view.get_by_role('button',name='Chart-Training').click()
         expect(view.get_by_role('img')).to_be_visible()
         expect(view.get_by_text('Ölbericht im Fokus.')).to_be_hidden()
+        self.assertEqual(self.errors,[])
+
+    def test_expanded_briefing_shows_six_entries_and_preserves_last_on_failure(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from playwright.sync_api import expect
+        now=datetime.now(ZoneInfo('Europe/Berlin'))
+        rows=[{'label':f'Thema {i}', 'text':f'Belegter Fakt {i}.',
+               'source_name':'Testquelle','source_url':'https://example.org/source'}
+              for i in range(1,7)]
+        payload={'date':now.date().isoformat(),'updated_at':now.isoformat(),
+                 'items':rows[:4],'extra_items':rows[4:]}
+        failing=False
+        def respond(route):
+            if failing: route.fulfill(status=503,body='Unavailable')
+            else: route.fulfill(json=payload)
+        self.page.route('**/market_briefing.json*',respond)
+        self.page.get_by_role('tab',name='◇ Lernen').click()
+        view=self.page.locator('#labView-lernen')
+        view.get_by_role('button',name='Marktbriefing',exact=True).click()
+        expect(view.locator('.learnBriefItem')).to_have_count(6)
+        expect(view.get_by_text('Belegter Fakt 6.')).to_be_visible()
+        expect(view.locator('#learnBriefing [role=status]')).to_contain_text('Uhr')
+        failing=True
+        view.get_by_role('button',name='Briefing aktualisieren').click()
+        expect(view.locator('#learnBriefing [role=status]')).to_contain_text('Zuletzt geladenes')
+        expect(view.locator('.learnBriefItem')).to_have_count(6)
         self.assertEqual(self.errors,[])
 
     def test_mobile_navigation_and_chart_origin(self):

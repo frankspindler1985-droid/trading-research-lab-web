@@ -36,6 +36,9 @@ def build(destination):
     decoded = json.loads(brief)
     if not isinstance(decoded.get('items'), list) or not 1 <= len(decoded['items']) <= 4:
         raise ValueError('Daily briefing requires one to four items')
+    extra = decoded.get('extra_items', [])
+    if not isinstance(extra, list) or len(extra) > 2:
+        raise ValueError('Daily briefing allows at most two additional items')
     (destination / 'market_briefing.json').write_bytes(brief)
     shutil.copyfile(ROOT/'sw.js', destination/'sw.js')
     (destination/'manifest.json').write_text(json.dumps({'version': version, 'files': hashes}, indent=2)+'\n')
