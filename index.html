@@ -420,30 +420,154 @@ const defs=[
 ];
 const views={};
 function element(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
+function berlinLearningDay(date=new Date()){
+ return new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+}
+function dailyLearningCases(day){
+ const dayNumber=Math.floor(Date.parse(day+"T00:00:00Z")/86400000);
+ const markets=["Bitcoin","Solana","ES/MES","Brent-Öl","Ether"];
+ // Each pair varies the last decision criterion, not the order of the same question.
+ const cases=[
+  {title:"Sweep: Wo bleibt die Bestätigung?",tf:"H1",ctx:"Du suchst Long. Dein Plan verlangt erst einen Schluss über dem Zwischenhoch, dann einen gehaltenen Rücklauf.",base:[[103,105,99,101],[101,103,97,102],[102,104,97,100],[100,103,94,101]],levels:[[97,"Gleiche Tiefs"],[105,"Zwischenhoch"]],twists:[
+    {bars:[[101,105,99,104]],text:"Nach dem Stich unter die Tiefs ist die H1-Kerze noch unter dem Zwischenhoch geschlossen.",answer:1,why:"Ein Docht reicht nicht. Erst ein Schluss über 105 und danach der geplante Rücklauf würden die Bedingungen erfüllen."},
+    {bars:[[101,109,100,107],[107,108,104,106],[106,111,105,110]],text:"Der H1-Schluss und der Rücklauf sind bestätigt. Stop, Positionsrisiko und ausreichend Platz zum im Plan markierten Ziel sind geprüft.",answer:0,why:"Die vorab festgelegten Schritte sind erfüllt. Das ist eine planbare Übungsentscheidung, keine Gewinnprognose."}]},
+  {title:"H4-Zone: Hält die Unterkante?",tf:"H4",ctx:"Für Long ist die vorbereitete H4-Zone 96–100. Ein H4-Schluss unter 96 macht diese Idee ungültig.",base:[[109,111,104,106],[106,108,101,103],[103,105,97,100],[100,104,96,102]],levels:[[96,"Invalidation"]],zone:[96,100],twists:[
+    {bars:[[102,103,93,95]],text:"Die letzte H4-Kerze hat unter der Unterkante geschlossen.",answer:2,why:"Der Schluss unter der zuvor definierten Grenze invalidiert das alte Setup. Eine spätere Rückkehr wäre separat zu beurteilen."},
+    {bars:[[102,103,94,99]],text:"Ein Docht sticht unter die Zone, der H4-Schluss bleibt darin. Den benötigten H1-Trigger hast du noch nicht.",answer:1,why:"Die hier vereinbarte Grenze prüft den H4-Schluss, nicht den Docht. Das Setup ist noch offen, aber ohne H1-Bestätigung gibt es keinen Einstieg."}]},
+  {title:"Ausbruch oder nur ein Docht?",tf:"H4",ctx:"Auf der H4-Range liegt der Deckel bei 108. Du willst erst einen Schluss außerhalb und danach einen H1-Rücktest.",base:[[102,108,99,105],[105,108,101,103],[103,106,100,104],[104,108,102,107]],levels:[[108,"Range-Deckel"],[99,"Range-Boden"]],twists:[
+    {bars:[[107,112,105,106]],text:"Der Kurs war kurz außerhalb, die letzte Kerze schließt wieder innerhalb der Range.",answer:1,why:"Ein Stich ist kein bestätigter Ausbruch. Ein regulärer Ausbruchsversuch ist erst nach Schluss außerhalb und H1-Rücktest zu prüfen."},
+    {bars:[[107,112,106,111]],text:"Der H4-Schluss liegt außerhalb. Ein H1-Rücktest ist noch nicht erfolgt.",answer:1,why:"Der H4-Schluss erfüllt erst die erste Regel. Den H1-Rücktest nicht hineininterpretieren: Der Chart zeigt ihn nicht."}]},
+  {title:"Short-Rücktest am gebrochenen Boden",tf:"H1",ctx:"Der H4-Plan ist Short. Die H1-Bestätigung verlangt einen Schluss unter 99, einen Rücktest von unten und einen Schluss wieder unter 99.",base:[[107,109,103,104],[104,105,99,101],[101,103,99,102],[102,103,95,96]],levels:[[99,"Gebrochener Boden"],[103,"Invalidation"]],twists:[
+    {bars:[[96,100,95,98],[98,99,93,94]],text:"Der Rücktest ist bestätigt, Stop und Ziel sind definiert und das Risiko ist geprüft.",answer:0,why:"Der Boden hielt im Rücktest als Widerstand. Die vorgegebenen Kriterien für dieses Short-Beispiel sind erfüllt."},
+    {bars:[[96,100,95,99],[99,105,98,104]],text:"Der Rücktest schließt oberhalb des im Plan markierten Invalidationsniveaus 103.",answer:2,why:"Die Short-Idee ist invalidiert. Weder der alte Ausbruch noch ein zuvor bearisher H4-Kontext rechtfertigen diesen Versuch."}]},
+  {title:"Wie viel Platz bleibt bis zum Ziel?",tf:"H1",ctx:"Für diese Long-Übung ist Einstieg 104 und Stop 100 vorgegeben. Dein Übungsplan verlangt mindestens 2R Platz bis zum nächsten Widerstand.",base:[[101,104,99,102],[102,105,100,104],[104,106,101,103],[103,106,101,104]],levels:[[100,"Stop"],[104,"Einstieg"]],twists:[
+    {bars:[[104,106,103,104]],levels:[[110,"Widerstand"]],text:"Der nächste im Plan markierte Widerstand liegt bei 110. Die anderen Bedingungen sind geprüft.",answer:2,why:"Risiko: 4 Punkte. Platz bis 110: 6 Punkte bzw. 1,5R. Das reicht für die ausdrücklich vorgegebene 2R-Regel nicht."},
+    {bars:[[104,106,103,104]],levels:[[114,"Widerstand"]],text:"Der nächste im Plan markierte Widerstand liegt bei 114. Die anderen Bedingungen sind geprüft.",answer:0,why:"Risiko: 4 Punkte. Platz bis 114: 10 Punkte bzw. 2,5R. Das erfüllt die Übungsregel, garantiert aber nicht, dass der Preis dort ankommt."}]},
+  {title:"FVG: Bereich oder Kaufsignal?",tf:"H1",ctx:"Du beobachtest eine bullishe Drei-Kerzen-Lücke: Hoch der ersten Kerze 100, Tief der dritten 104. Der Plan verlangt einen Rücklauf und danach einen H1-Trigger.",base:[[97,100,94,99],[99,108,98,107],[107,111,104,110]],levels:[[110,"Zwischenhoch"],[100,"Untere FVG-Kante"]],zone:[100,104],twists:[
+    {bars:[[110,115,108,114],[114,117,112,116]],text:"Der Preis ist weiter gestiegen und hat die Lücke noch nicht erneut besucht.",answer:1,why:"Ein sichtbarer Bereich ist noch kein Signal. Der im Plan geforderte Rücklauf fehlt."},
+    {bars:[[110,112,102,104],[104,108,103,107]],text:"Der Rücklauf berührt die Lücke, aber der letzte H1-Schluss liegt noch unter 110. Dein H1-Trigger wäre ein Schluss darüber.",answer:1,why:"Die Berührung erfüllt nur die Ortsregel. Reaktion allein reicht nicht für den vorab definierten H1-Trigger."}]},
+  {title:"Akzeptanz außerhalb der Range",tf:"H4",ctx:"Eine geplante Short-Rotation setzt die Rückkehr unter die Range-Oberkante 106 voraus. Zwei aufeinanderfolgende H4-Schlüsse darüber streichen die Idee.",base:[[99,104,96,102],[102,106,99,104],[104,106,101,105]],levels:[[106,"Range-Oberkante"],[96,"Range-Unterkante"]],twists:[
+    {bars:[[105,110,104,108],[108,112,107,111]],text:"Beide letzten Kerzen schließen oberhalb der Oberkante.",answer:2,why:"Die Zwei-Schluss-Regel ist erfüllt und streicht diesen Short. Zwei H4-Kerzen sind aber kein Nachweis eines Volumenprofils."},
+    {bars:[[105,110,104,108],[108,111,103,105]],text:"Nur der erste Schluss liegt außerhalb, der zweite wieder innerhalb. Dein H1-Ausführungstrigger fehlt.",answer:1,why:"Weder liegt eine bestätigte Akzeptanz nach der Zweischlussregel vor, noch ist der Short ausgelöst. Beobachten statt den Rückfall blind handeln."}]},
+  {title:"Der H1-Chart widerspricht dem H4-Plan",tf:"H1",ctx:"Dein H4-Plan sieht nur Longs vor, solange 99 hält. Du entscheidest anhand abgeschlossener H1-Kerzen; Einstieg erst nach Schluss über 106 und Rücktest.",base:[[103,106,101,104],[104,106,100,102],[102,105,100,104]],levels:[[99,"H4-Invalidation"],[106,"H1-Trigger"]],twists:[
+    {bars:[[104,105,100,101],[101,102,98,100]],text:"Der H1-Trend spricht noch nicht für Long; der Schluss bleibt über 99.",answer:1,why:"Die H4-Idee bleibt nach der Übungsregel offen, aber H1 bestätigt nicht. Die Kursrichtung ist eine Voraussetzung, keine Wahrscheinlichkeit."},
+    {bars:[[104,105,100,101],[101,102,95,98]],text:"Dein Übungsplan definiert ausdrücklich bereits einen H1-Schluss unter 99 als Invalidation. Genau das zeigt der Chart.",answer:2,why:"Bei dieser vorab vereinbarten Ausführungsregel ist das alte Long-Setup erledigt. Nicht nachträglich auf H4 umstellen, um es offen zu halten."}]},
+  {title:"Alarm mitten in der Range",tf:"H1",ctx:"Dein Plan erlaubt einen Trade nur an der H4-Range-Kante. Die Unterkante liegt bei 96. Du brauchst einen H1-Schluss über 101 und einen gehaltenen Rücklauf.",base:[[103,107,100,105],[105,107,102,103],[103,105,101,102]],levels:[[96,"Range-Unterkante"],[101,"H1-Trigger"],[109,"Range-Oberkante"]],twists:[
+    {bars:[[102,106,100,104],[104,107,102,106]],text:"Der Alarm kam mitten in der Range. Die vorbereitete Unterkante wurde nicht erreicht.",answer:2,why:"Der Preis ist nicht am im Plan vorgesehenen Ort. Ein H1-Anstieg mitten in der Range ersetzt die vorbereitete Zone nicht."},
+    {bars:[[102,103,95,97],[97,103,96,102],[102,104,100,103]],text:"Die Unterkante wurde getestet; Schluss, Rücklauf, Stop und Ziel sind nach Übungsplan bestätigt.",answer:0,why:"Ort und Ausführung passen diesmal zusammen. Der Stop und der freie Weg zum Ziel gehören zur Prüfung, nicht nur der grüne Schluss."}]},
+  {title:"Stop verkleinern, damit es passt?",tf:"H1",ctx:"Der Long-Trigger ist bestätigt. Dein Regelwerk platziert den Stop unter dem Rücklauftief bei 97. Das Maximalrisiko ist fest.",base:[[102,104,98,99],[99,103,97,102],[102,107,100,106],[106,108,101,105]],levels:[[97,"Rücklauftief"],[105,"Einstiegsniveau"]],twists:[
+    {bars:[[105,110,104,108]],text:"Bei der kleinsten verfügbaren Positionsgröße würdest du mit dem strukturellen Stop das Maximalrisiko überschreiten.",answer:2,why:"Den Stop nicht willkürlich enger setzen, um die Position zu erzwingen. Wenn auch die Mindestgröße zu viel riskiert, auslassen."},
+    {bars:[[105,109,103,107]],text:"Du kannst die Positionsgröße anpassen, ohne den Stop zu verschieben. Auch Trigger und freier Weg zum Ziel sind laut Übungsplan bestätigt.",answer:0,why:"Der Stop folgt der Struktur, die Größe folgt dem erlaubten Risiko. Das macht den geplanten Trade innerhalb der fiktiven Regeln zulässig."}]}
+ ];
+ const number=n=>new Intl.NumberFormat("de-DE",{maximumFractionDigits:2}).format(n);
+ return cases.map((spec,i)=>{
+  // A date- and topic-specific stream varies candle geometry and quantitative rules separately.
+  let seed=(Math.imul(dayNumber,0x9e3779b9)^Math.imul(i+1,0x85ebca6b))>>>0;
+  const draw=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+  const variant=((dayNumber+i+(i>4?1:0))%2+2)%2, t=spec.twists[variant];
+  const shift=draw(61)-20, price=v=>v+shift;
+  const moveText=s=>s.replace(/\b(9[3-9]|10[0-9]|11[0-9])\b/g,n=>String(price(Number(n))));
+  let context=spec.ctx, detail=t.text, why=t.why, lastBars=t.bars;
+  if(i===2){
+   const closes=draw(2)+1;
+   if(closes===2){
+    context=context.replace("einen Schluss außerhalb","zwei H4-Schlüsse außerhalb in Folge");
+    detail=variant?"Der erste H4-Schluss liegt außerhalb. Ein zweiter H4-Schluss und der H1-Rücktest fehlen.":detail;
+    why=variant?"Der erste Schluss genügt der Zwei-Schluss-Regel nicht. Ein H1-Rücktest kommt erst nach der H4-Bestätigung infrage.":"Der Schluss liegt wieder innerhalb. Damit hat die für diese Übung nötige Serie aus zwei H4-Schlüssen außerhalb noch nicht begonnen.";
+   }
+  }
+  if(i===4){
+   const requirement=[1.75,2,2.25][draw(3)], target=(variant?113:109)+draw(2);
+   const ratio=(target-104)/4;
+   context="Für diese Long-Übung ist Einstieg 104 und Stop 100 vorgegeben. Dein Übungsplan verlangt mindestens "+number(requirement)+"R Platz bis zum nächsten Widerstand.";
+   detail="Der nächste im Plan markierte Widerstand liegt bei "+target+". Die anderen Bedingungen sind geprüft.";
+   why="Risiko: 4 Punkte. Platz bis "+target+": "+(target-104)+" Punkte bzw. "+number(ratio)+"R vor Kosten. "+(ratio>=requirement?"Das erfüllt die Übungsregel; das Ziel ist damit nicht sicher.":"Das unterschreitet die ausdrücklich vorgegebene Grenze von "+number(requirement)+"R.");
+   t.levels=[[target,"Widerstand"]];
+  }
+  if(i===6){
+   const confirmations=2+draw(3), sequence=[[105,110,104,108],[108,112,107,111],[111,113,109,112],[112,114,110,113]];
+   context="Eine geplante Short-Rotation setzt die Rückkehr unter die Range-Oberkante 106 voraus. "+confirmations+" H4-Schlüsse darüber in Folge streichen die Idee.";
+   if(variant){
+    const above=1+draw(confirmations-1), prev=sequence[above-1][3];
+    lastBars=[...sequence.slice(0,above),[prev,prev+1,103,105]];
+    detail="Nach "+above+" H4-Schlusskerze(n) außerhalb schließt die letzte wieder innerhalb. Dein H1-Ausführungstrigger fehlt.";
+    why="Die Serie bleibt kürzer als "+confirmations+" und bricht ab. Der Short ist damit nicht automatisch ausgelöst: Der H1-Trigger fehlt.";
+   }else{
+    lastBars=sequence.slice(0,confirmations);
+    detail="Die letzten "+confirmations+" H4-Kerzen schließen in Folge über der Oberkante.";
+    why="Die geforderte Serie streicht diese Short-Idee. Das ist eine klar definierte Preisregel, kein Nachweis eines Volumenprofils.";
+   }
+  }
+  if(i===9){
+   const limit=[.25,.4,.5,.75][draw(4)], risk=variant?Number((limit*.8).toFixed(2)):Number((limit*1.6).toFixed(2));
+   context+=" In dieser Übung sind maximal "+number(limit)+" % Positionsrisiko erlaubt.";
+   detail=variant?"Mit einem strukturellen Stop erreichst du durch kleinere Positionsgröße "+number(risk)+" % Risiko. Trigger und freier Weg zum Ziel sind laut Übungsplan bestätigt.":"Selbst die kleinste Positionsgröße riskiert mit dem strukturellen Stop "+number(risk)+" %.";
+   why=variant?"Die "+number(risk)+" % bleiben unter deiner Grenze von "+number(limit)+" %. Der Stop folgt der Struktur, die Größe folgt dem erlaubten Risiko.":"Die kleinstmögliche Positionsgröße liegt mit "+number(risk)+" % über der Grenze von "+number(limit)+" %. Nicht den Stop verschieben, um die Position zu erzwingen.";
+  }
+  // Vary the approach to the decision without crossing or inventing setup landmarks.
+  const [opening,ceiling,floor]=spec.base[0];
+  const eighth=8, mid=opening*eighth, cap=ceiling*eighth-1, support=floor*eighth+1;
+  let previous=mid;
+  const prelude=Array.from({length:1+draw(3)},()=>{
+   const open=previous;
+   const close=Math.min(cap,Math.max(support,mid+draw(23)-11));
+   const high=Math.min(cap,Math.max(open,close)+1+draw(12));
+   const low=Math.max(support,Math.min(open,close)-1-draw(12));
+   previous=close;
+   return [open,high,low,close].map(v=>v/eighth);
+  });
+  // Keep the synthetic candles continuous into the original setup.
+  // A small date-keyed wick component prevents identical shapes when random draws coincide.
+  prelude[0][1]+=(((dayNumber%4096)+4096)%4096+1)/65536;
+  const tail=prelude[prelude.length-1];
+  tail[1]=Math.max(tail[1],opening);tail[2]=Math.min(tail[2],opening);tail[3]=opening;
+  const bars=[...prelude,...spec.base,...lastBars].map(b=>b.map(price));
+  const levels=[...spec.levels,...(t.levels||[])].map(([value,label])=>[price(value),label]);
+  const last=bars[bars.length-1];
+  return {market:markets[draw(markets.length)]+" · "+spec.tf,title:spec.title,
+    text:moveText(context+" "+detail),description:spec.tf+"-Übung mit "+bars.length+" fiktiven Kerzen. "+levels.map(([v,label])=>label+": "+v).join(". ")+". Letzte Kerze: Hoch "+last[1]+", Tief "+last[2]+", Schluss "+last[3]+".",
+    bars,levels,zone:spec.zone?.map(price),answer:t.answer,why:moveText(why)};
+ });
+}
 function initLearning(host){
  const choices=["Einsteigen","Abwarten","Auslassen"];
- const cases=[
+ const archive=[
   {market:"Bitcoin · H1",title:"Docht unter dem Tief",text:"Übergeordnet suchst du ein Long-Setup. Der Preis sticht kurz unter die gleich tiefen Tiefs und schließt wieder darüber. Dein Plan verlangt danach einen H1-Schluss über dem letzten Zwischenhoch.",description:"H1-Kerzen mit zwei ähnlichen Tiefs. Die letzte Kerze hat einen Docht unter diesen Tiefs und schließt darunter nicht, aber noch unter dem Zwischenhoch.",bars:[[74,80,68,70],[70,72,61,64],[64,72,61,70],[70,75,66,73],[73,74,63,66],[66,72,61,70],[70,71,55,67]],levels:[[61,"Gleiche Tiefs"],[75,"Zwischenhoch"]],answer:1,why:"Der Docht und die Rückkehr über die Tiefs passen zu einem möglichen Sweep. Dein H1-Trigger fehlt aber noch. Abwarten heißt hier: erst bei einem Schluss über dem Zwischenhoch neu prüfen, nicht den Docht kaufen."},
   {market:"Solana · H1",title:"Bestätigung an der H4-Zone",text:"Die eingezeichnete H4-Zone war vorab geplant. Ein H1-Schluss liegt jetzt über dem Zwischenhoch, der Rücklauf hält. Im Übungsplan stehen Stop unter dem Rücklauftief, feste Risikogröße und genug Platz bis zum nächsten Widerstand.",description:"Der Kurs reagiert auf die H4-Zone, schließt über dem Zwischenhoch und hält die Rücklaufzone mit der letzten Kerze.",bars:[[68,73,62,64],[64,66,54,57],[57,63,55,61],[61,67,59,65],[65,76,64,74],[74,78,68,71],[71,80,70,78]],levels:[[67,"Zwischenhoch"],[54,"H4-Zone"]],zone:[54,58],answer:0,why:"Unter den ausdrücklich vorgegebenen Übungsregeln ist ein Einstieg vertretbar: Zone, Schluss über der Struktur, Rücklauf und Stop sind definiert. Das macht den Trade planbar, nicht sicher. Ist der Stop nur gedacht oder das Ziel zu nah, gilt diese Antwort nicht."},
   {market:"Brent-Öl · H1",title:"Der Bewegung hinterher?",text:"Nach einer schnellen Bewegung siehst du eine mögliche Liquiditätslücke. Der Preis ist bereits am eingezeichneten Widerstand. Für diesen Einstieg findest du keinen sinnvollen Stop, der zu deinem Risikolimit passt.",description:"Mehrere große Aufwärtskerzen. Die letzte Kerze endet am Widerstand, weit oberhalb der eingezeichneten Lücke.",bars:[[53,57,51,55],[55,58,54,57],[57,60,55,58],[58,69,57,68],[68,76,66,74],[74,84,72,83],[83,90,81,87]],levels:[[88,"Widerstand"],[63,"Mögliche FVG"]],zone:[60,66],answer:2,why:"Für den jetzigen Versuch fehlt ein tragfähiger Stop und oberhalb ist wenig Platz. Eine FVG ist kein Grund, den Preis zu verfolgen. Neues Setup frühestens nach einem neuen, planbaren Rücklauf. Das Beispiel zeigt einen fiktiven Brent-Chart, keinen aktuellen Ölmarkt."}
  ];
  function graph(c){
-  const W=440,H=210, y=v=>172-(v-48)*3.3;
-  const lines=[55,65,75,85].map(v=>'<line x1="20" x2="420" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#293b55"/>').join("");
+  const W=440,H=210, values=[...c.bars.flat(),...c.levels.map(([v])=>v),...(c.zone||[])];
+  const low=Math.min(...values), high=Math.max(...values), range=Math.max(1,high-low);
+  const y=v=>168-(v-low)/range*132;
+  const lines=[.15,.4,.65,.9].map(n=>low+n*range).map(v=>'<line x1="20" x2="420" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#293b55"/>').join("");
   const z=c.zone?'<rect x="20" y="'+y(c.zone[1])+'" width="400" height="'+(y(c.zone[0])-y(c.zone[1]))+'" fill="#28405d" opacity=".8"/>':"";
   const levels=c.levels.map(([v,label])=>'<line x1="20" x2="420" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#94b7fc" stroke-dasharray="5 5"/><text x="419" y="'+Math.max(14,y(v)-6)+'" text-anchor="end" fill="#cadbfe" font-size="12">'+label+'</text>').join("");
   const bars=c.bars.map(([o,h,l,close],i)=>{
-    const x=45+i*42, color=close>=o?"#5ce0b1":"#ff8da2";
+    const x=45+i*(240/Math.max(1,c.bars.length-1)), color=close>=o?"#5ce0b1":"#ff8da2";
     return '<line x1="'+x+'" x2="'+x+'" y1="'+y(h)+'" y2="'+y(l)+'" stroke="'+color+'" stroke-width="2"/><rect x="'+(x-8)+'" y="'+Math.min(y(o),y(close))+'" width="16" height="'+Math.max(2,Math.abs(y(o)-y(close)))+'" rx="2" fill="'+color+'"/>';
   }).join("");
   return '<svg class="learnChart" viewBox="0 0 '+W+' '+H+'" role="img" aria-labelledby="learnChartDesc"><title id="learnChartDesc">'+c.description+'</title>'+lines+z+levels+bars+'<line x1="312" x2="312" y1="24" y2="176" stroke="#ffd484" stroke-dasharray="4 5"/><text x="304" y="194" text-anchor="end" fill="#ffd484" font-size="12">Hier entscheidest du</text></svg>';
  }
- let current=0, selected=null;
+ let current=0, selected=null, archiveMode=false, day=berlinLearningDay(), cases=dailyLearningCases(day);
+ function syncDay(){
+  const today=berlinLearningDay();
+  if(today===day)return;
+  day=today;
+  if(!archiveMode){cases=dailyLearningCases(day);current=0;selected=null;render();}
+ }
+ function switchSet(){
+  archiveMode=!archiveMode;
+  day=berlinLearningDay();
+  cases=archiveMode?archive:dailyLearningCases(day);
+  current=0;selected=null;render("#learnTitle");
+ }
  const card=element("article","learnCard");
  host.append(card);
  function render(focus){
   const c=cases[current], answered=selected!==null;
-  card.innerHTML='<div class="learnMeta"><span>'+c.market+'</span><span>Fall '+(current+1)+' / '+cases.length+'</span></div>'+
+  const setLabel=archiveMode?"Archiv · 3 Originalfälle":"Tagestraining · "+day.split("-").reverse().join(".");
+  card.innerHTML='<div class="learnMeta"><strong>'+setLabel+'</strong><button class="btn" type="button" data-set>'+(archiveMode?"Zum Tagestraining":"Archiv öffnen")+'</button></div><div class="learnMeta"><span>'+c.market+'</span><span>Fall '+(current+1)+' / '+cases.length+'</span></div>'+
    '<h3 tabindex="-1" id="learnTitle">'+c.title+'</h3><div class="learnNote">Fiktiver Übungschart · keine Live-Kurse</div>'+graph(c)+
    '<p>'+c.text+'</p><h4>Was würdest du jetzt tun?</h4><div class="learnChoices">'+
    choices.map((name,i)=>'<button type="button" class="btn" data-answer="'+i+'" aria-pressed="'+(selected===i)+'">'+name+'</button>').join("")+'</div>'+
@@ -454,10 +578,14 @@ function initLearning(host){
  card.addEventListener("click",event=>{
   const button=event.target.closest('button');
   if(!button)return;
+  if(button.hasAttribute("data-set")){switchSet();return}
+  if(!archiveMode&&berlinLearningDay()!==day){syncDay();return}
   if(button.hasAttribute("data-answer")){selected=Number(button.dataset.answer);render("#learnResult");return}
   if(button.hasAttribute("data-prev")&&current>0){current--;selected=null;render("#learnTitle");return}
   if(button.hasAttribute("data-next")){current=(current+1)%cases.length;selected=null;render("#learnTitle")}
  });
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncDay()});
+ setInterval(syncDay,60000);
  render();
 }
 
@@ -473,15 +601,16 @@ function initLearningBriefing(learning,chart){
  tabs.forEach((b,i)=>b.setAttribute("aria-controls",i===0?chart.id:brief.id));
  learning.append(switches,chart,brief);
  const status=element("p","learnNote");status.setAttribute("role","status");
+ const reload=element("button","btn mini","Briefing aktualisieren");reload.type="button";
  const list=element("ul","learnBriefList");
- brief.append(status,list);
+ brief.append(reload,status,list);
  let last=0,busy=false;
  const berlin=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"});
  function external(value){
   try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password?u.href:null}catch{return null}
  }
- async function load(){
-  if(!navigator.onLine||busy||Date.now()-last<60000){
+ async function load(force=false){
+  if(!navigator.onLine||busy||(!force&&Date.now()-last<60000)){
    if(!last&&!busy)status.textContent="Ohne Verbindung ist kein aktuelles Briefing abrufbar.";
    return;
   }
@@ -494,7 +623,8 @@ function initLearningBriefing(learning,chart){
    const date=String(data?.date||"");
    const time=Date.parse(date+"T00:00:00Z");
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(time)||date>today||!Array.isArray(data?.items)||data.items.length<1||data.items.length>4)throw Error("invalid brief");
-   const rows=data.items.map(row=>{
+   const extra=Array.isArray(data.extra_items)?data.extra_items.slice(0,2):[];
+   const rows=[...data.items,...extra].map(row=>{
     const url=external(row?.source_url);
     if(!url||typeof row.label!=="string"||row.label.length>90||typeof row.text!=="string"||!row.text.trim()||row.text.length>400||typeof row.source_name!=="string"||row.source_name.length>80)throw Error("invalid item");
     const li=element("li","learnBriefItem");const link=element("a","",row.source_name+" ↗");
@@ -504,11 +634,12 @@ function initLearningBriefing(learning,chart){
    });
    list.replaceChildren(...rows);
    const human=new Date(time).toLocaleDateString("de-DE",{timeZone:"UTC",day:"numeric",month:"long",year:"numeric"});
-   status.textContent=(date===today?"Stand: ":"Letztes Briefing: ")+human+(date<today?" · Für heute noch nicht aktualisiert.":"");
+   const updated=Date.parse(data.updated_at);
+   const clock=Number.isFinite(updated)&&updated<=Date.now()&&berlin.format(new Date(updated))===date?new Date(updated).toLocaleTimeString("de-DE",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit"})+" Uhr":null;
+   status.textContent=(date===today?"Stand: ":"Letztes Briefing: ")+human+(clock?" · "+clock:"")+(date<today?" · Für heute noch nicht aktualisiert.":"");
    last=Date.now();
   }catch{
-   list.replaceChildren();
-   status.textContent="Aktuelles Briefing nicht abrufbar.";
+   status.textContent=list.childElementCount?"Aktualisierung nicht möglich. Zuletzt geladenes Briefing bleibt sichtbar.":"Aktuelles Briefing nicht abrufbar.";
   }finally{busy=false}
  }
  function choose(i){
@@ -517,6 +648,10 @@ function initLearningBriefing(learning,chart){
   if(i===1)load();
  }
  tabs.forEach((b,i)=>b.addEventListener("click",()=>choose(i)));
+ reload.addEventListener("click",()=>load(true));
+ function refreshVisible(){if(!brief.hidden&&learning.getClientRects().length&&!document.hidden)load()}
+ window.addEventListener("focus",refreshVisible);
+ setInterval(refreshVisible,5*60*1000);
  choose(0);
 }
 

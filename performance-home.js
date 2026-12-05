@@ -316,7 +316,7 @@ function ready(){
  ]);
  function renderBulletins(){
   const today=berlinDate.format(new Date());
-  const entries=bulletin?.date===today&&Array.isArray(bulletin?.items)?bulletin.items.slice(0,4):[];
+  const entries=bulletin?.date===today&&Array.isArray(bulletin?.items)?[...bulletin.items.slice(0,4),...(Array.isArray(bulletin.extra_items)?bulletin.extra_items.slice(0,2):[])]:[];
   for(const node of section.querySelectorAll(".scanCard[data-symbol],.watchRow[data-symbol]")){
    node.querySelector(".marketBulletin")?.remove();
    const code=bulletinCodes.get(node.dataset.symbol);
