@@ -1,17 +1,23 @@
 {
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "items": [
     {
-      "label": "Fed · BTC und US-Indizes",
-      "text": "Die nächste Fed-Sitzung ist am 8. und 9. Dezember.",
-      "source_name": "Federal Reserve",
-      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
+      "label": "Bitcoin",
+      "text": "BTC schloss den Freitag auf Coinbase bei 45.443 US-Dollar, 13,9 % unter dem Vortagesschluss (UTC).",
+      "source_name": "Coinbase Exchange",
+      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=2026-12-03T00:00:00Z&end=2026-12-05T00:00:00Z"
     },
     {
-      "label": "Brent-Öl",
-      "text": "Der nächste US-Energieausblick erscheint am 8. Dezember.",
-      "source_name": "US Energy Information Administration",
-      "source_url": "https://www.eia.gov/outlooks/steo/report/petro_prod.php"
+      "label": "US-Arbeitsmarkt",
+      "text": "Im November gab es 6.000 weniger Stellen außerhalb der Landwirtschaft als im Vormonat. Die Arbeitslosenquote lag bei 4,0 %.",
+      "source_name": "U.S. Bureau of Labor Statistics",
+      "source_url": "https://www.bls.gov/news.release/archives/empsit_12042026.htm"
+    },
+    {
+      "label": "Fed-Zinsentscheid",
+      "text": "Die Fed tagt am 8. und 9. Dezember. Der Zinsentscheid ist für Mittwoch um 20 Uhr deutscher Zeit angekündigt.",
+      "source_name": "Federal Reserve",
+      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
     }
   ]
 }
