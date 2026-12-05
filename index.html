@@ -426,7 +426,7 @@ function berlinLearningDay(date=new Date()){
 function dailyLearningCases(day){
  const dayNumber=Math.floor(Date.parse(day+"T00:00:00Z")/86400000);
  const markets=["Bitcoin","Solana","ES/MES","Brent-Öl","Ether"];
- // Each pair varies the last decision criterion, not the order of the same question.
+ // A pool of independent setups supports both topic rotation and different decision outcomes.
  const cases=[
   {title:"Sweep: Wo bleibt die Bestätigung?",tf:"H1",ctx:"Du suchst Long. Dein Plan verlangt erst einen Schluss über dem Zwischenhoch, dann einen gehaltenen Rücklauf.",base:[[103,105,99,101],[101,103,97,102],[102,104,97,100],[100,103,94,101]],levels:[[97,"Gleiche Tiefs"],[105,"Zwischenhoch"]],twists:[
     {bars:[[101,105,99,104]],text:"Nach dem Stich unter die Tiefs ist die H1-Kerze noch unter dem Zwischenhoch geschlossen.",answer:1,why:"Ein Docht reicht nicht. Erst ein Schluss über 105 und danach der geplante Rücklauf würden die Bedingungen erfüllen."},
@@ -443,7 +443,7 @@ function dailyLearningCases(day){
   {title:"Wie viel Platz bleibt bis zum Ziel?",tf:"H1",ctx:"Für diese Long-Übung ist Einstieg 104 und Stop 100 vorgegeben. Dein Übungsplan verlangt mindestens 2R Platz bis zum nächsten Widerstand.",base:[[101,104,99,102],[102,105,100,104],[104,106,101,103],[103,106,101,104]],levels:[[100,"Stop"],[104,"Einstieg"]],twists:[
     {bars:[[104,106,103,104]],levels:[[110,"Widerstand"]],text:"Der nächste im Plan markierte Widerstand liegt bei 110. Die anderen Bedingungen sind geprüft.",answer:2,why:"Risiko: 4 Punkte. Platz bis 110: 6 Punkte bzw. 1,5R. Das reicht für die ausdrücklich vorgegebene 2R-Regel nicht."},
     {bars:[[104,106,103,104]],levels:[[114,"Widerstand"]],text:"Der nächste im Plan markierte Widerstand liegt bei 114. Die anderen Bedingungen sind geprüft.",answer:0,why:"Risiko: 4 Punkte. Platz bis 114: 10 Punkte bzw. 2,5R. Das erfüllt die Übungsregel, garantiert aber nicht, dass der Preis dort ankommt."}]},
-  {title:"FVG: Bereich oder Kaufsignal?",tf:"H1",ctx:"Du beobachtest eine bullishe Drei-Kerzen-Lücke: Hoch der ersten Kerze 100, Tief der dritten 104. Der Plan verlangt einen Rücklauf und danach einen H1-Trigger.",base:[[97,100,94,99],[99,108,98,107],[107,111,104,110]],levels:[[110,"Zwischenhoch"],[100,"Untere FVG-Kante"]],zone:[100,104],twists:[
+  {title:"FVG: Bereich oder Kaufsignal?",tf:"H1",ctx:"Du beobachtest eine bullishe Drei-Kerzen-Lücke: Hoch der ersten Kerze der Formation 100, Tief der dritten 104. Der Plan verlangt einen Rücklauf und danach einen H1-Trigger.",base:[[97,100,94,99],[99,108,98,107],[107,111,104,110]],levels:[[110,"Zwischenhoch"],[100,"Untere FVG-Kante"]],zone:[100,104],twists:[
     {bars:[[110,115,108,114],[114,117,112,116]],text:"Der Preis ist weiter gestiegen und hat die Lücke noch nicht erneut besucht.",answer:1,why:"Ein sichtbarer Bereich ist noch kein Signal. Der im Plan geforderte Rücklauf fehlt."},
     {bars:[[110,112,102,104],[104,108,103,107]],text:"Der Rücklauf berührt die Lücke, aber der letzte H1-Schluss liegt noch unter 110. Dein H1-Trigger wäre ein Schluss darüber.",answer:1,why:"Die Berührung erfüllt nur die Ortsregel. Reaktion allein reicht nicht für den vorab definierten H1-Trigger."}]},
   {title:"Akzeptanz außerhalb der Range",tf:"H4",ctx:"Eine geplante Short-Rotation setzt die Rückkehr unter die Range-Oberkante 106 voraus. Zwei aufeinanderfolgende H4-Schlüsse darüber streichen die Idee.",base:[[99,104,96,102],[102,106,99,104],[104,106,101,105]],levels:[[106,"Range-Oberkante"],[96,"Range-Unterkante"]],twists:[
@@ -457,17 +457,38 @@ function dailyLearningCases(day){
     {bars:[[102,103,95,97],[97,103,96,102],[102,104,100,103]],text:"Die Unterkante wurde getestet; Schluss, Rücklauf, Stop und Ziel sind nach Übungsplan bestätigt.",answer:0,why:"Ort und Ausführung passen diesmal zusammen. Der Stop und der freie Weg zum Ziel gehören zur Prüfung, nicht nur der grüne Schluss."}]},
   {title:"Stop verkleinern, damit es passt?",tf:"H1",ctx:"Der Long-Trigger ist bestätigt. Dein Regelwerk platziert den Stop unter dem Rücklauftief bei 97. Das Maximalrisiko ist fest.",base:[[102,104,98,99],[99,103,97,102],[102,107,100,106],[106,108,101,105]],levels:[[97,"Rücklauftief"],[105,"Einstiegsniveau"]],twists:[
     {bars:[[105,110,104,108]],text:"Bei der kleinsten verfügbaren Positionsgröße würdest du mit dem strukturellen Stop das Maximalrisiko überschreiten.",answer:2,why:"Den Stop nicht willkürlich enger setzen, um die Position zu erzwingen. Wenn auch die Mindestgröße zu viel riskiert, auslassen."},
-    {bars:[[105,109,103,107]],text:"Du kannst die Positionsgröße anpassen, ohne den Stop zu verschieben. Auch Trigger und freier Weg zum Ziel sind laut Übungsplan bestätigt.",answer:0,why:"Der Stop folgt der Struktur, die Größe folgt dem erlaubten Risiko. Das macht den geplanten Trade innerhalb der fiktiven Regeln zulässig."}]}
+    {bars:[[105,109,103,107]],text:"Du kannst die Positionsgröße anpassen, ohne den Stop zu verschieben. Auch Trigger und freier Weg zum Ziel sind laut Übungsplan bestätigt.",answer:0,why:"Der Stop folgt der Struktur, die Größe folgt dem erlaubten Risiko. Das macht den geplanten Trade innerhalb der fiktiven Regeln zulässig."}]},
+  {title:"Orderblock: Erster Test von unten",tf:"H1",ctx:"Du beobachtest einen bearishen H4-Orderblock zwischen 106 und 110. Short nur nach einer H1-Kerze zurück unter 106. Ein Schluss über 110 streicht die Idee.",base:[[103,110,102,108],[108,109,98,100],[100,103,96,98],[98,104,97,102]],levels:[[106,"Zonenunterkante"],[110,"Invalidation"]],zone:[106,110],twists:[
+    {bars:[[102,108,101,105],[105,106,99,102]],text:"Die Zone wird von unten getestet und der H1-Schluss liegt wieder darunter. Stop, Risiko und Platz zum Ziel sind geprüft.",answer:0,why:"Der Rücklauf und der Schluss darunter erfüllen den geplanten Short-Trigger. Der Orderblock allein hätte nicht gereicht."},
+    {bars:[[102,109,101,108]],text:"Die H1-Kerze schließt im Orderblock, weder unter 106 noch über 110.",answer:1,why:"Die Zone wurde erreicht, aber die Bestätigung fehlt. Sie ist nach deinem Plan noch nicht invalidiert."},
+    {bars:[[102,113,101,111]],text:"Die H1-Kerze schließt über der Oberkante 110.",answer:2,why:"Der Schluss liegt jenseits der vereinbarten Invalidation. Diesen Short nicht mehr mit einer schwächeren Regel rechtfertigen."}]},
+  {title:"Breaker: Trägt die Zone nach dem Rollenwechsel?",tf:"H1",ctx:"Die frühere Widerstandszone 104–106 wurde auf H4 gebrochen. Long erst nach H1-Test von oben und Schluss über 106. Ein Schluss unter 104 streicht die Idee.",base:[[100,106,98,103],[103,106,101,104],[104,111,103,109],[109,113,107,110]],levels:[[104,"Invalidation"],[106,"Zonenoberkante"]],zone:[104,106],twists:[
+    {bars:[[110,111,104,108]],text:"Die H1-Kerze testet die Zone von oben und schließt darüber. Struktureller Stop, Risiko und Ziel sind im Plan geprüft.",answer:0,why:"Der alte Widerstand hat im Rücklauf als Unterstützung reagiert. Das entscheidende Kriterium ist der Schluss oberhalb der Zone."},
+    {bars:[[110,111,104,105]],text:"Die H1-Kerze schließt mitten in der Zone.",answer:1,why:"Der Test ist sichtbar, der geforderte Schluss über 106 fehlt. Prüfe den nächsten Schluss, statt aus der Berührung einen Einstieg abzuleiten."},
+    {bars:[[110,111,101,103]],text:"Die H1-Kerze schließt unter der Unterkante 104.",answer:2,why:"Der im Plan vorgesehene Rollenwechsel hat diesen Test nicht bestanden. Ein späterer Rücklauf wäre ein neuer Fall."}]},
+  {title:"Sweep über gleichen Hochs",tf:"H1",ctx:"Nach einem Stich über die gleichen Hochs bei 109 kommen Shorts nur nach einem H1-Schluss unter dem Zwischentief 101 infrage. Ein späterer Schluss über dem Sweep-Hoch 113 streicht den Versuch.",base:[[104,109,103,108],[108,109,101,103],[103,109,102,107],[107,113,104,106]],levels:[[109,"Gleiche Hochs"],[101,"Zwischentief"],[113,"Sweep-Hoch"]],twists:[
+    {bars:[[106,107,98,100]],text:"Der H1-Schluss liegt unter 101. Stop, Risiko und der Abstand zum Ziel sind nach Übungsplan geprüft.",answer:0,why:"Der Stich allein wäre kein Trigger gewesen. Der Schluss unter dem Zwischentief liefert hier die verlangte Struktur-Bestätigung."},
+    {bars:[[106,108,100,103]],text:"Der Docht sticht unter 101, aber H1 schließt bei 103.",answer:1,why:"Abseits vom Docht hat die Kerze das Zwischentief noch nicht per Schluss gebrochen. Die Short-Regel ist offen, nicht erfüllt."},
+    {bars:[[106,116,104,115]],text:"H1 schließt über dem bisherigen Sweep-Hoch.",answer:2,why:"Die dafür festgelegte Invalidation ist eingetreten. Das frühere Hoch nicht nachträglich als gültigen Sweep umdeuten."}]},
+  {title:"Value Area: Rückkehr unter die Oberkante?",tf:"H1",ctx:"Die eingezeichnete VAH bei 106 stammt aus einem fiktiven, bereits abgeschlossenen Volumenprofil. Nach einem Stich über die VAH willst du zum Short einen H1-Schluss unter 103. Ein späterer Schluss über 112 streicht die Idee.",base:[[100,104,99,102],[102,106,101,105],[105,112,104,108],[108,110,104,107]],levels:[[106,"VAH"],[103,"H1-Trigger"],[112,"Invalidation"]],twists:[
+    {bars:[[107,108,100,102]],text:"H1 schließt unter 103. Der im Übungsplan vorgegebene Stop, das Risiko und der freie Weg zum Ziel sind geprüft.",answer:0,why:"Die Rückkehr in die Value Area und der tiefere Schluss erfüllen diesen fiktiven Plan. Die Profilkante allein wäre kein Trigger."},
+    {bars:[[107,109,103,105]],text:"H1 schließt unter der VAH, aber noch über 103.",answer:1,why:"Der Preis ist zurück in der Value Area, der Ausführungstrigger fehlt aber. Die VAH ist ein Ort zum Prüfen, kein automatisches Signal."},
+    {bars:[[107,116,106,114]],text:"H1 schließt über 112 und damit über dem für diese Übung festgelegten Grenzwert.",answer:2,why:"Diese Rotationsidee wurde invalidiert. Aus der H1-Kerzenfolge lässt sich kein neues Volumenprofil ableiten."}]}
  ];
  const number=n=>new Intl.NumberFormat("de-DE",{maximumFractionDigits:2}).format(n);
- return cases.map((spec,i)=>{
-  // A date- and topic-specific stream varies candle geometry and quantitative rules separately.
-  let seed=(Math.imul(dayNumber,0x9e3779b9)^Math.imul(i+1,0x85ebca6b))>>>0;
-  const draw=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
-  const variant=((dayNumber+i+(i>4?1:0))%2+2)%2, t=spec.twists[variant];
+ function seeded(stream){
+  let seed=(Math.imul(dayNumber,0x9e3779b9)^Math.imul(stream,0x85ebca6b))>>>0;
+  return n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return Math.floor(seed/4294967296*n);};
+ }
+ function buildCase(spec,i,requiredAnswer){
+  // The actual outcome is date/topic-seeded and independent of display order.
+  const draw=seeded(i+1);
+  const drawn=draw(spec.twists.length);
+  const variant=requiredAnswer===undefined?drawn:spec.twists.findIndex(t=>t.answer===requiredAnswer);
+  const t=spec.twists[variant];
   const shift=draw(61)-20, price=v=>v+shift;
   const moveText=s=>s.replace(/\b(9[3-9]|10[0-9]|11[0-9])\b/g,n=>String(price(Number(n))));
-  let context=spec.ctx, detail=t.text, why=t.why, lastBars=t.bars;
+  let context=spec.ctx, detail=t.text, why=t.why, lastBars=t.bars, extraLevels=t.levels||[];
   if(i===2){
    const closes=draw(2)+1;
    if(closes===2){
@@ -482,7 +503,7 @@ function dailyLearningCases(day){
    context="Für diese Long-Übung ist Einstieg 104 und Stop 100 vorgegeben. Dein Übungsplan verlangt mindestens "+number(requirement)+"R Platz bis zum nächsten Widerstand.";
    detail="Der nächste im Plan markierte Widerstand liegt bei "+target+". Die anderen Bedingungen sind geprüft.";
    why="Risiko: 4 Punkte. Platz bis "+target+": "+(target-104)+" Punkte bzw. "+number(ratio)+"R vor Kosten. "+(ratio>=requirement?"Das erfüllt die Übungsregel; das Ziel ist damit nicht sicher.":"Das unterschreitet die ausdrücklich vorgegebene Grenze von "+number(requirement)+"R.");
-   t.levels=[[target,"Widerstand"]];
+   extraLevels=[[target,"Widerstand"]];
   }
   if(i===6){
    const confirmations=2+draw(3), sequence=[[105,110,104,108],[108,112,107,111],[111,113,109,112],[112,114,110,113]];
@@ -522,12 +543,41 @@ function dailyLearningCases(day){
   const tail=prelude[prelude.length-1];
   tail[1]=Math.max(tail[1],opening);tail[2]=Math.min(tail[2],opening);tail[3]=opening;
   const bars=[...prelude,...spec.base,...lastBars].map(b=>b.map(price));
-  const levels=[...spec.levels,...(t.levels||[])].map(([value,label])=>[price(value),label]);
+  const levels=[...spec.levels,...extraLevels].map(([value,label])=>[price(value),label]);
   const last=bars[bars.length-1];
   return {market:markets[draw(markets.length)]+" · "+spec.tf,title:spec.title,
     text:moveText(context+" "+detail),description:spec.tf+"-Übung mit "+bars.length+" fiktiven Kerzen. "+levels.map(([v,label])=>label+": "+v).join(". ")+". Letzte Kerze: Hoch "+last[1]+", Tief "+last[2]+", Schluss "+last[3]+".",
     bars,levels,zone:spec.zone?.map(price),answer:t.answer,why:moveText(why)};
- });
+ }
+ const pool=cases.map((spec,i)=>buildCase(spec,i));
+ const order=seeded(71);
+ for(let i=pool.length-1;i>0;i--){
+  const j=order(i+1);
+  [pool[i],pool[j]]=[pool[j],pool[i]];
+ }
+ const selected=pool.slice(0,10);
+ // A training set should practise all three choices. Replace a duplicate outcome,
+ // never a unique one, if the shuffled sample missed an available category.
+ for(const answer of [0,1,2]){
+  if(selected.some(c=>c.answer===answer))continue;
+  const duplicate=c=>selected.filter(other=>other.answer===c.answer).length>1;
+  const fullRange=spec=>new Set(spec.twists.map(t=>t.answer)).size===3;
+  const unused=cases.findIndex(s=>fullRange(s)&&!selected.some(c=>c.title===s.title));
+  if(unused!==-1){
+   const indices=selected.flatMap((c,i)=>duplicate(c)?[i]:[]);
+   selected[indices[order(indices.length)]]=buildCase(cases[unused],unused,answer);
+  }else{
+   // If all four full-range topics are selected and an answer is missing,
+   // at least one of the four has a duplicate outcome that can be changed.
+   const eligible=selected.flatMap((c,i)=>{
+    const spec=cases.findIndex(s=>s.title===c.title);
+    return duplicate(c)&&fullRange(cases[spec])?[[i,spec]]:[];
+   });
+   const [i,spec]=eligible[order(eligible.length)];
+   selected[i]=buildCase(cases[spec],spec,answer);
+  }
+ }
+ return selected;
 }
 function initLearning(host){
  const choices=["Einsteigen","Abwarten","Auslassen"];
