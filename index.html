@@ -596,7 +596,7 @@ function makeVisualLessons(){
   return text(x+75,23,label,blue,"middle")+line(x+6,y(104),x+143,y(104),true)+text(x+141,y(104)-5,"104",yellow,"end")+
     candle(x+30,y,[101,103,100,102])+candle(x+60,y,[102,104,101,103])+candle(x+90,y,[103,107,102,106])+
     line(x+6,150,x+143,150)+box(x+14,150-25,25,25)+box(x+55,150-25,25,25)+box(x+96,150-v*.25,25,v*.25,mint)+
-    text(x+135,140,String(v),mint,"end");
+    text(x+108,144-v*.25,String(v),mint,"middle");
  };
  const profile=[["102",60],["101",150],["100",90]].map(([price,v],i)=>{
   const y=56+i*33;
@@ -626,7 +626,7 @@ function makeVisualLessons(){
    source:["CME: Handelsvolumen einordnen","https://www.cmegroup.com/education/courses/introduction-to-futures/what-is-volume"]},
   {name:"Volumenbalken oder Volumenprofil?",
    aria:"Dieselben 300 Kontrakte auf zwei Arten: nach Kerze 80, 100, 120; nach Kursmarke 100, 101, 102 jeweils 90, 150, 60. Der POC liegt bei Kursmarke 101.",
-   svg:text(20,22,"Nach M5-Kerze",blue)+text(185,22,"Nach Kursmarke",blue)+line(169,33,169,144)+line(16,144,157,144)+byCandle+profile+text(235,163,"POC = Kursmarke 101",mint),
+   svg:text(20,22,"Nach M5-Kerze",blue)+text(185,22,"Nach Kursmarke",blue)+line(169,33,169,144)+line(16,144,157,144)+byCandle+profile+text(342,163,"POC = Kursmarke 101",mint,"end"),
    seen:"Links: In welcher Kerze wurde wie viel gehandelt? Rechts: An welcher Kursmarke wurde wie viel gehandelt? Beide Bilder zählen dieselben 300 Kontrakte, nur anders sortiert.",
    meaning:"Bei 101 Punkten wurden mit 150 Kontrakten die meisten umgesetzt. Diese Kursmarke ist hier der POC (Point of Control). Er beschreibt den gewählten Zeitraum, nicht die nächste Kursrichtung.",
    question:"Ist der POC der Preis der Kerze mit dem höchsten Balken?",
