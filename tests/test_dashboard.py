@@ -499,6 +499,35 @@ class Dashboard(unittest.TestCase):
         self.assertNotIn('Alter Artikel',self.page.locator('#marketScanner').inner_text())
         self.assertEqual(self.errors,[])
 
+    def test_visual_lessons_are_offline_clear_and_keep_chart_training(self):
+        from playwright.sync_api import expect
+        self.page.set_viewport_size({'width':320,'height':800})
+        self.page.context.set_offline(True)
+        self.page.get_by_role('tab',name='◇ Lernen').click()
+        view=self.page.locator('#labView-lernen')
+        practice=view.locator('#learnExercises')
+        expect(practice.get_by_text('Fall 1 / 10')).to_be_visible()
+        view.get_by_role('button',name='Schaubilder',exact=True).click()
+        lessons=view.get_by_role('region',name='Schaubilder und Lektionen')
+        expect(practice).to_be_hidden()
+        picker=lessons.get_by_role('combobox',name='Lektion')
+        self.assertEqual(picker.locator('option').count(),5)
+        for i,sample in enumerate(['45, 80 und 60','50 und rechts 150','Der POC liegt bei Kursmarke 101','A sticht mit dem Docht','40 US-Dollar für einen MES']):
+            picker.select_option(str(i))
+            expect(lessons.get_by_role('img')).to_have_accessible_name(re.compile(re.escape(sample)))
+            expect(lessons.locator('details > p')).to_be_hidden()
+            self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
+        lessons.get_by_text('Antwort anzeigen',exact=True).click()
+        expect(lessons.locator('details > p')).to_contain_text('schon vor Kosten über dem Limit')
+        expect(lessons.get_by_role('link',name=re.compile('Kontraktdaten'))).to_have_attribute('rel','noopener noreferrer')
+        view.get_by_role('button',name='Marktbriefing',exact=True).click()
+        expect(lessons).to_be_hidden()
+        expect(view.get_by_text('Ohne Verbindung ist kein aktuelles Briefing abrufbar.')).to_be_visible()
+        view.get_by_role('button',name='Chart-Training',exact=True).click()
+        expect(practice.get_by_text('Fall 1 / 10')).to_be_visible()
+        expect(practice.get_by_text('Einstieg im M5:',exact=True)).to_be_visible()
+        self.assertEqual(self.errors,[])
+
     def test_learning_briefing_is_dated_and_separate_from_chart(self):
         from playwright.sync_api import expect
         self.page.route('**/market_briefing.json*',lambda route:route.fulfill(json={
