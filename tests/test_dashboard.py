@@ -418,11 +418,37 @@ class Dashboard(unittest.TestCase):
         first=day_cases(before,'04.12.2026')
         self.assertEqual(first,day_cases(before,'04.12.2026'))
         second=day_cases(after,'05.12.2026')
-        self.assertEqual(set(first), set(second))
-        for title in first:
+        self.assertNotEqual(list(first),list(second))
+        for title in first.keys() & second.keys():
             self.assertNotEqual(first[title][0],second[title][0])
-            self.assertNotEqual(first[title][2],second[title][2])
         self.assertEqual(self.errors,[])
+
+    def test_daily_learning_varies_weekly_topics_and_decisions(self):
+        from datetime import date, timedelta
+        src=self.page.locator('#labTabScript').text_content()
+        start=src.index('function dailyLearningCases(')
+        stop=src.index('function initLearning(',start)
+        days=[(date(2026,12,5)+timedelta(days=i)).isoformat() for i in range(366)]
+        sets=self.page.evaluate('(days) => { '+src[start:stop]+' return days.map(dailyLearningCases); }',days)
+        keys=[]
+        topics=[]
+        by_topic={}
+        for cases in sets:
+            self.assertEqual(len(cases),10)
+            self.assertEqual(len({c['title'] for c in cases}),10)
+            self.assertEqual({c['answer'] for c in cases},{0,1,2})
+            keys.append(tuple(c['answer'] for c in cases))
+            topics.append(frozenset(c['title'] for c in cases))
+            for c in cases:
+                self.assertTrue(c['why'])
+                self.assertTrue(all(low<=min(op,cl)<=max(op,cl)<=high for op,high,low,cl in c['bars']))
+                self.assertTrue(all(a[3]==b[0] for a,b in zip(c['bars'],c['bars'][1:])))
+                by_topic.setdefault(c['title'],set()).add(c['answer'])
+        for i in range(len(sets)-6):
+            self.assertGreaterEqual(len(set(keys[i:i+7])),6)
+            self.assertGreaterEqual(len(set(topics[i:i+7])),4)
+        self.assertGreaterEqual(len(by_topic),14)
+        self.assertGreaterEqual(sum(len(v)==3 for v in by_topic.values()),4)
 
     def test_scanner_marks_only_recent_sourced_market_news(self):
         from datetime import datetime, timedelta
