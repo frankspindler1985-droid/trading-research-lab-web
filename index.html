@@ -398,6 +398,12 @@ showUpdateState();
 #labView-lernen .learnResult p{margin:4px 0}
 #labView-lernen .learnNav{margin-top:12px}
 #labView-lernen .learnSwitch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#labView-lernen .learnLessonLabel{display:block;color:#adc6f6;font-weight:650;margin-bottom:4px}
+#labView-lernen .learnLessonPicker{width:100%;min-height:44px;background:#1a293e;color:#eef5ff;border:1px solid #58749e;border-radius:8px;padding:7px;font:inherit}
+#labView-lernen .learnLessonBody{margin-top:14px}
+#labView-lernen .learnLessonCheck{padding:10px;background:#1b3444;border:1px solid #486b7d;border-radius:8px}
+#labView-lernen .learnLessonCheck summary{cursor:pointer;min-height:28px;color:#d9ecff;font-weight:650}
+#labView-lernen .learnLessonSource a{color:#bedbff;font-size:13px;text-decoration:underline}
 #labView-lernen .learnBriefList{list-style:none;padding:0;margin:6px 0 0}
 #labView-lernen .learnBriefItem{padding:10px 0;border-top:1px solid #354969;overflow-wrap:anywhere}
 #labView-lernen .learnBriefItem a{color:#bedbff;font-size:13px;text-decoration:underline}
@@ -568,17 +574,127 @@ function initLearning(host){
  render();
 }
 
+function makeVisualLessons(){
+ const section=element("section","learnCard");
+ section.id="learnVisual";section.hidden=true;
+ section.setAttribute("aria-label","Schaubilder und Lektionen");
+ const text=(x,y,s,color="#d4e0f5",anchor="start")=>'<text x="'+x+'" y="'+y+'" fill="'+color+'" text-anchor="'+anchor+'" font-size="12">'+s+'</text>';
+ const line=(x,y,x2,y2,dashed=false)=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(dashed?'#f7d688':'#607697')+'"'+(dashed?' stroke-dasharray="4 4"':'')+'/>';
+ const box=(x,y,w,h,fill="#85abf4")=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+fill+'"/>';
+ function candle(x,y,[open,high,low,close]){
+  const c=close>=open?"#6ee7b7":"#ff9bb5";
+  return '<line x1="'+x+'" x2="'+x+'" y1="'+y(high)+'" y2="'+y(low)+'" stroke="'+c+'" stroke-width="2"/>'+
+    box(x-8,Math.min(y(open),y(close)),16,Math.max(3,Math.abs(y(open)-y(close))),c);
+ }
+ const blue="#adc7fd", mint="#8be7c5", yellow="#f7d688";
+ const bars=[45,80,60].map((v,i)=>{
+  const x=75+i*105, h=v*.95;
+  return box(x-23,128-h,46,h)+text(x,121-h,String(v),blue,"middle")+text(x,147,"Kerze "+(i+1),blue,"middle");
+ }).join("");
+ const breakout=(x,v,label)=>{
+  const y=p=>94-(p-100)*9;
+  return text(x+75,23,label,blue,"middle")+line(x+6,y(104),x+143,y(104),true)+text(x+141,y(104)-5,"104",yellow,"end")+
+    candle(x+30,y,[101,103,100,102])+candle(x+60,y,[102,104,101,103])+candle(x+90,y,[103,107,102,106])+
+    line(x+6,150,x+143,150)+box(x+14,150-25,25,25)+box(x+55,150-25,25,25)+box(x+96,150-v*.25,25,v*.25,mint)+
+    text(x+135,140,String(v),mint,"end");
+ };
+ const profile=[["102",60],["101",150],["100",90]].map(([price,v],i)=>{
+  const y=56+i*33;
+  return text(184,y+10,price,blue)+box(216,y,v*.72,14,i===1?mint:blue)+text(222+v*.72,y+12,String(v),i===1?mint:blue);
+ }).join("");
+ const byCandle=[80,100,120].map((v,i)=>{
+  const x=28+i*43, h=v*.57;
+  return box(x,144-h,22,h)+text(x+11,138-h,String(v),blue,"middle")+text(x+11,160,String(i+1),blue,"middle");
+ }).join("");
+ const wy=p=>125-(p-98)*11;
+ const lessons=[
+  {name:"Was ein Volumenbalken zeigt",
+   aria:"Drei M5-Volumenbalken: 45, 80 und 60 gehandelte Kontrakte. Der zweite Balken ist der höchste.",
+   svg:text(14,19,"Gehandelte Kontrakte pro M5-Kerze",blue)+line(20,128,340,128)+bars,
+   seen:"Jeder Balken gehört zu einer Fünf-Minuten-Kerze. In der zweiten wurden 80 Kontrakte umgesetzt, in der ersten 45 und in der dritten 60.",
+   meaning:"Mehr Volumen heißt mehr gehandelte Kontrakte. Aus einem normalen Volumenbalken liest du nicht ab, welche Seite aggressiver gehandelt hat. Ein Kauf und der passende Verkauf zählen zusammen als ein gehandelter Kontrakt.",
+   question:"Ist der höchste Balken automatisch ein Kaufsignal?",
+   answer:"Nein. Der Balken zeigt nur die Handelsaktivität. Ob dein Setup passt, prüfst du am Kursverlauf.",
+   source:["CME: Was ist Volumen?","https://www.cmegroup.com/education/courses/introduction-to-futures/what-is-volume"]},
+  {name:"Gleicher Ausbruch, anderes Volumen",
+   aria:"Links und rechts dieselben drei M5-Kerzen mit Schluss bei 106 über der Kursmarke 104. Die Ausbruchskerze handelt links 50 und rechts 150 Kontrakte.",
+   svg:breakout(14,50,"A · 50 Kontrakte")+breakout(189,150,"B · 150 Kontrakte")+line(180,17,180,153)+text(180,170,"Oben: Kurs · unten: Volumen je Kerze",blue,"middle"),
+   seen:"In beiden Beispielen schließt M5 bei 106 Punkten über der Marke bei 104. A handelt in der Ausbruchskerze 50 Kontrakte, B handelt 150. Die Vergleichsbalken davor liegen bei jeweils 100.",
+   meaning:"B wurde stärker gehandelt. Ob die Marke beim Rücklauf hält, steht damit noch nicht fest. Für einen fairen Vergleich nimm dasselbe Instrument und eine vergleichbare Tageszeit. ES, MES und Börsenfeeds nicht einfach zusammenwerfen.",
+   question:"Welcher Ausbruch hält sicher?",
+   answer:"Keiner ist allein durch das Volumen bestätigt. Falls dein Plan einen M5-Rücktest verlangt, fehlt er in beiden Bildern.",
+   source:["CME: Handelsvolumen einordnen","https://www.cmegroup.com/education/courses/introduction-to-futures/what-is-volume"]},
+  {name:"Volumenbalken oder Volumenprofil?",
+   aria:"Dieselben 300 Kontrakte auf zwei Arten: nach Kerze 80, 100, 120; nach Kursmarke 100, 101, 102 jeweils 90, 150, 60. Der POC liegt bei Kursmarke 101.",
+   svg:text(20,22,"Nach M5-Kerze",blue)+text(185,22,"Nach Kursmarke",blue)+line(169,33,169,144)+line(16,144,157,144)+byCandle+profile+text(235,163,"POC = Kursmarke 101",mint),
+   seen:"Links: In welcher Kerze wurde wie viel gehandelt? Rechts: An welcher Kursmarke wurde wie viel gehandelt? Beide Bilder zählen dieselben 300 Kontrakte, nur anders sortiert.",
+   meaning:"Bei 101 Punkten wurden mit 150 Kontrakten die meisten umgesetzt. Diese Kursmarke ist hier der POC (Point of Control). Er beschreibt den gewählten Zeitraum, nicht die nächste Kursrichtung.",
+   question:"Ist der POC der Preis der Kerze mit dem höchsten Balken?",
+   answer:"Nein. Der höchste Balken links gehört zur dritten Kerze. Der POC rechts gehört zur Kursmarke 101.",
+   source:["TradingView: Grundlagen des Volumenprofils","https://de.tradingview.com/support/solutions/43000502040/"]},
+  {name:"Docht ist nicht Schluss",
+   aria:"Zwei M5-Kerzen an der fiktiven Kursmarke 104. A sticht mit dem Docht über 104 und schließt bei 102. B schließt bei 106.",
+   svg:line(30,wy(104),330,wy(104),true)+text(330,wy(104)-5,"104 Punkte",yellow,"end")+
+       candle(100,wy,[100,107,99,102])+candle(240,wy,[101,108,100,106])+
+       text(100,151,"A · Schluss 102",blue,"middle")+text(240,151,"B · Schluss 106",mint,"middle"),
+   seen:"Beide M5-Kerzen waren kurz über 104 Punkten. A schließt bei 102, also unter der Marke. B schließt bei 106, also darüber.",
+   meaning:"H4/H1 bringt dich mit dem Alarm an den Chart. Wenn dein M5-Plan einen Schluss über 104 verlangt, erfüllt nur B diese Bedingung. Ist zusätzlich ein Rücktest nötig, wartest du darauf.",
+   question:"Erfüllt der Docht von A die Regel?",
+   answer:"Nein. Gefordert war der Schluss einer fertigen M5-Kerze über 104 Punkten, nicht nur eine Berührung."},
+  {name:"Stop-Abstand bestimmt Positionsgröße",
+   aria:"MES-Beispiel: fiktiver Einstieg 6000, Stop 5992, Abstand acht Punkte. Bei fünf US-Dollar je Punkt sind das 40 US-Dollar für einen MES oder 80 US-Dollar für zwei, jeweils vor Kosten.",
+   svg:text(14,19,"MES · Beispielkurs in Punkten",blue)+line(62,71,298,71)+line(62,65,62,77)+line(298,65,298,77)+
+       text(62,55,"5.992 · Stop",yellow,"middle")+text(298,55,"6.000 · Einstieg",blue,"middle")+text(180,91,"8 Punkte Abstand",blue,"middle")+
+       box(19,111,144,42,"#284869")+box(197,111,144,42,"#284869")+text(91,136,"1 MES · 40 $",mint,"middle")+text(269,136,"2 MES · 80 $",mint,"middle"),
+   seen:"Der fiktive Einstieg bei 6.000 und der Stop bei 5.992 liegen acht Punkte auseinander. Beim MES sind das 8 × 5 US-Dollar = 40 US-Dollar pro Kontrakt, vor Kosten.",
+   meaning:"Die Kursstruktur bestimmt, wo der Stop hingehört. Der Stop-Abstand bestimmt mit der Positionsgröße das geplante Risiko. Gebühren und eine schlechtere Ausführung am Stop können den Verlust erhöhen.",
+   question:"Dein Übungslimit liegt bei 35 US-Dollar. Passt ein MES?",
+   answer:"Nein, ein Kontrakt liegt schon vor Kosten über dem Limit. In diesem Beispiel lässt du den Trade aus, statt den Stop näher zu setzen.",
+   source:["CME: Kontraktdaten für den MES","https://www.cmegroup.com/markets/equities/sp/micro-e-mini-sandp-500.contractSpecs.html"]}
+ ];
+ const label=element("label","learnLessonLabel","Lektion");
+ label.htmlFor="learnLessonPicker";
+ const picker=element("select","learnLessonPicker");picker.id="learnLessonPicker";
+ lessons.forEach((lesson,i)=>{
+  const option=element("option","",(i+1)+". "+lesson.name);option.value=String(i);picker.append(option);
+ });
+ const body=element("div","learnLessonBody");
+ function render(){
+  const lesson=lessons[Number(picker.value)];
+  const figure=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  figure.setAttribute("viewBox","0 0 360 177");figure.setAttribute("class","learnChart");
+  figure.setAttribute("role","img");figure.setAttribute("aria-label",lesson.aria);
+  figure.innerHTML=lesson.svg;
+  const block=(heading,copy)=>{
+   const p=element("p");p.append(element("strong","",heading+" "),document.createTextNode(copy));return p;
+  };
+  const practice=element("details","learnLessonCheck");
+  practice.append(element("summary","","Antwort anzeigen"),element("p","",lesson.answer));
+  body.replaceChildren(element("h3","",lesson.name),element("div","learnNote","Schaubild · fiktive Übungswerte"),figure,
+   block("Was du siehst:",lesson.seen),block("Was das für dich heißt:",lesson.meaning),element("h4","",lesson.question),practice);
+  if(lesson.source){
+   const source=element("a","",lesson.source[0]+" ↗");
+   source.href=lesson.source[1];source.target="_blank";source.rel="noopener noreferrer";
+   const footer=element("p","learnLessonSource");footer.append(source);body.append(footer);
+  }
+ }
+ picker.addEventListener("change",render);
+ section.append(label,picker,body);render();return section;
+}
+
 function initLearningBriefing(learning,chart){
  const switches=element("div","learnSwitch");
- const tabs=["Chart-Training","Marktbriefing"].map(label=>{
+ const tabs=["Chart-Training","Schaubilder","Marktbriefing"].map(label=>{
   const b=element("button","btn",label);b.type="button";switches.append(b);return b;
  });
+ const visual=makeVisualLessons();
  const brief=element("section","learnCard");
  brief.id="learnBriefing";brief.hidden=true;
  chart.id="learnExercises";
  chart.className="learnExercises";
- tabs.forEach((b,i)=>b.setAttribute("aria-controls",i===0?chart.id:brief.id));
- learning.append(switches,chart,brief);
+ const panels=[chart,visual,brief];
+ tabs.forEach((b,i)=>b.setAttribute("aria-controls",panels[i].id));
+ learning.append(switches,...panels);
  const status=element("p","learnNote");status.setAttribute("role","status");
  const reload=element("button","btn mini","Briefing aktualisieren");reload.type="button";
  const list=element("ul","learnBriefList");
@@ -622,9 +738,9 @@ function initLearningBriefing(learning,chart){
   }finally{busy=false}
  }
  function choose(i){
-  chart.hidden=i!==0;brief.hidden=i!==1;
+  panels.forEach((panel,j)=>panel.hidden=i!==j);
   tabs.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
-  if(i===1)load();
+  if(i===2)load();
  }
  tabs.forEach((b,i)=>b.addEventListener("click",()=>choose(i)));
  reload.addEventListener("click",()=>load(true));
@@ -656,8 +772,9 @@ const calendar=makeView('calendar','Wirtschaftskalender','');
 const performance=makeView('performance','Performance','');
 
 const setups=makeView('setups','Markt-Scanner','');
-const learning=makeView('lernen','Chart-Training','H4 oder H1 sagt dir, wann du hinschaust. Über den Einstieg entscheidest du erst im M5. Alle Alarme und Kurse hier sind fiktiv.');
+const learning=makeView('lernen','Lernen','Üben und nachschlagen. Die Lerncharts zeigen fiktive Beispiele.');
 const chartTraining=element('div');
+chartTraining.append(element('p','learnNote','H4 oder H1 sagt dir, wann du hinschaust. Über den Einstieg entscheidest du erst im M5.'));
 initLearning(chartTraining);
 initLearningBriefing(learning,chartTraining);
 const taxes=makeView('taxes','Steuern','');
