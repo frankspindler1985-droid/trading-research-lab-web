@@ -1,12 +1,12 @@
 {
   "date": "2026-12-05",
-  "updated_at": "2026-12-05T13:20:20.111Z",
+  "updated_at": "2026-12-05T15:04:54.345Z",
   "items": [
     {
-      "label": "Bitcoin · Samstag, 14:00 Uhr",
-      "text": "Die letzte geprüfte Stundenkerze auf Coinbase Spot schloss bei 41.257 US-Dollar. Das waren rund 10,2 % weniger als zur Eröffnung des Samstagshandels um 00:00 Uhr deutscher Zeit, kein Vergleich mit dem Freitagsschluss.",
+      "label": "Bitcoin · Samstag, 16:00 Uhr",
+      "text": "Die geschlossene Stundenkerze auf Coinbase Spot lag bei 42.884 US-Dollar. Das waren 3,9 % mehr als um 14:00 Uhr, aber noch 6,6 % weniger als zum Tagesstart um 00:00 Uhr. Alle Zeiten sind deutsche Zeit.",
       "source_name": "Coinbase Exchange",
-      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600&start=2026-12-04T23%3A00%3A00Z&end=2026-12-05T13%3A00%3A00Z"
+      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600&start=2026-12-04T23%3A00%3A00Z&end=2026-12-05T15%3A00%3A00Z"
     },
     {
       "label": "US-Arbeitsmarkt · Bericht vom 4. Dezember",
