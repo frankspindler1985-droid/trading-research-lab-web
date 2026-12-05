@@ -1,23 +1,44 @@
 {
   "date": "2026-12-05",
+  "updated_at": "2026-12-05T13:20:20.111Z",
   "items": [
     {
-      "label": "Bitcoin",
-      "text": "BTC schloss den Freitag auf Coinbase bei 45.443 US-Dollar, 13,9 % unter dem Vortagesschluss (UTC).",
+      "label": "Bitcoin · Samstag, 14:00 Uhr",
+      "text": "Die letzte geprüfte Stundenkerze auf Coinbase Spot schloss bei 41.257 US-Dollar. Das waren rund 10,2 % weniger als zur Eröffnung des Samstagshandels um 00:00 Uhr deutscher Zeit, kein Vergleich mit dem Freitagsschluss.",
       "source_name": "Coinbase Exchange",
-      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=2026-12-03T00:00:00Z&end=2026-12-05T00:00:00Z"
+      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600&start=2026-12-04T23%3A00%3A00Z&end=2026-12-05T13%3A00%3A00Z"
     },
     {
-      "label": "US-Arbeitsmarkt",
-      "text": "Im November gab es 6.000 weniger Stellen außerhalb der Landwirtschaft als im Vormonat. Die Arbeitslosenquote lag bei 4,0 %.",
+      "label": "US-Arbeitsmarkt · Bericht vom 4. Dezember",
+      "text": "Im November gab es 6.000 weniger Stellen außerhalb der Landwirtschaft, bei einer Arbeitslosenquote von 4,0 %. In den vorherigen zwölf Monaten waren im Schnitt 67.000 Stellen pro Monat hinzugekommen.",
       "source_name": "U.S. Bureau of Labor Statistics",
       "source_url": "https://www.bls.gov/news.release/archives/empsit_12042026.htm"
     },
     {
-      "label": "Fed-Zinsentscheid",
-      "text": "Die Fed tagt am 8. und 9. Dezember. Der Zinsentscheid ist für Mittwoch um 20 Uhr deutscher Zeit angekündigt.",
+      "label": "Fed · Mittwoch, 9. Dezember",
+      "text": "Der Zinsentscheid ist für 20:00 Uhr deutscher Zeit angekündigt, die Pressekonferenz für 20:30 Uhr. Beschluss und anschließende Erläuterung sind zwei getrennte Termine.",
       "source_name": "Federal Reserve",
       "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
+    },
+    {
+      "label": "Brent-Öl · US-Energieausblick am 8. Dezember",
+      "text": "Am Dienstag publiziert die EIA ihren nächsten kurzfristigen Energieausblick. Darin aktualisiert sie ihre Einschätzung zu Angebot, Nachfrage und Ölpreisen.",
+      "source_name": "US Energy Information Administration",
+      "source_url": "https://www.eia.gov/outlooks/steo/release_schedule.php"
+    }
+  ],
+  "extra_items": [
+    {
+      "label": "Nvidia · Pflichtmeldung vom 4. Dezember",
+      "text": "Nvidia meldete der SEC, dass der Quartalsbericht nicht fristgerecht eingereicht wird. Das Unternehmen identifizierte wesentliche Schwächen in internen Kontrollen; das ist eine Unternehmensmeldung, kein neues Kurssignal.",
+      "source_name": "SEC EDGAR",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000095/q3fy27nt10-q.htm"
+    },
+    {
+      "label": "US-Inflation · Donnerstag, 10. Dezember",
+      "text": "Der Verbraucherpreisindex für November erscheint um 14:30 Uhr deutscher Zeit. Die Veröffentlichung folgt einen Tag nach dem Fed-Entscheid.",
+      "source_name": "U.S. Bureau of Labor Statistics",
+      "source_url": "https://www.bls.gov/schedule/news_release/cpi.htm"
     }
   ]
 }
