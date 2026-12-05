@@ -1,6 +1,7 @@
 """Offline Chromium checks. Requires Python Playwright and a Chromium executable."""
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import unittest
@@ -373,16 +374,19 @@ class Dashboard(unittest.TestCase):
         expect(view.locator('#learnResult')).to_be_hidden()
         view.get_by_role('button',name='Abwarten',exact=True).click()
         expect(view.locator('#learnResult')).to_contain_text('Passt zu den Übungsregeln')
-        expect(view.locator('#learnResult')).to_contain_text('H1-Trigger fehlt')
+        expect(view.locator('#learnResult')).to_contain_text('Der Alarm allein reicht nicht')
+        expect(view.get_by_text('Alarm im H1:',exact=True)).to_be_visible()
+        expect(view.get_by_text('Einstieg im M5:',exact=True)).to_be_visible()
+        expect(view.get_by_role('img')).to_have_accessible_name(re.compile('Fiktiver M5-Chart'))
         view.get_by_role('button',name='Nächster Fall').click()
-        expect(view.get_by_text('Solana · H1')).to_be_visible()
+        expect(view.get_by_text('Solana · M5')).to_be_visible()
         expect(view.locator('#learnResult')).to_be_hidden()
         view.get_by_role('button',name='Nächster Fall').click()
-        expect(view.get_by_text('Brent-Öl · H1')).to_be_visible()
+        expect(view.get_by_text('Brent-Öl · M5')).to_be_visible()
         view.get_by_role('button',name='Einsteigen',exact=True).click()
         expect(view.locator('#learnResult')).to_contain_text('Auslassen')
         view.get_by_role('button',name='Neu starten').click()
-        expect(view.get_by_text('Bitcoin · H1')).to_be_visible()
+        expect(view.get_by_text('Bitcoin · M5')).to_be_visible()
         expect(view.locator('#learnResult')).to_be_hidden()
         self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
         self.assertEqual(self.errors,[])
@@ -404,6 +408,8 @@ class Dashboard(unittest.TestCase):
                 title=view.locator('#learnTitle').inner_text()
                 chart=view.locator('.learnChart').inner_html()
                 prompt=view.locator('.learnChart + p').inner_text()
+                self.assertIn('Einstieg im M5:',prompt)
+                expect(view.get_by_text(re.compile(r'^Alarm im H[14]:$'))).to_be_visible()
                 view.get_by_role('button',name='Abwarten',exact=True).click()
                 expect(view.locator('#learnResult')).to_be_visible()
                 cases[title]=(chart,prompt,view.locator('#learnResult').inner_text())
@@ -429,7 +435,7 @@ class Dashboard(unittest.TestCase):
         start=src.index('function dailyLearningCases(')
         stop=src.index('function initLearning(',start)
         days=[(date(2026,12,5)+timedelta(days=i)).isoformat() for i in range(366)]
-        sets=self.page.evaluate('(days) => { '+src[start:stop]+' return days.map(dailyLearningCases); }',days)
+        sets=self.page.evaluate('(days) => { '+src[start:stop]+' return days.map(day=>dailyLearningCases(day)); }',days)
         keys=[]
         topics=[]
         by_topic={}
@@ -440,7 +446,19 @@ class Dashboard(unittest.TestCase):
             keys.append(tuple(c['answer'] for c in cases))
             topics.append(frozenset(c['title'] for c in cases))
             for c in cases:
+                self.assertIn(c['alarmTf'], {'H1','H4'})
+                self.assertIn(' · M5', c['market'])
+                self.assertIn('Punkten', c['entryRule'])
+                self.assertIn('M5-Kerze', c['invalidationRule'])
+                self.assertIn('Punkten', c['invalidationRule'])
                 self.assertTrue(c['why'])
+                prices=dict((label,price) for price,label in c['levels'])
+                last=c['bars'][-1][-1]
+                side=1 if c['direction']=='Long' else -1
+                if c['answer']==0:
+                    self.assertGreater((last-prices['M5-Einstiegsmarke'])*side,0)
+                if c['answer']==2 and not c['riskRule']:
+                    self.assertLess((last-prices['Idee ungültig'])*side,0)
                 self.assertTrue(all(low<=min(op,cl)<=max(op,cl)<=high for op,high,low,cl in c['bars']))
                 self.assertTrue(all(a[3]==b[0] for a,b in zip(c['bars'],c['bars'][1:])))
                 by_topic.setdefault(c['title'],set()).add(c['answer'])
