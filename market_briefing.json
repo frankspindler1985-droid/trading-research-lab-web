@@ -1,12 +1,12 @@
 {
   "date": "2026-12-06",
-  "updated_at": "2026-12-06T06:56:41Z",
+  "updated_at": "2026-12-06T14:56:15.705Z",
   "items": [
     {
-      "label": "Bitcoin · Sonntag, 07:00 Uhr",
-      "text": "BTC/USD schloss die Stunde bis 07:00 Uhr deutscher Zeit auf Coinbase Spot bei 43.927 US-Dollar. Das sind 2,6 % mehr als zur Eröffnung um 00:00 Uhr (42.834 US-Dollar), aber 0,9 % weniger als beim Stundenschluss am Samstag um 19:00 Uhr.",
+      "label": "Bitcoin · Sonntag, 15:00 Uhr",
+      "text": "BTC/USD schloss die Stunde bis 15:00 Uhr deutscher Zeit auf Coinbase Spot bei 46.017 US-Dollar, 4,8 % über dem Stundenschluss um 07:00 Uhr (43.927 US-Dollar). In der Stunde bis 14:00 Uhr hatte der Kurs kurz 47.268 US-Dollar erreicht und einen Teil des Anstiegs danach wieder abgegeben.",
       "source_name": "Coinbase Exchange",
-      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600&start=2026-12-05T17%3A00%3A00Z&end=2026-12-06T06%3A00%3A00Z"
+      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600&start=2026-12-06T05%3A00%3A00Z&end=2026-12-06T14%3A00%3A00Z"
     },
     {
       "label": "Fed · Mittwoch, 9. Dezember",
@@ -29,10 +29,10 @@
   ],
   "extra_items": [
     {
-      "label": "US-Arbeitsmarkt · Bericht vom 4. Dezember",
-      "text": "Im November gingen außerhalb der Landwirtschaft 6.000 Stellen verloren; die Arbeitslosenquote lag bei 4,0 %. Das Statistikamt korrigierte die Beschäftigungszuwächse für September und Oktober zusammen um 78.000 Stellen nach unten.",
-      "source_name": "U.S. Bureau of Labor Statistics",
-      "source_url": "https://www.bls.gov/news.release/archives/empsit_12042026.htm"
+      "label": "Nasdaq · Neuer Nachthandel ab Montag",
+      "text": "Die neue Nachtsitzung für US-Aktien an der Nasdaq soll am Montag um 03:00 Uhr deutscher Zeit starten. Der reguläre Aktienhandel beginnt weiterhin um 15:30 Uhr; die neue Sitzung ist nicht der Handelsstart der Index-Futures.",
+      "source_name": "Nasdaq Trader",
+      "source_url": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2026-77"
     },
     {
       "label": "Brent-Öl · US-Energieausblick am 8. Dezember",
