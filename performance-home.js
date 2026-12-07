@@ -278,81 +278,104 @@ function validatedM5(data,symbol,now=Date.now()){
     b.high<Math.max(b.open,b.close)||(i>0&&b.time-bars[i-1].time!==m5Step)))throw Error("M5");
  return {bars,expected};
 }
-function aggregateTriggerBars(bars,size){
- const groups=new Map();
- for(const x of bars){
-  const k=Math.floor(x.time/size)*size;
-  if(!groups.has(k))groups.set(k,[]);
-  groups.get(k).push(x);
- }
- return [...groups].flatMap(([time,x])=>x.length===size/m5Step&&x[0].time===time&&x.at(-1).time===time+size-m5Step?
-  [{time,open:x[0].open,close:x.at(-1).close,low:Math.min(...x.map(b=>b.low)),high:Math.max(...x.map(b=>b.high))}]:[]);
+const zoneFrames=[[240,"h4"],[60,"h1"]];
+function validatedZoneBars(bars,min,now=Date.now()){
+ const step=min*60000,end=Math.floor((now-10000)/step)*step;
+ if(!Array.isArray(bars)||bars.length<55||bars.length>105||
+   bars.some((b,i)=>b?.time!==end-(bars.length-i)*step||
+    ![b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)||
+    b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close)))return null;
+ return bars;
 }
-function autoTriggerZone(bars){
- if(bars.length<66)return {state:"missing"};
- const last=bars.at(-1), price=last.close, end=last.time+m5Step;
+function autoOrderBlock(bars,frames={}){
+ const missing=zoneFrames.filter(([,key])=>!frames[key]).map(([min])=>"H"+min/60);
+ if(bars.length<66||missing.length===2)return {state:"missing",missing};
+ const last=bars.at(-1),price=last.close,end=last.time+m5Step;
  const recentRanges=bars.slice(-12).map(b=>b.high-b.low).sort((a,b)=>a-b);
- const near=Math.min(price*.003,2*(recentRanges[5]+recentRanges[6])/2);
+ const near=Math.min(price*.003,recentRanges[5]+recentRanges[6]);
  const checks=[];
- for(const min of [30,15]){
-  const size=min*60000, grouped=aggregateTriggerBars(bars,size);
+ for(const [min,key] of zoneFrames){
+  const grouped=frames[key];
+  if(!grouped)continue;
+  const size=min*60000;
   for(const side of ["long","short"]){
    const long=side==="long", sign=long?1:-1;
    const seq=grouped.map(x=>({...x,o:x.open*sign,c:x.close*sign,h:long?x.high:-x.low,l:long?x.low:-x.high}));
    for(let i=4;i<seq.length-1;i++){
-    const p=seq[i], left=seq.slice(i-4,i), right=seq[i+1];
-    if(p.l>=seq[i-1].l||p.l>=right.l)continue;
-    const level=Math.max(...left.slice(-3).map(x=>x.h)), top=Math.min(p.o,p.c),width=top-p.l;
+    const p=seq[i],left=seq.slice(i-4,i),width=p.h-p.l;
+    // The block is the last opposite candle before a contiguous impulse.
+    if(!(p.c<p.o&&width>0))continue;
     const typical=left.reduce((n,x)=>n+x.h-x.l,0)/left.length;
-    if(!(width>0&&typical>0&&width<=1.5*typical))continue;
-    const confirmation=seq.slice(i+1,i+5).find(x=>x.c>level&&x.c-x.o>=.6*typical);
-    if(!confirmation||confirmation.c-top<width||end-confirmation.time-size>6*3600000)continue;
-    const start=confirmation.time+size;
-    const low=long?p.l:-top,high=long?top:-p.l;
+    if(!(typical>0&&width<=2*typical))continue;
+    let swing=null;
+    for(let j=i-1;j>=Math.max(1,i-12);j--){
+     if(seq[j].h>seq[j-1].h&&seq[j].h>seq[j+1].h){swing=seq[j].h;break;}
+    }
+    if(swing===null)continue;
+    let impulse=null;
+    const level=Math.max(swing,p.h);
+    for(let j=i+1;j<=Math.min(i+3,seq.length-1);j++){
+     const x=seq[j];
+     if(x.c<=x.o||x.l<p.l)break;
+     if(x.c>level){
+      if(x.c-p.c>=typical&&x.c-x.o>=.6*typical)impulse=x;
+      break;
+     }
+    }
+    if(!impulse)continue;
+    const start=impulse.time+size;
+    if(start>end||end-start>30*size)continue;
+    const low=long?p.l:-p.h,high=long?p.h:-p.l;
+    const losesZone=x=>long?x.close<low:x.close>high;
+    if(grouped.some(x=>x.time>=start&&losesZone(x)))continue;
     const subsequent=bars.filter(x=>x.time>=start);
-    if(subsequent.some(x=>long?x.close<low:x.close>high))continue;
+    if(subsequent.some(losesZone))continue;
     const touches=subsequent.filter(x=>x.low<=high&&x.high>=low);
-    if(touches.length&&end-(touches[0].time+m5Step)>60*60000)continue;
-    const m5=evaluateM5(bars,{low,high,start,side});
+    const latestTouch=touches.at(-1);
+    // M5 is used only for the recent reaction, never to construct the H1/H4 band.
+    const m5Start=Math.max(start,end-60*60000,bars[5].time);
+    const m5=evaluateM5(bars,{low,high,start:m5Start,side});
     if(m5.state==="invalid"||m5.state==="missing")continue;
     const distance=Math.max(low-price,price-high,0);
     const inside=price>=low&&price<=high;
-    if(!touches.length&&(long?price<low:price>high))continue;
     const state=m5.state==="confirmed"&&end-m5.at<=15*60000?"confirmed":
-     m5.state==="waiting"?"waiting":inside?"inside":touches.length?"touched":near>0&&distance<=near?"near":"away";
-    checks.push({state,side,low,high,min,start,distance,price,at:end,trigger:m5.trigger,stop:m5.stop,confirmedAt:m5.at});
+     m5.state==="waiting"?"waiting":inside?"inside":latestTouch&&latestTouch.time>=m5Start?"touched":near>0&&distance<=near?"near":"away";
+    checks.push({state,side,low,high,min,start,origin:p.time,distance,price,at:end,trigger:m5.trigger,stop:m5.stop,confirmedAt:m5.at,missing});
    }
   }
  }
  const priority={confirmed:0,waiting:1,inside:2,near:3,touched:4,away:5};
  checks.sort((a,b)=>priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
- return checks[0]??{state:"none",price,at:end};
+ return checks[0]??{state:missing.length?"partial":"none",price,at:end,missing};
 }
 const zoneHasTrigger=r=>(r.state==="waiting"||r.state==="confirmed")&&Number.isFinite(r.trigger);
-function zonePreview(bars,r){
+function zonePreview(bars,r,min){
+ const showTrigger=min===5&&zoneHasTrigger(r);
  const el=document.createElementNS("http://www.w3.org/2000/svg","svg");
- el.setAttribute("viewBox","0 0 300 94");el.setAttribute("class","zonePreview");
+ el.setAttribute("viewBox","0 0 300 94");el.setAttribute("class","zonePreview");el.dataset.minutes=String(min);
  el.setAttribute("role","img");
- el.setAttribute("aria-label","BingX: abgeschlossene 5-Minuten-Kerzen. Bernsteinfarbenes Band: Triggerzone."+(zoneHasTrigger(r)?" Gestrichelte Linie: M5-Kursmarke.":""));
+ el.setAttribute("aria-label","BingX: abgeschlossene "+min+"-Minuten-Kerzen. Bernsteinfarbenes Band: Orderblock."+(showTrigger?" Gestrichelte Linie: M5-Kursmarke.":""));
  const points=bars.slice(-30);
- const levels=zoneHasTrigger(r)?[r.low,r.high,r.trigger]:[r.low,r.high];
- const min=Math.min(...levels,...points.map(b=>b.low)),max=Math.max(...levels,...points.map(b=>b.high));
- const y=n=>88-82*(n-min)/(max-min);
+ const levels=showTrigger?[r.low,r.high,r.trigger]:[r.low,r.high];
+ const floor=Math.min(...levels,...points.map(b=>b.low)),ceil=Math.max(...levels,...points.map(b=>b.high));
+ const y=n=>88-82*(n-floor)/(ceil-floor);
  const svg=(tag,attrs)=>{
   const node=document.createElementNS(el.namespaceURI,tag);
   Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,v));el.append(node);return node;
  };
- svg("rect",{x:0,y:y(r.high),width:300,height:y(r.low)-y(r.high),fill:"#f6bf66","fill-opacity":".23"});
+ const born=points.findIndex(b=>b.time===r.origin);
+ const from=born>0?born*10:0;
+ svg("rect",{x:from,y:y(r.high),width:300-from,height:y(r.low)-y(r.high),fill:"#f6bf66","fill-opacity":".23"});
  for(const price of [r.low,r.high]){
   const yy=y(price);
-  svg("path",{d:"M0 "+yy+" H300",stroke:"#f6bf66","stroke-opacity":".75"});
+  svg("path",{d:"M"+from+" "+yy+" H300",stroke:"#f6bf66","stroke-opacity":".75"});
  }
  points.forEach((b,i)=>{
   const x=5+i*10,color=b.close>=b.open?"#79d9be":"#f2a2a3";
   svg("path",{d:"M"+x+" "+y(b.low)+" V"+y(b.high),stroke:color});
   svg("rect",{x:x-2.5,y:y(Math.max(b.open,b.close)),width:5,height:Math.max(1,y(Math.min(b.open,b.close))-y(Math.max(b.open,b.close))),fill:color});
  });
- if(zoneHasTrigger(r)){
+ if(showTrigger){
   const yy=y(r.trigger);
   svg("path",{d:"M0 "+yy+" H300",stroke:"#92bbff","stroke-dasharray":"4 3"});
   const at=points.findIndex(b=>b.time+m5Step===r.confirmedAt);
@@ -361,37 +384,55 @@ function zonePreview(bars,r){
  return el;
 }
 function mountAutoTriggerZones(section,host){
- const labels={near:"Triggerzone in Reichweite",inside:"In der Zone · Bestätigung fehlt",
-  touched:"Zone erreicht · kein aktueller Trigger",waiting:"In der Zone gewesen · M5-Bestätigung fehlt",
-  confirmed:"M5-Trigger bestätigt",away:"Zone noch entfernt",none:"Keine klare Triggerzone",missing:"Aktuelle M5-Daten fehlen"};
+ const labels={near:"Orderblock in Reichweite",inside:"Im Orderblock · Bestätigung fehlt",
+  touched:"Orderblock erreicht · kein aktueller Trigger",waiting:"Am Orderblock · M5-Bestätigung fehlt",
+  confirmed:"M5-Trigger bestätigt",away:"Orderblock noch entfernt",none:"Kein klarer H1-/H4-Orderblock",partial:"Orderblock-Prüfung unvollständig",missing:"Aktuelle Kerzendaten fehlen"};
  const fmt=x=>Number(x).toLocaleString("de-DE",{maximumFractionDigits:8});
  const rows=new Map(m5Markets.map(([id])=>{
   const box=document.createElement("div");box.className="scanZone";
-  box.setAttribute("aria-label","Automatische Triggerzone");
-  box.textContent="Triggerzone wird geprüft …";
+  box.setAttribute("aria-label","Automatischer Orderblock");
+  box.textContent="Orderblock wird geprüft …";
   return [id,box];
  }));
- function render(symbol,r,bars=[]){
+ function render(symbol,r,bars=[],frames={}){
   const box=rows.get(symbol),expanded=box.querySelector("details")?.open;box.dataset.state=r.state;
   const status=document.createElement("strong");status.textContent=labels[r.state];
   box.replaceChildren(status);
+  if(r.missing?.length){
+   const hint=document.createElement("small");hint.className="scanMicro";hint.textContent=r.missing.join(" / ")+"-Daten fehlen";
+   box.append(hint);
+  }
   if(!r.low)return;
   const side=r.side==="long",range=fmt(r.low)+" bis "+fmt(r.high)+" USDT";
-  box.append(zonePreview(bars,r));
+  const frame="H"+r.min/60,htf=frames[frame.toLowerCase()];
   const legend=document.createElement("small");legend.className="zoneLegend";
-  legend.textContent="▰ Zone: "+range;
-  box.append(legend);
-  if(zoneHasTrigger(r)){
-   const mark=document.createElement("small");mark.className="zoneTriggerMark";
-   mark.textContent="┄ M5-Kursmarke";
-   box.append(mark);
+  legend.textContent="▰ "+frame+"-Orderblock: "+range;
+  const header=document.createElement("div");header.className="zoneChartHeader";
+  const label=document.createElement("b"),switcher=document.createElement("button");
+  switcher.type="button";switcher.className="zoneSwitch";
+  const chart=document.createElement("div"),axis=document.createElement("small");
+  axis.className="zoneAxis";
+  const left=document.createElement("span"),right=document.createElement("span");axis.append(left,right);
+  const mark=document.createElement("small");mark.className="zoneTriggerMark";mark.textContent="┄ M5-Kursmarke";
+  function show(m5){
+   box.dataset.view=m5?"m5":"htf";
+   const min=m5?5:r.min,src=m5?bars:htf;
+   label.textContent=(m5?"M5":frame)+" · geschlossene Kerzen";
+   switcher.textContent=m5?frame+" zeigen":"M5 ansehen";
+   chart.replaceChildren(zonePreview(src,r,min));
+   left.textContent=when(src.slice(-30)[0].time);
+   right.textContent=when(src.at(-1).time+min*60000);
+   mark.hidden=!(m5&&zoneHasTrigger(r));
   }
+  switcher.addEventListener("click",()=>show(box.dataset.view!=="m5"));
+  header.append(label,switcher);box.append(header,chart,axis,legend,mark);
+  show(box.dataset.view==="m5");
   const details=document.createElement("details"), summary=document.createElement("summary"), info=document.createElement("p");
-  details.open=!!expanded;summary.textContent="Details zur Zone";info.className="scanMicro";
+  details.open=!!expanded;summary.textContent="Details zum Orderblock";info.className="scanMicro";
   const more=r.state==="waiting"||r.state==="confirmed"?
     " M5-Schluss "+(side?"über ":"unter ")+fmt(r.trigger)+" USDT"+(r.confirmedAt?" um "+when(r.confirmedAt)+" Uhr":"")+"."+
     " Hinfällig bei M5-Schluss "+(side?"unter ":"über ")+fmt(r.stop)+" USDT.":"";
-  info.textContent=(side?"Long":"Short")+"-Beobachtungszone aus "+r.min+"-Minuten-Kerzen. Vorschau: BingX, abgeschlossene 5-Minuten-Kerzen, Stand "+when(r.at)+" Uhr ("+fmt(r.price)+" USDT)."+more+" Kein Einstiegssignal.";
+  info.textContent=(side?"Long":"Short")+"-Orderblock aus geschlossenen "+(r.min/60)+"-Stunden-Kerzen. Das Band reicht vom Tief bis zum Hoch der letzten Gegenkerze vor einem deutlichen Impuls. Der Impuls muss über dem vorherigen Zwischenhoch bzw. unter dem Zwischentief schließen. Letzter M5-Schluss bei BingX: "+when(r.at)+" Uhr ("+fmt(r.price)+" USDT)."+more+" Kein Einstiegssignal.";
   details.append(summary,info);box.append(details);
  }
  function place(){
@@ -410,9 +451,10 @@ function mountAutoTriggerZones(section,host){
    while(index<ids.length){
     const symbol=ids[index++];
     try{
-     const payload=await json(liveUrl+"?m5="+encodeURIComponent(symbol),11000);
+     const payload=await json(liveUrl+"?m5="+encodeURIComponent(symbol)+"&htf=1",11000);
      const {bars}=validatedM5(payload,symbol);
-     render(symbol,autoTriggerZone(bars),bars);
+     const frames=Object.fromEntries(zoneFrames.map(([min,key])=>[key,validatedZoneBars(payload.htf?.[key],min)]));
+     render(symbol,autoOrderBlock(bars,frames),bars,frames);
     }catch{render(symbol,{state:"missing"})}
    }
   }
@@ -466,7 +508,7 @@ function mountM5(section){
   if(Date.now()>p.start+8*3600000){out.textContent="Prüfzeit abgelaufen. Wenn die Zone noch gilt, bitte neu aktivieren.";return}
   check.disabled=true;out.textContent="Abgeschlossene M5-Kerzen werden geprüft …";
   try{
-   const data=await json(liveUrl+"?m5="+encodeURIComponent(symbol),11000);
+   const data=await json(liveUrl+"?m5="+encodeURIComponent(symbol)+"&htf=1",11000);
    if(requestId!==nonce)return;
    const {bars,expected}=validatedM5(data,symbol);
    const result=evaluateM5(bars,p),cmp=p.side==="long"?"über ":"unter ";
@@ -564,6 +606,8 @@ function ready(){
  #marketScanner .scanZone[data-state="confirmed"] strong{color:#7eeac7}
  #marketScanner .zonePreview{display:block;width:100%;height:auto;max-height:140px;background:#101a2a;border-radius:6px}
  #marketScanner .zoneLegend{color:#f6bf66;font-size:12px}
+ #marketScanner .zoneChartHeader,#marketScanner .zoneAxis{display:flex;justify-content:space-between;align-items:center;gap:6px;color:#aabed9;font-size:11px}
+ #marketScanner .zoneSwitch{background:#1e3555;color:#d4e5ff;border:1px solid #3b5273;border-radius:7px;min-height:36px;font:inherit;padding:3px 8px;cursor:pointer}
  #marketScanner .zoneTriggerMark{color:#92bbff;font-size:12px}
  #marketScanner .scanZone summary{min-height:32px;cursor:pointer;color:#bfdaff}
  #marketScanner .scanZone p{margin:4px 0}
@@ -575,7 +619,7 @@ function ready(){
  const section=document.createElement("section");section.id="marketScanner";
  section.innerHTML='<header class="scan-hero"><div class="scan-header"><div><span class="scan-eyebrow">BingX Perpetuals</span><h2 class="researchTitle">Markt-Scanner</h2></div><button class="btn primary" id="scanRefresh" type="button">↻ Live prüfen</button></div>'+
  '<p class="scan-status" id="scanStatus" role="status">Marktdaten werden überprüft …</p>'+
- '<p class="scan-prep">Triggerzonen stehen direkt beim jeweiligen Markt. Das farbige Band ist die Zone, kein Einstiegssignal.</p></header>'+
+ '<p class="scan-prep">Nur H1- und H4-Orderblöcke. M5 prüft die Reaktion am Block.</p></header>'+
  '<p class="scan-risk" id="scanEvents">US-Termine werden geladen …</p>'+
  '<div id="scanGrid" class="scanGrid"></div>'+
  '<details class="scan-fold" id="scanTradFi"><summary>Watchlist · Indizes, Aktien, Rohstoffe</summary><p class="scanMicro">BingX-Perpetuals, keine Aktien oder CME-Futures. Nur Kurse, kein Scanner-Ranking.</p><div class="watchExtra" id="scanTradFiRows"></div></details>'+
