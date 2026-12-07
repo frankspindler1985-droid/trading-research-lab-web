@@ -214,6 +214,33 @@ class Dashboard(unittest.TestCase):
         self.page.locator('#taxYear').select_option('2026')
         self.assertEqual(self.page.locator('#taxCapital').input_value(),'725')
 
+    def test_automatic_trigger_zones_run_without_user_input(self):
+        from datetime import datetime, timezone
+        from urllib.parse import parse_qs,urlsplit
+        from playwright.sync_api import expect
+        self.page.set_viewport_size({"width": 320, "height": 800})
+        now = datetime(2026, 12, 7, 11, 40, 20, tzinfo=timezone.utc)
+        self.page.clock.set_fixed_time(now)
+        end = int(now.timestamp()*1000)//300000*300000
+        def respond(route):
+            symbol=parse_qs(urlsplit(route.request.url).query)["m5"][0]
+            if symbol=="HYPE-USDT":
+                route.fulfill(status=503,body="offline")
+                return
+            bars=[{"time":end-(72-i)*300000,"open":100,"high":100.1,"low":99.9,"close":100} for i in range(72)]
+            route.fulfill(json={"status":"ok","symbol":symbol,"timeframe":"5m","analysis_mode":"closed_candles_only",
+                                "generated_at":now.isoformat(),"bars":bars})
+        self.page.route("**/live-market?m5=*",respond)
+        self.page.reload()
+        box=self.page.get_by_role("region",name="Automatische Triggerzonen")
+        expect(box).to_be_visible()
+        expect(box.get_by_text("Keine klare Triggerzone",exact=True)).to_have_count(4)
+        expect(box.get_by_text("Aktuelle M5-Daten fehlen",exact=True)).to_have_count(1)
+        expect(box.locator('[data-market="NCSISP5002USD-USDT"]')).to_contain_text("S&P 500")
+        self.assertFalse(self.page.locator("#scanM5").get_attribute("open"))
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
+        self.assertEqual(self.errors,[])
+
     def test_scanner_m5_market_selection_plan_and_unavailable_data(self):
         from playwright.sync_api import expect
         self.page.set_viewport_size({"width": 320, "height": 800})
@@ -221,6 +248,7 @@ class Dashboard(unittest.TestCase):
         def offline(route):
             urls.append(route.request.url)
             route.fulfill(status=503,body="offline")
+        self.page.wait_for_function('document.querySelectorAll("#scanAutoRows [data-state=missing]").length===5')
         self.page.route("**/live-market?m5=*",offline)
         self.page.locator("#scanM5 > summary").click()
         box=self.page.locator("#scanM5")
@@ -299,7 +327,7 @@ class Dashboard(unittest.TestCase):
                            '938,49','939,83','nahe Orderbuch-Liquiditätszone']:
             self.assertNotIn(misleading,grid)
         self.assertNotRegex(scanner,r'(?i)prüfpriorität|markt-ranking|\brang\b|\bpunkte\b')
-        self.assertEqual(scanner.count('Keine belastbare Intraday-Zone'),1)
+        self.assertEqual(scanner.count('Triggerzonen werden automatisch aus Kerzen geprüft.'),1)
         self.assertNotIn('Keine belastbare Intraday-Zone',grid)
         self.assertNotIn('EMA20',grid)
         self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
