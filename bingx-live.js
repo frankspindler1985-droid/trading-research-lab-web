@@ -83,7 +83,9 @@ document.addEventListener("click",e=>{
   if(mapped){state.pair=mapped;render();}
  },0);
 });
-let calendarRequest=0,expanded=false;
+let calendarRequest=0,expanded=false,lastVerifiedCalendar=null;
+const CALENDAR_FRESH_MS=3*60*60*1000;
+const CALENDAR_FALLBACK_MS=24*60*60*1000;
 function embedCalendar(){
  const request=++calendarRequest;
  const host=$("econCalendar");
@@ -97,7 +99,7 @@ function embedCalendar(){
 
  const esc=x=>String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
- let lastUpcoming=[];
+ let lastUpcoming=[],upcomingUnavailable=false;
  function drawUpcoming(){
   const target=document.getElementById("econUpcoming"),toggle=document.getElementById("econShowAll");
   if(!target||!toggle)return;
@@ -105,7 +107,7 @@ function embedCalendar(){
   toggle.textContent=expanded?"Weniger anzeigen":"Alle Termine";
   toggle.setAttribute("aria-expanded",String(expanded));
   if(!lastUpcoming.length){
-    target.innerHTML='<p class="scanMeta">Derzeit keine weiteren bestätigten US-Termine im Datenfeed.</p>';
+    target.innerHTML='<p class="scanMeta">'+(upcomingUnavailable?"Ob weitere US-Termine anstehen, ist derzeit nicht verlässlich prüfbar.":"Derzeit keine weiteren bestätigten US-Termine im Datenfeed.")+'</p>';
     return;
   }
   let previousDay="";
@@ -126,25 +128,34 @@ function embedCalendar(){
   const summary=document.getElementById("labCalendarSummary");
   if(summary)summary.innerHTML='<strong>Wichtige US-Wirtschaftstermine heute</strong><div class="labSmallDisclaimer">'+esc(msg)+'</div>';
  }
- fetch(endpoint+"?ts="+Date.now(),{cache:"no-store"}).then(async response=>{
-  if(!response.ok)throw Error("HTTP "+response.status);
-  const data=await response.json();
-  if(request!==calendarRequest)return;
-  if(data.status!=="ok")throw Error("Kalenderdaten nicht verfügbar");
+ function usable(data){
+  if(data?.status!=="ok"||!Array.isArray(data.events)||!Number.isFinite(Date.parse(data.generated_at)))return false;
+  const age=Date.now()-Date.parse(data.generated_at);
+  return age>=-120000&&age<=CALENDAR_FALLBACK_MS;
+ }
+ function draw(data,fromBackup=false){
   const stamp=new Date(data.generated_at);
-  if(!Number.isFinite(stamp.getTime())||Date.now()-stamp.getTime()>3*60*60*1000||stamp.getTime()-Date.now()>2*60*1000)throw Error("Kalenderdaten sind veraltet");
+  const stale=fromBackup||Date.now()-stamp.getTime()>CALENDAR_FRESH_MS;
+  const partial=data.weekly_status==="unavailable"||Boolean(data.error);
+  upcomingUnavailable=stale||partial;
   const now=new Date(),date=formatDate(now);
   const futureEntries=(Array.isArray(data.upcoming)?data.upcoming:data.events||[])
-    .filter(e=>e.currency==="USD"&&e.impact==="High"&&Number.isFinite(new Date(e.date).getTime())&&new Date(e.date).getTime()>now.getTime())
+    .filter(e=>e?.currency==="USD"&&e.impact==="High"&&Number.isFinite(new Date(e.date).getTime())&&new Date(e.date).getTime()>now.getTime())
     .sort((a,b)=>new Date(a.date)-new Date(b.date));
   lastUpcoming=futureEntries;
   drawUpcoming();
+  if(stale){
+   const msg="US-Kalender nicht aktuell. Geplante Termine aus dem letzten verfügbaren Stand: "+dayLabel(stamp)+", "+time(stamp)+".";
+   host.innerHTML='<div class="econErr"><strong>'+esc(msg)+'</strong> <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">Kalenderquelle öffnen ↗</a></div>';
+   headline(msg);
+   return;
+  }
 
   const events=(data.events||[]).filter(e=>{
    const d=new Date(e.date);
-   return e.currency==="USD"&&e.impact==="High"&&Number.isFinite(d.getTime())&&formatDate(d)===date;
+   return e?.currency==="USD"&&e.impact==="High"&&Number.isFinite(d.getTime())&&formatDate(d)===date;
   }).sort((a,b)=>new Date(a.date)-new Date(b.date));
-  if(!events.length && (data.weekly_status==="unavailable" || data.error)){
+  if(!events.length && partial){
    host.textContent="Heutige US-Termine sind nur teilweise geprüft.";
    headline(host.textContent);return;
   }
@@ -162,10 +173,24 @@ function embedCalendar(){
   }).join("");
   const future=events.find(e=>new Date(e.date)>=now);
   headline(future?"Nächster Termin: "+time(new Date(future.date))+" – "+future.title:events.length+" hochrelevante US-Veröffentlichungen heute; alle planmäßigen Uhrzeiten liegen bereits zurück.");
- }).catch(err=>{
+ }
+ fetch(endpoint+"?ts="+Date.now(),{cache:"no-store"}).then(async response=>{
+  if(!response.ok)throw Error("HTTP "+response.status);
+  const data=await response.json();
   if(request!==calendarRequest)return;
-  host.innerHTML='<div class="econErr"><strong>US-Kalender aktuell nicht verfügbar.</strong><a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">Kalenderquelle öffnen ↗</a></div>';
-  lastUpcoming=[];drawUpcoming();
+  if(!usable(data))throw Error("Kalenderdaten nicht nutzbar");
+  if(!lastVerifiedCalendar||Date.parse(data.generated_at)>=Date.parse(lastVerifiedCalendar.generated_at)){
+   lastVerifiedCalendar=data;
+   draw(data);
+  }else{
+   if(!usable(lastVerifiedCalendar))throw Error("Kalenderdaten nicht nutzbar");
+   draw(lastVerifiedCalendar,true);
+  }
+ }).catch(()=>{
+  if(request!==calendarRequest)return;
+  if(usable(lastVerifiedCalendar)){draw(lastVerifiedCalendar,true);return;}
+  host.innerHTML='<div class="econErr"><strong>US-Kalender aktuell nicht verfügbar.</strong> <a href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener noreferrer">Kalenderquelle öffnen ↗</a></div>';
+  lastUpcoming=[];upcomingUnavailable=true;drawUpcoming();
   headline("Kalenderdaten nicht erreichbar.");
  });
 }
