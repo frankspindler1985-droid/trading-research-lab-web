@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const src=readFileSync(new URL('../performance-home.js',import.meta.url),'utf8');
+const core=src.slice(src.indexOf('const m5Step=300000;'),src.indexOf('const zoneHasTrigger='));
+const api=await import('data:text/javascript;base64,'+Buffer.from(core+'\nexport {impulseFvg,retestStage,evaluateM5Structure};').toString('base64'));
+const H=3600000, M=300000, t=Date.parse('2026-12-07T12:00:00Z');
+const bar=(time,low,high,close)=>({time,open:close,close,low,high});
+test('FVG needs both verified wicks and the middle candle must belong to that same impulse',()=>{
+ const input=[{time:t,h:101,l:99},{time:t+H,h:105,l:100},{time:t+2*H,h:106,l:102}];
+ assert.deepEqual(api.impulseFvg(input,0,1,H,true),{low:101,high:102,confirmedAt:t+3*H});
+ assert.deepEqual(api.impulseFvg(input,0,1,H,false),{low:-102,high:-101,confirmedAt:t+3*H});
+ assert.equal(api.impulseFvg(input.slice(0,2),0,1,H,true),null);
+ assert.equal(api.impulseFvg([input[0],input[1],{...input[2],l:101}],0,1,H,true),null);
+ assert.equal(api.impulseFvg([input[0],input[1],{...input[2],time:t+3*H}],0,1,H,true),null);
+ const unrelated=[input[0],input[1],{time:t+2*H,l:100,h:107},{time:t+3*H,l:106,h:110}];
+ assert.equal(api.impulseFvg(unrelated,0,1,H,true),null);
+});
+const zone={low:99,high:100},gap={low:100.5,high:101,confirmedAt:t};
+const prepared=[bar(t-H,99,102,101.9)];
+const base=Array.from({length:12},(_,i)=>bar(t+i*M,101.4,102,101.6));
+const stage=(bars=base,other={})=>api.retestStage(other.htf??prepared,bars,other.zone??zone,other.gap??gap,t,H,other.long??true,.4,bars.at(-1).time+M);
+const replace=(arr,offset,data)=>arr.map((x,i)=>i===arr.length+offset?{...x,...data}:x);
+test('approach requires a closed candle moving toward the first FVG edge',()=>{
+ assert.equal(stage().phase,'watchFvg');
+ const near=replace(base,-1,{low:101.15,close:101.2});
+ assert.equal(stage(near).phase,'fvgApproach');
+ assert.equal(stage(replace(near,-2,{low:101.11,close:101.15})).phase,'watchFvg');
+});
+test('exact upper-edge contact is a retest even without a close in FVG or M5 confirmation',()=>{
+ const hit=replace(base,-1,{low:101,close:101.52});
+ const x=stage(hit);
+ assert.equal(x.phase,'fvgReached');assert.equal(x.firstGap,t+12*M);assert.equal(x.firstBlock,null);
+ const both=replace(base,-1,{low:99.95,close:101.52});
+ assert.equal(stage(both).phase,'bothReached');
+});
+test('deeper block is a second stage; a historically used block does not announce a new first retest',()=>{
+ let arr=replace(base,-6,{low:100.9,close:101.4});
+ arr=replace(arr,-1,{low:100.10,close:100.2});
+ assert.equal(stage(arr).phase,'blockApproach');
+ assert.equal(stage(replace(arr,-1,{low:100,close:100.2})).phase,'blockReached');
+ arr=replace(arr,-5,{low:99.95,close:101.4});
+ assert.equal(stage(arr).phase,'used');
+});
+test('short touches the lower FVG edge; initial formation inside a band is not a retest',()=>{
+ const flip=x=>x.map(b=>bar(b.time,202-b.high,202-b.low,202-b.close));
+ const hit=replace(base,-1,{low:101,close:101.52});
+ assert.equal(stage(flip(hit),{long:false,htf:flip(prepared),zone:{low:102,high:103},gap:{low:101,high:101.5,confirmedAt:t}}).phase,'fvgReached');
+ const inside=base.map(x=>bar(x.time,100.6,100.95,100.7));
+ const initial=stage(inside,{htf:[bar(t-H,99,102,100.9)]});
+ assert.equal(initial.firstGap,null);
+});
+test('archived Brent M5 structure still detects a reaction independent of HTF qualification',()=>{
+ const source=JSON.parse(readFileSync(new URL('./fixtures/brent_m5_structure.json',import.meta.url),'utf8'));
+ const close=Date.parse('2026-12-07T13:30:00Z');
+ const bars=source.bars.filter(x=>x.time+M<=close);
+ const r=api.evaluateM5Structure(bars,{low:91.2,high:91.79,start:Date.parse('2026-12-07T01:00:00Z'),side:'long'});
+ assert.equal(r.at,close);assert.equal(r.trigger,91.9);
+});

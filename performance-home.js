@@ -350,13 +350,59 @@ function impulseVolume(grouped,i){
  const rvol=volume/((preceding[9]+preceding[10])/2);
  return Number.isFinite(rvol)&&rvol>0?rvol:null;
 }
+// Only a strict wick-to-wick gap with its middle bar in this impulse qualifies.
+function impulseFvg(seq,blockIndex,impulseIndex,size,long){
+ for(let j=blockIndex+1;j<=impulseIndex;j++){
+  const left=seq[j-1],right=seq[j+1];
+  if(!left||!right||right.time-left.time!==2*size||!(right.l>left.h))continue;
+  return {low:long?left.h:-right.l,high:long?right.l:-left.h,confirmedAt:right.time+size};
+ }
+ return null;
+}
+// Retest is a return after departing on the impulse side, not a candle that
+// happens to be inside the band while it is still forming.
+function firstZoneReturn(grouped,bars,zone,activeAt,size,long){
+ const pre=grouped.findLast(x=>x.time+size<=activeAt);
+ const isOutside=x=>!!x&&(long?x.close>zone.high:x.close<zone.low);
+ let outside=isOutside(pre);
+ const cutoff=bars[0]?.time??Infinity;
+ const phases=[[grouped.filter(x=>x.time<cutoff),size],[bars,m5Step]];
+ for(const [items,step] of phases){
+  for(const x of items){
+   if(x.time<activeAt)continue;
+   if(outside&&x.low<=zone.high&&x.high>=zone.low)return x.time+step;
+   if(isOutside(x))outside=true;
+  }
+ }
+ return null;
+}
+function retestStage(grouped,bars,zone,fvg,start,size,long,near,end){
+ const firstGap=firstZoneReturn(grouped,bars,fvg,Math.max(fvg.confirmedAt,start),size,long);
+ const firstBlock=firstZoneReturn(grouped,bars,zone,start,size,long);
+ const recent=timestamp=>timestamp!==null&&timestamp<=end&&end-timestamp<=15*60000;
+ const eligible=firstBlock!==null&&end-firstBlock<=60*60000;
+ if(bars.length<12)return {phase:"unknown",firstGap,firstBlock,eligible:false};
+ if(recent(firstBlock))return {phase:firstGap===firstBlock?"bothReached":"blockReached",firstGap,firstBlock,eligible};
+ if(recent(firstGap))return {phase:"fvgReached",firstGap,firstBlock,eligible};
+ if(firstBlock!==null)return {phase:"used",firstGap,firstBlock,eligible};
+ const target=firstGap===null?fvg:zone;
+ const [prev,last]=bars.slice(-2);
+ const dist=x=>long?x.close-target.high:target.low-x.close;
+ const ahead=dist(last);
+ if(ahead>0&&ahead<=near&&dist(prev)>ahead){
+  return {phase:firstGap===null?"fvgApproach":"blockApproach",firstGap,firstBlock,eligible};
+ }
+ return {phase:firstGap===null?"watchFvg":"watchBlock",firstGap,firstBlock,eligible};
+}
 function chooseOrderBlock(checks,near){
  const priority={confirmed:0,structure:1,waiting:2,inside:3,near:4,structurePast:5,touched:6,away:7,historical:8};
- checks.sort((a,b)=>priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
+ const retests={bothReached:0,blockReached:0,fvgReached:1,blockApproach:2,fvgApproach:2,watchFvg:3,watchBlock:3,unknown:4,used:5};
+ const rank=x=>retests[x.retest.phase];
+ checks.sort((a,b)=>rank(a)-rank(b)||priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
  const first=checks[0];
  if(!first||!Number.isFinite(first.rvol)||!(near>0))return first;
  // Only break a close tie when both volume comparisons are supported.
- const better=checks.filter(x=>x.state===first.state&&x.distance<=first.distance+near/2&&
+ const better=checks.filter(x=>rank(x)===rank(first)&&x.state===first.state&&x.distance<=first.distance+near/2&&
   Number.isFinite(x.rvol)&&x.rvol>=1.2&&x.rvol>=first.rvol+.15);
  better.sort((a,b)=>b.rvol-a.rvol||a.distance-b.distance||b.min-a.min);
  return better[0]??first;
@@ -399,7 +445,10 @@ function autoOrderBlock(bars,frames={}){
      }
     }
     if(!impulse)continue;
-    const start=impulse.time+size;
+    const fvg=impulseFvg(seq,i,impulseIndex,size,long);
+    if(!fvg)continue;
+    // A block cannot be eligible before the confirming gap candle has closed.
+    const start=Math.max(impulse.time+size,fvg.confirmedAt);
     if(start>end||end-start>30*size)continue;
     const low=long?p.l:-p.h,high=long?p.h:-p.l;
     const losesZone=x=>long?x.close<low:x.close>high;
@@ -418,7 +467,8 @@ function autoOrderBlock(bars,frames={}){
     const state=!hasM5?"historical":m5.state==="confirmed"&&end-m5.at<=15*60000?"confirmed":
      structure&&end-structure.at<=15*60000?"structure":
      m5.state==="waiting"?"waiting":inside?"inside":structure?"structurePast":latestTouch&&latestTouch.time>=m5Start?"touched":near>0&&distance<=near?"near":"away";
-    checks.push({state,side,low,high,min,start,origin:p.time,distance,price,at:end,trigger:m5.trigger,stop:m5.stop,confirmedAt:m5.at,structure,missing,rvol:impulseVolume(grouped,impulseIndex)});
+    const retest=retestStage(grouped,bars,{low,high},fvg,start,size,long,near,end);
+    checks.push({state,side,low,high,min,start,origin:p.time,distance,price,at:end,trigger:m5.trigger,stop:m5.stop,confirmedAt:m5.at,structure,missing,fvg,retest,rvol:impulseVolume(grouped,impulseIndex)});
    }
   }
  }
@@ -428,15 +478,15 @@ const zoneHasTrigger=r=>(r.state==="waiting"||r.state==="confirmed")&&Number.isF
 const zoneStructureShown=r=>r.state==="structure"||r.state==="structurePast";
 function zonePreview(bars,r,min){
  const structural=zoneStructureShown(r);
- const showTrigger=min===5&&(zoneHasTrigger(r)||structural);
+ const showTrigger=min===5&&r.retest.eligible&&(zoneHasTrigger(r)||structural);
  const line=structural?r.structure.trigger:r.trigger;
  const markAt=structural?r.structure.at:r.confirmedAt;
  const el=document.createElementNS("http://www.w3.org/2000/svg","svg");
  el.setAttribute("viewBox","0 0 300 94");el.setAttribute("class","zonePreview");el.dataset.minutes=String(min);
  el.setAttribute("role","img");
- el.setAttribute("aria-label","BingX: abgeschlossene Kerzen. Bernsteinfarbenes Band: Orderblock."+(showTrigger?" Gestrichelte Linie: Kursmarke der Reaktion.":""));
+ el.setAttribute("aria-label","BingX: abgeschlossene Kerzen. Bernsteinfarbenes Band: Orderblock. Blaues Band: Fair Value Gap."+(showTrigger?" Gestrichelte Linie: Kursmarke der Reaktion.":""));
  const points=bars.slice(-30);
- const levels=showTrigger?[r.low,r.high,line]:[r.low,r.high];
+ const levels=[r.low,r.high,r.fvg.low,r.fvg.high,...(showTrigger?[line]:[])];
  const floor=Math.min(...levels,...points.map(b=>b.low)),ceil=Math.max(...levels,...points.map(b=>b.high));
  const y=n=>88-82*(n-floor)/(ceil-floor);
  const svg=(tag,attrs)=>{
@@ -449,6 +499,14 @@ function zonePreview(bars,r,min){
  for(const price of [r.low,r.high]){
   const yy=y(price);
   svg("path",{d:"M"+from+" "+yy+" H300",stroke:"#f6bf66","stroke-opacity":".75"});
+ }
+ const firstVisibleGap=points.findIndex(b=>b.time+min*60000>=r.fvg.confirmedAt);
+ const gapX=firstVisibleGap>=0?firstVisibleGap*10:300;
+ svg("rect",{x:gapX,y:y(r.fvg.high),width:300-gapX,height:y(r.fvg.low)-y(r.fvg.high),fill:"#79a8ff","fill-opacity":".15","data-band":"fvg"});
+ for(const price of [r.fvg.low,r.fvg.high]){
+   const yy=y(price),proximal=price===(r.side==="long"?r.fvg.high:r.fvg.low);
+  svg("path",{d:"M"+gapX+" "+yy+" H300",stroke:"#79a8ff","stroke-opacity":proximal?".95":".50","stroke-dasharray":proximal?"4 3":"2 3",
+   "data-fvg-edge":proximal?"proximal":"distal"});
  }
  points.forEach((b,i)=>{
   const x=5+i*10,color=b.close>=b.open?"#79d9be":"#f2a2a3";
@@ -469,6 +527,9 @@ function mountAutoTriggerZones(section,host){
   confirmed:"Trigger bestätigt",structure:"Strukturbruch bestätigt",structurePast:"Strukturbruch schon erfolgt",
   away:"Orderblock noch entfernt",none:"Kein klarer Orderblock",partial:"Prüfung unvollständig",
   missing:"Aktuelle Kerzendaten fehlen",historical:"Orderblock erkannt · Reaktionsdaten fehlen"};
+ const retestLabels={bothReached:"FVG und Orderblock erreicht",blockReached:"Orderblock erreicht",
+  fvgReached:"FVG-Kante erreicht",blockApproach:"Rücklauf zum Orderblock",fvgApproach:"Rücklauf zur FVG-Kante",
+  watchBlock:"Warten auf Orderblock-Rücklauf",watchFvg:"Warten auf FVG-Rücklauf",used:"Orderblock bereits angelaufen"};
  const rows=new Map(watchlist.map(([id])=>{
   const box=document.createElement("div");box.className="scanZone";
   box.setAttribute("aria-label","Automatischer Orderblock");
@@ -484,7 +545,8 @@ function mountAutoTriggerZones(section,host){
   const badge=badges.get(symbol),bias=marketBias(frames);
   badge.className="scanBias "+bias.tone;badge.textContent=bias.label;
   const box=rows.get(symbol);box.dataset.state=r.state;
-  const status=document.createElement("strong");status.textContent=labels[r.state];
+  const status=document.createElement("strong");
+  status.textContent=retestLabels[r.retest?.phase]??labels[r.state];
   box.replaceChildren(status);
   if(!r.low)return;
   const frame="H"+r.min/60,htf=frames[frame.toLowerCase()];
@@ -500,7 +562,6 @@ function mountAutoTriggerZones(section,host){
   axis.className="zoneAxis";
   const left=document.createElement("span"),right=document.createElement("span");axis.append(left,right);
   const mark=document.createElement("small");mark.className="zoneTriggerMark";
-  mark.textContent=zoneStructureShown(r)?"┄ Strukturmarke":"┄ Kursmarke";
   function show(m5){
    box.dataset.view=m5?"m5":"htf";
    const min=m5?5:r.min,src=m5?bars:htf;
@@ -508,7 +569,8 @@ function mountAutoTriggerZones(section,host){
    chart.replaceChildren(zonePreview(src,r,min));
    left.textContent=when(src.slice(-30)[0].time);
    right.textContent=when(src.at(-1).time+min*60000);
-   mark.hidden=!(m5&&(zoneHasTrigger(r)||zoneStructureShown(r)));
+   mark.hidden=!(m5&&r.retest.eligible&&(zoneHasTrigger(r)||zoneStructureShown(r)));
+   mark.textContent=zoneStructureShown(r)?"┄ M5-Strukturbruch":"┄ M5-Kursmarke";
   }
   switcher.addEventListener("click",()=>show(box.dataset.view!=="m5"));
   header.append(origin,switcher);box.append(header,chart,axis,mark);
