@@ -33,6 +33,9 @@ test('exact upper-edge contact is a retest even without a close in FVG or M5 con
  assert.equal(x.phase,'fvgReached');assert.equal(x.firstGap,t+12*M);assert.equal(x.firstBlock,null);
  const both=replace(base,-1,{low:99.95,close:101.52});
  assert.equal(stage(both).phase,'bothReached');
+ // The first bar after a discontinuity traded entirely below the upper edge.
+ const jumped=replace(base,-1,{open:100.8,low:100.5,high:100.9,close:100.7});
+ assert.equal(stage(jumped).firstGap,null);
 });
 test('deeper block is a second stage; a historically used block does not announce a new first retest',()=>{
  let arr=replace(base,-6,{low:100.9,close:101.4});

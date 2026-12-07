@@ -361,7 +361,7 @@ function impulseFvg(seq,blockIndex,impulseIndex,size,long){
 }
 // Retest is a return after departing on the impulse side, not a candle that
 // happens to be inside the band while it is still forming.
-function firstZoneReturn(grouped,bars,zone,activeAt,size,long){
+function firstZoneReturn(grouped,bars,zone,activeAt,size,long,edgeOnly=false){
  const pre=grouped.findLast(x=>x.time+size<=activeAt);
  const isOutside=x=>!!x&&(long?x.close>zone.high:x.close<zone.low);
  let outside=isOutside(pre);
@@ -370,14 +370,16 @@ function firstZoneReturn(grouped,bars,zone,activeAt,size,long){
  for(const [items,step] of phases){
   for(const x of items){
    if(x.time<activeAt)continue;
-   if(outside&&x.low<=zone.high&&x.high>=zone.low)return x.time+step;
-   if(isOutside(x))outside=true;
+   const edge=long?zone.high:zone.low;
+   const hit=edgeOnly?x.low<=edge&&x.high>=edge:x.low<=zone.high&&x.high>=zone.low;
+   if(outside&&hit)return x.time+step;
+   outside=isOutside(x);
   }
  }
  return null;
 }
 function retestStage(grouped,bars,zone,fvg,start,size,long,near,end){
- const firstGap=firstZoneReturn(grouped,bars,fvg,Math.max(fvg.confirmedAt,start),size,long);
+ const firstGap=firstZoneReturn(grouped,bars,fvg,Math.max(fvg.confirmedAt,start),size,long,true);
  const firstBlock=firstZoneReturn(grouped,bars,zone,start,size,long);
  const recent=timestamp=>timestamp!==null&&timestamp<=end&&end-timestamp<=15*60000;
  const eligible=firstBlock!==null&&end-firstBlock<=60*60000;
