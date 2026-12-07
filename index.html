@@ -396,6 +396,11 @@ showUpdateState();
 #labView-lernen [aria-pressed=true]{border:2px solid #8eb6ff;color:white;background:#27456d}
 #labView-lernen .learnResult{background:#1b3444;border:1px solid #486b7d;border-radius:9px;padding:10px;margin-top:10px}
 #labView-lernen .learnResult p{margin:4px 0}
+#learnMix .learnChoices .btn{white-space:normal;text-align:left;overflow-wrap:anywhere;min-height:44px}
+#learnMix .learnMixNumber{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#learnMix .learnMixNumber input{width:7ch}
+#learnMix [data-mix-mark]{cursor:pointer}
+#learnMix .learnMixOrder{margin:8px 0;padding-inline-start:24px}
 #labView-lernen .learnNav{margin-top:12px}
 #labView-lernen .learnSwitch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 #labView-lernen .learnLessonLabel{display:block;color:#adc6f6;font-weight:650;margin-bottom:4px}
@@ -432,7 +437,7 @@ function berlinLearningDay(date=new Date()){
 function dailyLearningCases(day, archiveMode=false){
  const dayNumber=archiveMode?0:Math.floor(Date.parse(day+"T00:00:00Z")/86400000);
  const markets=["Bitcoin","Solana","ES/MES","Brent-Öl","Ether"];
- // The alarm is pre-set on H4 or H1, never derived from the execution chart.
+ // The planned alert timeframe may differ; the execution rule remains M5.
  const topics=[
   ["Docht unter dem Tief","H1","Der Kurs kommt nach einem Stich unter die gleichen Tiefs zurück.","Long","close"],
   ["Bestätigung an der H4-Zone","H4","Der Kurs erreicht die vorbereitete Kaufzone.","Long","retest"],
@@ -440,13 +445,13 @@ function dailyLearningCases(day, archiveMode=false){
   ["Rücktest am gebrochenen Boden","H1","Der Kurs kehrt von unten zur gebrochenen Unterstützung zurück.","Short","retest"],
   ["Platz bis zum Ziel","H4","Der Kurs erreicht die vorbereitete Verkaufszone.","Short","space"],
   ["Kurslücke im Rücklauf","H1","Der Kurs kommt zur markierten Lücke zwischen drei H1-Kerzen zurück (FVG).","Long","retest"],
-  ["Zurück in die Handelsspanne","H4","Der Kurs fällt zurück unter die obere Kante der H4-Spanne.","Short","close"],
+  ["Zurück in die Handelsspanne","D1","Der Kurs fällt zurück unter die obere Kante der Handelsspanne aus dem Tageschart.","Short","close"],
   ["Alarm an der Kaufzone","H4","Der Kurs erreicht die untere Kante der vorbereiteten H4-Zone.","Long","close"],
-  ["Rücklauf an die Range-Kante","H1","Der Kurs erreicht die obere Kante der vorbereiteten H1-Spanne.","Short","retest"],
+  ["Rücklauf an die Range-Kante","M15","Der Kurs erreicht die obere Kante der vorbereiteten M15-Spanne.","Short","retest"],
   ["Stop und Positionsgröße","H1","Der Kurs erreicht den für Long vorgemerkten Rücklaufbereich.","Long","risk"],
   ["Orderblock von unten","H4","Der Kurs kommt von unten in den markierten Verkaufs-Orderblock.","Short","close"],
   ["Alter Widerstand, neue Unterstützung?","H4","Der Kurs testet die vorher gebrochene Widerstandszone von oben.","Long","retest"],
-  ["Stich über gleiche Hochs","H1","Der Kurs kommt nach einem Stich über gleiche Hochs zurück.","Short","close"],
+  ["Stich über gleiche Hochs","M30","Der Kurs kommt nach einem Stich über die gleichen Hochs aus dem 30-Minuten-Chart zurück.","Short","close"],
   ["Rückkehr zur Value Area","H4","Der Kurs kehrt an die Oberkante der markierten Value Area zurück.","Short","retest"]
  ];
  function seeded(stream){
@@ -574,6 +579,226 @@ function initLearning(host){
  render();
 }
 
+function mixedLearningCases(day){
+ const serial=Math.floor(Date.parse(day+"T00:00:00Z")/86400000);
+ let state=(Math.imul(serial,0x9e3779b9)^0x00d130cd)>>>0;
+ const draw=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(state*n/4294967296)};
+ const permute=list=>{
+  const copy=[...list];
+  for(let i=copy.length-1;i>0;i--){const j=draw(i+1);[copy[i],copy[j]]=[copy[j],copy[i]]}
+  return copy;
+ };
+ const choose=(key,kind,title,prompt,options,why,figure=null)=>{
+  const choices=permute(options.map((label,i)=>({label,correct:i===0})));
+  return {key,kind,title,prompt,mode:"choice",choices,why,figure};
+ };
+ const mark=(key,kind,title,prompt,answers,correct,why,figure)=>({key,kind,title,prompt,mode:"mark",
+  choices:answers.map((label,i)=>({label,correct:i===correct})),why,figure});
+ const price=88+draw(34), offset=o=>o+price;
+ const candles=bars=>bars.map(b=>b.map(offset));
+ const breakout=draw(2);
+ const testBars=breakout?[[0,5,-1,2],[2,9,1,3],[3,12,2,9]]:[[0,5,-1,2],[2,11,1,8],[8,11,2,4]];
+ const first=breakout?2:1, symbols=["A","B","C"];
+ const one=mark("candle","Kerzen lesen","Wo liegt der erste Schluss über der Marke?",
+  "Tippe die erste abgeschlossene Kerze an, deren Schlusskurs über der Kursmarke bei "+offset(6)+" Punkten liegt. Ein Docht darüber reicht nicht.",
+  symbols.map(x=>"Kerze "+x),first,"Kerze "+symbols[first]+" schließt bei "+offset(testBars[first][3])+" Punkten. Der Schluss zählt, nicht das Hoch des Dochtes.",
+  {type:"candles",bars:candles(testBars),line:offset(6),marks:true});
+ const regime=draw(3), marketTf=["5 Minuten","15 Minuten","1 Stunde","Tageschart"][draw(4)];
+ const phase=[
+  [[4,7,2,6],[6,9,5,8],[8,10,7,9],[9,13,8,11],[11,14,10,13]],
+  [[13,15,11,12],[12,13,9,10],[10,11,7,8],[8,9,5,6],[6,7,2,3]],
+  [[5,10,3,7],[7,10,3,5],[5,10,3,8],[8,10,3,5],[5,10,3,7]]
+ ][regime];
+ const names=["Aufwärts","Abwärts","Seitwärts"];
+ const two=choose("phase","Marktphase","Was macht der Kurs?",
+  "Die abgeschlossenen Kerzen stammen aus dem Zeitfenster „"+marketTf+"“. Beschreibe nur den sichtbaren Ausschnitt, ohne einen Handel abzuleiten.",
+  [names[regime],...names.filter((_,i)=>i!==regime)],[
+   "Die Hochs und Tiefs steigen im sichtbaren Ausschnitt. Das beschreibt die Kursstruktur, nicht die nächste Bewegung.",
+   "Die Hochs und Tiefs fallen im sichtbaren Ausschnitt. Das beschreibt die Kursstruktur, nicht die nächste Bewegung.",
+   "Die Hochs und Tiefs halten sich zwischen denselben Grenzen. Das ist hier seitwärts, nicht automatisch ein Ausbruch."
+  ][regime],{type:"candles",bars:candles(phase)});
+ const peak=draw(3), high=142+draw(36);
+ const vols=symbols.map((_,i)=>i===peak?high:66+i*12+draw(11));
+ const three=mark("volume","Volumen","Wo wurde am meisten gehandelt?",
+  "Vergleiche drei gleich lange Kerzen desselben Instruments. Markiere den Balken mit den meisten gehandelten Kontrakten.",
+  symbols.map(x=>"Balken "+x),peak,"Bei "+symbols[peak]+" wurden "+high+" Kontrakte umgesetzt. Aus einem normalen Volumenbalken allein folgt weder Kauf- noch Verkaufsdruck.",
+  {type:"volume",values:vols});
+ const poc=draw(3), lots=symbols.map((_,i)=>i===poc?151+draw(30):75+i*9+draw(13)),
+   profilePrices=[offset(7),offset(6),offset(5)];
+ const four=mark("profile","Volumenprofil","Finde den POC",
+  "Hier steht jede Zeile für eine Kursmarke. Wähle die Marke, an der im Ausschnitt die meisten Kontrakte umgesetzt wurden.",
+  profilePrices.map(x=>x+" Punkte"),poc,"Der Point of Control (POC) liegt bei "+profilePrices[poc]+" Punkten. Das ist die meistgehandelte Kursmarke im gezeigten Ausschnitt, keine Richtungsprognose.",
+  {type:"profile",values:lots,prices:profilePrices});
+ const gapLow=4+draw(2), gapHigh=gapLow+2+draw(2);
+ const gapBars=candles([[0,gapLow,-2,3],[3,gapHigh+4,2,gapHigh+3],[gapHigh+3,gapHigh+7,gapHigh,gapHigh+5]]);
+ const bands=permute([[offset(gapLow),offset(gapHigh),true],[offset(gapLow-2),offset(gapLow),false],
+  [offset(gapHigh),offset(gapHigh+2),false]]);
+ const five=mark("gap","Bereich markieren","Welche Strecke ist die Kurslücke?",
+  "In diesem Beispiel ist die bullishe Drei-Kerzen-Lücke (FVG) der Abstand zwischen dem Hoch der ersten und dem Tief der dritten Kerze. Markiere das passende Band.",
+  bands.map((b,i)=>symbols[i]+" · "+b[0]+" bis "+b[1]),bands.findIndex(b=>b[2]),
+  "Das Hoch der ersten Kerze liegt bei "+offset(gapLow)+" Punkten, das Tief der dritten bei "+offset(gapHigh)+" Punkten. Dazwischen liegt die markierte FVG. Das heißt nicht, dass der Kurs zurückkehren muss.",
+  {type:"candles",bars:gapBars,bands});
+ const order=draw(3);
+ const orders=[
+  ["Du willst grundsätzlich kaufen, aber höchstens für "+offset(6)+" Punkte. Ob du überhaupt Stücke bekommst, ist zweitrangig.","Kauf-Limit","Market-Kauf","Kauf-Stop-Market","Ein Kauf-Limit kann zum Limit oder günstiger ausgeführt werden. Eine Ausführung ist nicht garantiert."],
+  ["Für dieses fiktive Beispiel willst du sofort kaufen; einen festen Höchstpreis gibst du nicht vor.","Market-Kauf","Kauf-Limit","Kauf-Stop-Limit","Eine Market-Order priorisiert die zügige Ausführung, nicht einen bestimmten Preis."],
+  ["Du hältst eine fiktive Long-Position. Unter "+offset(4)+" soll ein Verkaufsauftrag ausgelöst werden. Ein schlechterer Ausführungskurs ist möglich.","Verkaufs-Stop-Market","Verkaufs-Limit","Kauf-Stop-Market","Der Verkaufs-Stop-Market löst am Stop-Kriterium eine Market-Order aus. Der Stopkurs ist kein garantierter Ausführungskurs."]
+ ];
+ const [orderPrompt,...orderOptions]=orders[order];
+ const six=choose("orders","Orderarten","Welche Order passt zur Vorgabe?",orderPrompt,orderOptions.slice(0,3),orderOptions[3]);
+ const distance=3+draw(8), pointValue=2+draw(5), cost=1+draw(4),
+  perContract=distance*pointValue+cost, count=draw(4), budget=count*perContract+draw(perContract);
+ const seven={key:"risk",kind:"Risiko rechnen",title:"Wie viele Kontrakte passen ins Limit?",mode:"number",expected:count,
+  prompt:"Fiktiver Einstieg bei "+offset(28)+" Punkten, Stop bei "+offset(28-distance)+" Punkten. Ein Punkt kostet "+pointValue+" € je Kontrakt. Plane zusätzlich "+cost+" € Kosten je Kontrakt ein. Dein Limit: "+budget+" €. Wie viele ganze Kontrakte sind maximal drin? 0 ist erlaubt.",
+  why:distance+" Punkte × "+pointValue+" € + "+cost+" € Kosten = "+perContract+" € je Kontrakt. "+count+" passen ins Limit, "+(count+1)+" kosten "+((count+1)*perContract)+" €. Eine schlechtere Ausführung kann das tatsächliche Risiko erhöhen."};
+ const bad=draw(3);
+ const errors=[
+  ["Der Kurs berührt die beobachtete Marke. Der Plan verlangt erst einen Schluss darüber. Noch vor Kerzenschluss wird gekauft.","Vor dem geforderten Schluss eingestiegen","Stop zu weit weg","Volumenprofil falsch gelesen","Die Berührung gab keinen fertigen Trigger. Der Fehler ist die Ausführung vor der festgelegten Bestätigung."],
+  ["Nach einem fiktiven Einstieg bewegt sich der Kurs gegen die Position. Um nicht ausgestoppt zu werden, wird der Stop weiter weg gesetzt. Die Positionsgröße bleibt gleich.","Geplantes Risiko nachträglich erhöht","Stop war zu nah berechnet","Zu spät auf den Alarm geschaut","Mehr Stop-Abstand bei gleicher Positionsgröße bedeutet höheres Risiko. Geändert wurde das Risikolimit, nicht das Setup."],
+  ["Der erste fiktive Trade verliert genau das eingeplante Risiko. Beim nächsten wird ohne neue Regel doppelt so groß gehandelt, damit der Verlust sofort wieder drin ist.","Position aus Verlustdruck vergrößert","Falsche Kerzengröße gewählt","Zu wenig Volumen beim Einstieg","Ein vorheriger Verlust macht das nächste Setup nicht besser. Größe bemisst sich nach dem vorgesehenen Risiko, nicht nach dem Wunsch aufzuholen."]
+ ];
+ const [errorPrompt,...errorOptions]=errors[bad];
+ const eight=choose("review","Fehler finden","Wo wurde der Plan gebrochen?",errorPrompt,errorOptions.slice(0,3),errorOptions[3]);
+ const alarm=["15-Minuten-Chart","Stundenchart","Vier-Stunden-Chart","Tageschart"][draw(4)];
+ const nine=choose("alarm","Alarm oder Einstieg?","Was ist der Alarm wert?",
+  "Der Alarm an einer Marke aus dem "+alarm+" geht an. In deinem Übungsplan fällt die Einstiegsentscheidung im M5. Die Bestätigung im M5 ist noch nicht da.",
+  ["M5 prüfen und auf die vereinbarte Bestätigung warten","Direkt handeln, weil der Alarm ausgelöst hat","Den M5-Trigger weglassen und nur die Alarmkerze werten"],
+  "Die Marke kann aus unterschiedlichen Zeitebenen kommen. Der Alarm heißt hinsehen, nicht einsteigen. Der vereinbarte M5-Trigger bleibt separat.");
+ const process=draw(2);
+ const steps=process?
+  ["Überprüfen, ob ein gespeicherter Chart dem Regelwerk entspricht","Tatsächliche Ausführung mit dem Plan vergleichen","Einen überprüfbaren Fehler oder Lernerfolg notieren"]:
+  ["Eine Regel für einen möglichen Einstieg benennen","Stop-Abstand und maximale Positionsgröße prüfen","Nur bei erfüllten Regeln ausführen oder auslassen"];
+ const stepOrder=permute(steps.map((label,i)=>({label,i})));
+ const ten={key:"flow",kind:"Reihenfolge",title:process?"Wie wertest du einen Übungstrade aus?":"In welcher Reihenfolge prüfst du einen Trade?",
+  mode:"sequence",prompt:process?"Bringe die drei Schritte einer Auswertung in eine sinnvolle Reihenfolge.":"Bringe die Vorbereitung und Entscheidung in die vom Übungsplan vorgesehene Reihenfolge.",
+  stepOrder,why:process?"Erst klären, was geplant war. Dann mit der Ausführung vergleichen. So hältst du eine konkrete Beobachtung fest, statt den Trade nur nach Gewinn oder Verlust zu bewerten.":"Ohne Regel weißt du nicht, was du prüfst. Ohne Stop-Abstand und Größe kennst du das geplante Risiko nicht. Die Entscheidung folgt zuletzt."};
+ return [one,two,three,four,five,six,seven,eight,nine,ten];
+}
+function makeMixedPractice(){
+ const section=element("section","learnCard learnMix");
+ section.id="learnMix";section.hidden=true;section.setAttribute("aria-label","Übungsmix");
+ const span=(x,y,label,extra="")=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="#dbe6f8" font-size="12" '+extra+'>'+label+'</text>';
+ function figure(f){
+  let body="",label="";
+  if(f.type==="candles"){
+   const values=[...f.bars.flat(),...(f.bands||[]).flatMap(b=>b.slice(0,2)),...(f.line===undefined?[]:[f.line])];
+   const floor=Math.min(...values), ceiling=Math.max(...values);
+   const y=v=>145-(v-floor)/Math.max(1,ceiling-floor)*116;
+   const letters=["A","B","C"];
+   body=[.2,.5,.8].map(n=>'<path d="M24 '+y(floor+(ceiling-floor)*n)+'H396" stroke="#33465d"/>').join("");
+   if(f.line!==undefined)body+='<path d="M25 '+y(f.line)+'H386" stroke="#f7d688" stroke-dasharray="4 4"/>'+span(372,y(f.line)-5,f.line);
+   if(f.bands)body+=f.bands.map(([lo,hi],i)=>'<g data-mix-mark="'+i+'"><rect x="232" y="'+y(hi)+'" width="146" height="'+Math.max(12,y(lo)-y(hi))+'" fill="#284664" stroke="#96b9f4"/>'+span(298,(y(hi)+y(lo))/2+4,letters[i]+" · "+lo+"–"+hi)+'</g>').join("");
+   const chartWidth=f.bands?180:f.bars.length===3?245:338;
+   body+=f.bars.map(([o,h,l,c],i)=>{
+    const x=45+i*chartWidth/Math.max(1,f.bars.length-1), color=c>=o?"#70e1b5":"#f697a9";
+    return '<g'+(f.marks?' data-mix-mark="'+i+'"':'')+'>'+(f.marks?'<rect x="'+(x-22)+'" y="12" width="44" height="153" fill="transparent"/>':'')+
+     '<path d="M'+x+' '+y(h)+'V'+y(l)+'" stroke="'+color+'" stroke-width="2"/>'+
+     '<rect x="'+(x-9)+'" y="'+Math.min(y(o),y(c))+'" width="18" height="'+Math.max(2,Math.abs(y(o)-y(c)))+'" rx="2" fill="'+color+'"/>'+
+     (f.marks?span(x,164,letters[i]):"")+'</g>';
+   }).join("");
+   const detail=f.bars.map(([o,h,l,c],i)=>(f.marks?letters[i]:String(i+1))+": Eröffnung "+o+", Hoch "+h+", Tief "+l+", Schluss "+c).join("; ");
+   label="Fiktive Kurskerzen. "+detail+(f.line===undefined?"":". Marke: "+f.line)+(f.bands?". Bänder: "+f.bands.map(([lo,hi],i)=>letters[i]+" "+lo+" bis "+hi).join("; "):"");
+  }else if(f.type==="volume"){
+   body='<path d="M30 147H390" stroke="#637994"/>'+f.values.map((n,i)=>{
+    const x=87+i*120, h=n*.62, y=144-h;
+    return '<g data-mix-mark="'+i+'"><rect x="'+(x-23)+'" y="'+y+'" width="46" height="'+h+'" rx="4" fill="#85b5f2"/>'+span(x,y-7,n)+span(x,165,["A","B","C"][i])+'</g>';
+   }).join("");
+   label="Fiktives Handelsvolumen: "+f.values.map((n,i)=>["A","B","C"][i]+" "+n+" Kontrakte").join("; ");
+  }else{
+   body=f.values.map((n,i)=>{
+    const y=40+i*42, width=n*1.35;
+    return '<g data-mix-mark="'+i+'">'+span(58,y+15,f.prices[i])+'<rect x="90" y="'+y+'" width="'+width+'" height="21" rx="3" fill="#85b5f2"/>'+span(115+width,y+15,n)+'</g>';
+   }).join("");
+   label="Fiktives Volumenprofil: "+f.values.map((n,i)=>f.prices[i]+" Punkte: "+n+" Kontrakte").join("; ");
+  }
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("class","learnChart");svg.setAttribute("viewBox","0 0 420 180");
+  svg.setAttribute("role","img");svg.setAttribute("aria-label",label);svg.innerHTML=body;
+  return svg;
+ }
+ let day=berlinLearningDay(), list=mixedLearningCases(day), current=0, response=null, sequence=[];
+ function btn(label,action,value){
+  const b=element("button","btn",label);b.type="button";b.dataset.mixAction=action;
+  if(value!==undefined)b.dataset.mixValue=String(value);
+  return b;
+ }
+ function render(focus){
+  const c=list[current], answered=response!==null;
+  const meta=element("div","learnMeta");
+  meta.append(element("strong","","Übungsmix · "+day.split("-").reverse().join(".")),element("span","","Übung "+(current+1)+" / "+list.length));
+  const title=element("h3","",c.title);title.id="learnMixTitle";title.tabIndex=-1;
+  const controls=element("div","learnChoices");
+  const content=[meta,element("div","learnNote",c.kind+" · fiktive Beispiele"),title,element("p","",c.prompt)];
+  if(c.figure)content.push(figure(c.figure));
+  if(c.mode==="number"){
+   const form=element("form","learnMixNumber");
+   const label=element("label","","Ganze Kontrakte");label.htmlFor="learnMixNumber";
+   const input=element("input");input.id="learnMixNumber";input.type="number";input.min="0";input.step="1";
+   input.inputMode="numeric";input.required=true;
+   if(answered)input.value=String(response.value);input.disabled=answered;
+   const submit=btn("Prüfen","submit");submit.type="submit";submit.disabled=answered;
+   form.append(label,input,submit);controls.append(form);
+  }else if(c.mode==="sequence"){
+   const order=element("ol","learnMixOrder");order.setAttribute("aria-label","Gewählte Reihenfolge");order.setAttribute("aria-live","polite");
+   sequence.forEach(i=>order.append(element("li","",c.stepOrder.find(step=>step.i===i).label)));
+   content.push(order);
+   c.stepOrder.forEach(step=>{
+    const b=btn(step.label,"step",step.i);b.disabled=sequence.includes(step.i)||answered;controls.append(b);
+   });
+   const reset=btn("Reihenfolge zurücksetzen","reset");reset.disabled=sequence.length===0||answered;controls.append(reset);
+  }else{
+   c.choices.forEach((choice,i)=>{
+    const b=btn(choice.label,"choose",i);b.setAttribute("aria-pressed",String(response?.value===i));b.disabled=answered;controls.append(b);
+   });
+  }
+  const result=element("div",answered?"learnResult":"");result.id="learnMixResult";result.setAttribute("role","status");result.tabIndex=-1;result.hidden=!answered;
+  if(answered)result.append(element("strong","",response.correct?"Richtig":"Noch nicht ganz richtig"),element("p","",c.why));
+  const nav=element("div","learnNav");
+  const previous=btn("Zurück","previous");previous.disabled=current===0;
+  nav.append(previous,btn(current===list.length-1?"Neu starten":"Nächste Übung","next"));
+  section.dataset.exercise=c.key;section.replaceChildren(...content,controls,result,nav);
+  if(focus)section.querySelector(focus)?.focus({preventScroll:true});
+ }
+ function refreshDay(){
+  const today=berlinLearningDay();
+  if(today===day)return false;
+  day=today;list=mixedLearningCases(day);current=0;response=null;sequence=[];render();return true;
+ }
+ function answer(value){
+  if(response!==null)return;
+  const c=list[current];
+  const correct=c.mode==="sequence"?value.every((step,i)=>step===i)
+   :c.mode==="number"?value===c.expected:!!c.choices[value]?.correct;
+  response={value,correct};render("#learnMixResult");
+ }
+ section.addEventListener("click",event=>{
+  if(refreshDay())return;
+  const target=event.target.closest("[data-mix-action],[data-mix-mark]");if(!target)return;
+  const action=target.dataset.mixAction, value=Number(target.dataset.mixValue);
+  if(target.dataset.mixMark!==undefined){answer(Number(target.dataset.mixMark));return}
+  if(action==="choose"){answer(value);return}
+  if(action==="step"&&!sequence.includes(value)&&response===null){
+   sequence.push(value);
+   if(sequence.length===list[current].stepOrder.length)answer(sequence.slice());
+   else render('.learnChoices button:not([disabled])');
+   return;
+  }
+  if(action==="reset"){sequence=[];render('.learnChoices button:not([disabled])');return}
+  if(action==="next"||action==="previous"){
+   current=(current+(action==="next"?1:list.length-1))%list.length;response=null;sequence=[];render("#learnMixTitle");
+  }
+ });
+ section.addEventListener("submit",event=>{
+  event.preventDefault();
+  if(refreshDay())return;
+  const value=section.querySelector("#learnMixNumber").valueAsNumber;
+  if(Number.isSafeInteger(value)&&value>=0)answer(value);
+ });
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshDay()});
+ setInterval(refreshDay,60000);
+ render();return section;
+}
+
 function makeVisualLessons(){
  const section=element("section","learnCard");
  section.id="learnVisual";section.hidden=true;
@@ -684,15 +909,16 @@ function makeVisualLessons(){
 
 function initLearningBriefing(learning,chart){
  const switches=element("div","learnSwitch");
- const tabs=["Chart-Training","Schaubilder","Marktbriefing"].map(label=>{
+ const tabs=["Übungsmix","Chart-Training","Schaubilder","Marktbriefing"].map(label=>{
   const b=element("button","btn",label);b.type="button";switches.append(b);return b;
  });
+ const mix=makeMixedPractice();
  const visual=makeVisualLessons();
  const brief=element("section","learnCard");
  brief.id="learnBriefing";brief.hidden=true;
  chart.id="learnExercises";
  chart.className="learnExercises";
- const panels=[chart,visual,brief];
+ const panels=[mix,chart,visual,brief];
  tabs.forEach((b,i)=>b.setAttribute("aria-controls",panels[i].id));
  learning.append(switches,...panels);
  const status=element("p","learnNote");status.setAttribute("role","status");
@@ -740,7 +966,7 @@ function initLearningBriefing(learning,chart){
  function choose(i){
   panels.forEach((panel,j)=>panel.hidden=i!==j);
   tabs.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
-  if(i===2)load();
+  if(panels[i]===brief)load();
  }
  tabs.forEach((b,i)=>b.addEventListener("click",()=>choose(i)));
  reload.addEventListener("click",()=>load(true));
@@ -772,9 +998,9 @@ const calendar=makeView('calendar','Wirtschaftskalender','');
 const performance=makeView('performance','Performance','');
 
 const setups=makeView('setups','Markt-Scanner','');
-const learning=makeView('lernen','Lernen','Üben und nachschlagen. Die Lerncharts zeigen fiktive Beispiele.');
+const learning=makeView('lernen','Lernen','Übe zehn verschiedene Fertigkeiten. Für deinen M5-Ablauf gibt es das separate Chart-Training.');
 const chartTraining=element('div');
-chartTraining.append(element('p','learnNote','H4 oder H1 sagt dir, wann du hinschaust. Über den Einstieg entscheidest du erst im M5.'));
+chartTraining.append(element('p','learnNote','Die Zone kann aus unterschiedlichen Zeiteinheiten kommen. In diesen Übungen entscheidest du über den Einstieg im M5.'));
 initLearning(chartTraining);
 initLearningBriefing(learning,chartTraining);
 const taxes=makeView('taxes','Steuern','');
