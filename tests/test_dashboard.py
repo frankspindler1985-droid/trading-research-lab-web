@@ -214,6 +214,34 @@ class Dashboard(unittest.TestCase):
         self.page.locator('#taxYear').select_option('2026')
         self.assertEqual(self.page.locator('#taxCapital').input_value(),'725')
 
+    def test_scanner_m5_market_selection_plan_and_unavailable_data(self):
+        from playwright.sync_api import expect
+        self.page.set_viewport_size({"width": 320, "height": 800})
+        urls=[]
+        def offline(route):
+            urls.append(route.request.url)
+            route.fulfill(status=503,body="offline")
+        self.page.route("**/live-market?m5=*",offline)
+        self.page.locator("#scanM5 > summary").click()
+        box=self.page.locator("#scanM5")
+        market=box.get_by_label("M5-Markt")
+        self.assertEqual(market.locator("option").evaluate_all("(xs) => xs.map(x=>x.value)"),
+                          ["BTC-USDT","SOL-USDT","ETH-USDT","HYPE-USDT","NCSISP5002USD-USDT"])
+        market.select_option("NCSISP5002USD-USDT")
+        box.get_by_label("Zone von (USDT)").fill("5500,25")
+        box.get_by_label("Zone bis (USDT)").fill("5510")
+        box.get_by_role("button",name="Zone aktivieren").click()
+        expect(box.get_by_role("status")).to_contain_text("Daten fehlen")
+        self.assertEqual(len(urls),1)
+        self.assertIn("m5=NCSISP5002USD-USDT",urls[0])
+        self.assertNotIn("5500",urls[0])
+        market.select_option("HYPE-USDT")
+        expect(box.get_by_role("status")).to_contain_text("Noch keine aktive Zone")
+        market.select_option("NCSISP5002USD-USDT")
+        expect(box.get_by_label("Zone von (USDT)")).to_have_value("5500.25")
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
+        self.assertEqual(self.errors,[])
+
     def test_scanner_shows_verified_context_without_ranking_or_fake_zones(self):
         now=self.now()
         def market(sym,price,up):
