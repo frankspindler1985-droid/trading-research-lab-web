@@ -230,9 +230,10 @@ class Dashboard(unittest.TestCase):
             bars=[{"time":end-(72-i)*300000,"open":100.2,"high":100.3,"low":100.11,"close":100.2} for i in range(72)]
             def frame(step):
                 close_at = (end // step)*step
-                result=[{"time":close_at-(60-i)*step,"open":100.3,"high":100.8,"low":100.1,"close":100.4} for i in range(60)]
-                if symbol=="BTC-USDT" and step==14400000:
+                result=[{"time":close_at-(60-i)*step,"open":100.3,"high":100.8,"low":100.1,"close":100.4,"volume":10} for i in range(60)]
+                if symbol in ("BTC-USDT","NCSKNVDA2USD-USDT") and step==14400000:
                     result[-5]["high"]=100.9
+                    result[-2]["volume"]=25
                     for b,(o,h,l,c) in zip(result[-3:],[(100.05,100.05,99.7,100),(100.4,101.4,100.25,101.15),(101.15,101.25,100.12,100.2)]):
                         b.update(open=o,high=h,low=l,close=c)
                 return result
@@ -245,7 +246,7 @@ class Dashboard(unittest.TestCase):
         self.page.route("**/live-market?m5=*",respond)
         self.page.reload()
         box=self.page.locator("#marketScanner")
-        expect(box.get_by_text("Kein klarer H1-/H4-Orderblock",exact=True)).to_have_count(3)
+        expect(box.get_by_text("Kein klarer H1-/H4-Orderblock",exact=True)).to_have_count(10)
         expect(box.get_by_text("Aktuelle Kerzendaten fehlen",exact=True)).to_have_count(1)
         btc=box.locator('.scanCard[data-symbol="BTC-USDT"]')
         expect(btc.get_by_text("Orderblock in Reichweite")).to_be_visible()
@@ -259,7 +260,11 @@ class Dashboard(unittest.TestCase):
         btc.get_by_text("Details zum Orderblock",exact=True).click()
         expect(btc.get_by_text("Long-Orderblock",exact=False)).to_be_visible()
         expect(box.locator("#scanAutoM5")).to_have_count(0)
-        expect(box.locator('#scanTradFiRows [data-symbol="NCSISP5002USD-USDT"] .scanZone')).to_contain_text("Kein klarer H1-/H4-Orderblock")
+        expect(box.locator('#scanGrid [data-symbol="NCSISP5002USD-USDT"] .scanZone')).to_contain_text("Kein klarer H1-/H4-Orderblock")
+        expect(box.locator('#scanGrid [data-symbol="NCSKNVDA2USD-USDT"] .zonePreview')).to_be_visible()
+        expect(btc.get_by_text("Volumen beim Bruch: 2,5×",exact=False)).to_be_visible()
+        expect(box.locator("#scanGrid .scanCard > .scanZone")).to_have_count(13)
+        expect(box.locator("#scanTradFi")).to_have_count(0)
         self.assertFalse(self.page.locator("#scanM5").get_attribute("open"))
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
@@ -271,13 +276,13 @@ class Dashboard(unittest.TestCase):
         def offline(route):
             urls.append(route.request.url)
             route.fulfill(status=503,body="offline")
-        self.page.wait_for_function('document.querySelector("#scanTradFiRows .scanZone[data-state=missing]")')
+        self.page.wait_for_function('document.querySelectorAll("#scanGrid .scanZone[data-state=missing]").length===13')
         self.page.route("**/live-market?m5=*",offline)
         self.page.locator("#scanM5 > summary").click()
         box=self.page.locator("#scanM5")
         market=box.get_by_label("M5-Markt")
         self.assertEqual(market.locator("option").evaluate_all("(xs) => xs.map(x=>x.value)"),
-                          ["BTC-USDT","SOL-USDT","ETH-USDT","HYPE-USDT","NCSISP5002USD-USDT"])
+                          ['BTC-USDT','SOL-USDT','HYPE-USDT','ETH-USDT','XRP-USDT','ADA-USDT','ZEC-USDT','BNB-USDT','NCSISP5002USD-USDT','NCSINASDAQ1002USD-USDT','NCSKNVDA2USD-USDT','NCSKMSFT2USD-USDT','NCCO1OILBRENT2USD-USDT'])
         market.select_option("NCSISP5002USD-USDT")
         box.get_by_label("Zone von (USDT)").fill("5500,25")
         box.get_by_label("Zone bis (USDT)").fill("5510")
@@ -326,10 +331,10 @@ class Dashboard(unittest.TestCase):
         self.page.locator('#scanRefresh').wait_for(state='visible')
         self.page.wait_for_function("!document.querySelector('#scanRefresh').disabled")
         self.page.locator('#scanRefresh').click()
-        self.page.wait_for_function("document.querySelectorAll('#scanGrid .scanCard[data-symbol]').length===3")
+        self.page.wait_for_function("document.querySelector('#scanStatus').textContent.includes('3/13 Kurse')")
         cards=self.page.locator('#scanGrid .scanCard[data-symbol]')
         self.assertEqual(cards.evaluate_all("(cards) => cards.map(c => c.dataset.symbol)"),
-                         ['BTC-USDT','SOL-USDT','ZEC-USDT'])
+                         ['BTC-USDT','SOL-USDT','HYPE-USDT','ETH-USDT','XRP-USDT','ADA-USDT','ZEC-USDT','BNB-USDT','NCSISP5002USD-USDT','NCSINASDAQ1002USD-USDT','NCSKNVDA2USD-USDT','NCSKMSFT2USD-USDT','NCCO1OILBRENT2USD-USDT'])
         for sym in ['BTC-USDT','ZEC-USDT']:
             card=self.page.locator(f'#scanGrid [data-symbol="{sym}"]')
             self.assertIn('Aufwärtstrend',card.inner_text())
@@ -350,7 +355,7 @@ class Dashboard(unittest.TestCase):
                            '938,49','939,83','nahe Orderbuch-Liquiditätszone']:
             self.assertNotIn(misleading,grid)
         self.assertNotRegex(scanner,r'(?i)prüfpriorität|markt-ranking|\brang\b|\bpunkte\b')
-        self.assertEqual(scanner.count('Nur H1- und H4-Orderblöcke.'),1)
+        self.assertEqual(scanner.count('H1- und H4-Orderblöcke für alle Märkte.'),1)
         self.assertNotIn('Keine belastbare Intraday-Zone',grid)
         self.assertNotIn('EMA20',grid)
         self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
@@ -372,19 +377,18 @@ class Dashboard(unittest.TestCase):
         expect(button).to_be_enabled()
         button.click()
         expect(self.page.locator('#scanGrid [data-symbol="BNB-USDT"]')).to_contain_text('475,00')
-        self.page.locator('#scanTradFi > summary').click()
-        rows=self.page.locator('#scanTradFiRows .watchRow')
+        rows=self.page.locator('#scanGrid .scanCard').filter(has_text=re.compile(r'S&P 500|Nasdaq 100|Nvidia|Microsoft|Brent-Öl'))
         self.assertEqual(rows.count(),5)
         for label in ('S&P 500','Nasdaq 100','Nvidia','Microsoft','Brent-Öl'):
             self.assertTrue(rows.get_by_text(label,exact=False).is_visible())
-        self.assertNotIn('S&P 500',self.page.locator('#scanGrid').inner_text())
-        self.assertNotIn('Kein bestätigter Kurs',self.page.locator('#scanTradFiRows').inner_text())
+        self.assertIn('S&P 500',self.page.locator('#scanGrid').inner_text())
+        self.assertNotIn('Kein bestätigter Kurs',' '.join(rows.all_inner_texts()))
         payload.pop('additional_markets')
         payload['watchlist']=[market('SPX-USDT',0.17)]
         expect(button).to_be_enabled()
         button.click()
         expect(rows.get_by_text('Kein bestätigter Kurs')).to_have_count(5)
-        self.assertNotIn('0,17',self.page.locator('#scanTradFiRows').inner_text())
+        self.assertNotIn('0,17',' '.join(rows.all_inner_texts()))
         self.assertEqual(self.errors,[])
 
     def test_macro_cards_distinguish_direction_missing_and_stale(self):
@@ -663,7 +667,6 @@ class Dashboard(unittest.TestCase):
         self.page.route('**/market_briefing.json*',lambda route:route.fulfill(json=brief))
         expect(self.page.locator('#scanRefresh')).to_be_enabled()
         self.page.locator('#scanRefresh').click()
-        self.page.locator('#scanTradFi > summary').click()
         badge=self.page.locator('.marketBulletin summary')
         expect(badge).to_have_count(1)
         expect(badge).to_have_attribute('aria-label','Marktnachricht zu BRENT')

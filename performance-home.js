@@ -213,6 +213,8 @@ const tradFi=[
  ["NCSKMSFT2USD-USDT","Microsoft","MSFT-USDT"],
  ["NCCO1OILBRENT2USD-USDT","Brent-Öl","Oil-Brent-USDT"],
 ];
+const watchlist=[...watch.map(symbol=>[symbol,names[symbol],""]),...tradFi];
+const marketBySymbol=new Map(watchlist.map(m=>[m[0],m]));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const nf=(value,d=2)=>Number(value).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
 const formatPrice=value=>nf(value,value<1?5:value<100?3:2);
@@ -233,10 +235,6 @@ function describeTrend(m){
  return bull?{tone:"long",label:"Aufwärtstrend"}:bear?{tone:"short",label:"Abwärtstrend"}:{tone:"none",label:"Richtung nicht bestätigt"};
 }
 const pct24=value=>Number.isFinite(value)?(value>0?"+":"")+nf(value)+" %":"–";
-const m5Markets=[
- ["BTC-USDT","Bitcoin · BTC"],["SOL-USDT","Solana · SOL"],["ETH-USDT","Ethereum · ETH"],
- ["HYPE-USDT","Hyperliquid · HYPE"],["NCSISP5002USD-USDT","S&P 500 · BingX-Indexkontrakt"]
-];
 const m5Step=300000;
 function evaluateM5(bars,plan){
  const {low,high,start,side}=plan;
@@ -287,12 +285,34 @@ function validatedZoneBars(bars,min,now=Date.now()){
     b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close)))return null;
  return bars;
 }
+function impulseVolume(grouped,i){
+ const preceding=grouped.slice(Math.max(0,i-20),i).map(x=>x.volume);
+ const volume=grouped[i]?.volume;
+ if(preceding.length!==20||!Number.isFinite(volume)||volume<=0||
+    preceding.some(x=>!Number.isFinite(x)||x<=0))return null;
+ preceding.sort((a,b)=>a-b);
+ const rvol=volume/((preceding[9]+preceding[10])/2);
+ return Number.isFinite(rvol)&&rvol>0?rvol:null;
+}
+function chooseOrderBlock(checks,near){
+ const priority={confirmed:0,waiting:1,inside:2,near:3,touched:4,away:5,historical:6};
+ checks.sort((a,b)=>priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
+ const first=checks[0];
+ if(!first||!Number.isFinite(first.rvol)||!(near>0))return first;
+ // Only break a close tie when both volume comparisons are supported.
+ const better=checks.filter(x=>x.state===first.state&&x.distance<=first.distance+near/2&&
+  Number.isFinite(x.rvol)&&x.rvol>=1.2&&x.rvol>=first.rvol+.15);
+ better.sort((a,b)=>b.rvol-a.rvol||a.distance-b.distance||b.min-a.min);
+ return better[0]??first;
+}
 function autoOrderBlock(bars,frames={}){
  const missing=zoneFrames.filter(([,key])=>!frames[key]).map(([min])=>"H"+min/60);
- if(bars.length<66||missing.length===2)return {state:"missing",missing};
- const last=bars.at(-1),price=last.close,end=last.time+m5Step;
+ if(missing.length===2)return {state:"missing",missing};
+ const hasM5=bars.length>=12;
+ const fallback=frames.h1||frames.h4,last=hasM5?bars.at(-1):fallback.at(-1);
+ const price=last.close,end=last.time+(hasM5?m5Step:frames.h1?3600000:14400000);
  const recentRanges=bars.slice(-12).map(b=>b.high-b.low).sort((a,b)=>a-b);
- const near=Math.min(price*.003,recentRanges[5]+recentRanges[6]);
+ const near=hasM5?Math.min(price*.003,recentRanges[5]+recentRanges[6]):0;
  const checks=[];
  for(const [min,key] of zoneFrames){
   const grouped=frames[key];
@@ -312,13 +332,13 @@ function autoOrderBlock(bars,frames={}){
      if(seq[j].h>seq[j-1].h&&seq[j].h>seq[j+1].h){swing=seq[j].h;break;}
     }
     if(swing===null)continue;
-    let impulse=null;
+    let impulse=null,impulseIndex=-1;
     const level=Math.max(swing,p.h);
     for(let j=i+1;j<=Math.min(i+3,seq.length-1);j++){
      const x=seq[j];
      if(x.c<=x.o||x.l<p.l)break;
      if(x.c>level){
-      if(x.c-p.c>=typical&&x.c-x.o>=.6*typical)impulse=x;
+      if(x.c-p.c>=typical&&x.c-x.o>=.6*typical){impulse=x;impulseIndex=j;}
       break;
      }
     }
@@ -333,20 +353,18 @@ function autoOrderBlock(bars,frames={}){
     const touches=subsequent.filter(x=>x.low<=high&&x.high>=low);
     const latestTouch=touches.at(-1);
     // M5 is used only for the recent reaction, never to construct the H1/H4 band.
-    const m5Start=Math.max(start,end-60*60000,bars[5].time);
-    const m5=evaluateM5(bars,{low,high,start:m5Start,side});
+    const m5Start=Math.max(start,end-60*60000,bars[5]?.time??0);
+    const m5=hasM5?evaluateM5(bars,{low,high,start:m5Start,side}):{};
     if(m5.state==="invalid"||m5.state==="missing")continue;
     const distance=Math.max(low-price,price-high,0);
     const inside=price>=low&&price<=high;
-    const state=m5.state==="confirmed"&&end-m5.at<=15*60000?"confirmed":
+    const state=!hasM5?"historical":m5.state==="confirmed"&&end-m5.at<=15*60000?"confirmed":
      m5.state==="waiting"?"waiting":inside?"inside":latestTouch&&latestTouch.time>=m5Start?"touched":near>0&&distance<=near?"near":"away";
-    checks.push({state,side,low,high,min,start,origin:p.time,distance,price,at:end,trigger:m5.trigger,stop:m5.stop,confirmedAt:m5.at,missing});
+    checks.push({state,side,low,high,min,start,origin:p.time,distance,price,at:end,trigger:m5.trigger,stop:m5.stop,confirmedAt:m5.at,missing,rvol:impulseVolume(grouped,impulseIndex)});
    }
   }
  }
- const priority={confirmed:0,waiting:1,inside:2,near:3,touched:4,away:5};
- checks.sort((a,b)=>priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
- return checks[0]??{state:missing.length?"partial":"none",price,at:end,missing};
+ return chooseOrderBlock(checks,near)??{state:missing.length?"partial":"none",price,at:end,missing};
 }
 const zoneHasTrigger=r=>(r.state==="waiting"||r.state==="confirmed")&&Number.isFinite(r.trigger);
 function zonePreview(bars,r,min){
@@ -386,9 +404,9 @@ function zonePreview(bars,r,min){
 function mountAutoTriggerZones(section,host){
  const labels={near:"Orderblock in Reichweite",inside:"Im Orderblock · Bestätigung fehlt",
   touched:"Orderblock erreicht · kein aktueller Trigger",waiting:"Am Orderblock · M5-Bestätigung fehlt",
-  confirmed:"M5-Trigger bestätigt",away:"Orderblock noch entfernt",none:"Kein klarer H1-/H4-Orderblock",partial:"Orderblock-Prüfung unvollständig",missing:"Aktuelle Kerzendaten fehlen"};
+  confirmed:"M5-Trigger bestätigt",away:"Orderblock noch entfernt",none:"Kein klarer H1-/H4-Orderblock",partial:"Orderblock-Prüfung unvollständig",missing:"Aktuelle Kerzendaten fehlen",historical:"Orderblock erkannt · M5-Daten fehlen"};
  const fmt=x=>Number(x).toLocaleString("de-DE",{maximumFractionDigits:8});
- const rows=new Map(m5Markets.map(([id])=>{
+ const rows=new Map(watchlist.map(([id])=>{
   const box=document.createElement("div");box.className="scanZone";
   box.setAttribute("aria-label","Automatischer Orderblock");
   box.textContent="Orderblock wird geprüft …";
@@ -426,17 +444,20 @@ function mountAutoTriggerZones(section,host){
   }
   switcher.addEventListener("click",()=>show(box.dataset.view!=="m5"));
   header.append(label,switcher);box.append(header,chart,axis,legend,mark);
-  show(box.dataset.view==="m5");
+  switcher.hidden=bars.length<12;show(!switcher.hidden&&box.dataset.view==="m5");
   const details=document.createElement("details"), summary=document.createElement("summary"), info=document.createElement("p");
   details.open=!!expanded;summary.textContent="Details zum Orderblock";info.className="scanMicro";
   const more=r.state==="waiting"||r.state==="confirmed"?
     " M5-Schluss "+(side?"über ":"unter ")+fmt(r.trigger)+" USDT"+(r.confirmedAt?" um "+when(r.confirmedAt)+" Uhr":"")+"."+
     " Hinfällig bei M5-Schluss "+(side?"unter ":"über ")+fmt(r.stop)+" USDT.":"";
-  info.textContent=(side?"Long":"Short")+"-Orderblock aus geschlossenen "+(r.min/60)+"-Stunden-Kerzen. Das Band reicht vom Tief bis zum Hoch der letzten Gegenkerze vor einem deutlichen Impuls. Der Impuls muss über dem vorherigen Zwischenhoch bzw. unter dem Zwischentief schließen. Letzter M5-Schluss bei BingX: "+when(r.at)+" Uhr ("+fmt(r.price)+" USDT)."+more+" Kein Einstiegssignal.";
+  info.textContent=(side?"Long":"Short")+"-Orderblock aus geschlossenen "+(r.min/60)+"-Stunden-Kerzen. Das Band reicht vom Tief bis zum Hoch der letzten Gegenkerze vor einem deutlichen Impuls. Der Impuls muss über dem vorherigen Zwischenhoch bzw. unter dem Zwischentief schließen."+
+   (bars.length>=12?" Letzter M5-Schluss bei BingX: "+when(r.at)+" Uhr ("+fmt(r.price)+" USDT).":" Kein aktueller M5-Einstiegscheck.")+
+   (Number.isFinite(r.rvol)?" Volumen beim Bruch: "+nf(r.rvol,1)+"× gegenüber dem Median der 20 vorherigen "+frame+"-Kerzen.":"")+
+   more+" Kein Einstiegssignal.";
   details.append(summary,info);box.append(details);
  }
  function place(){
-  for(const node of section.querySelectorAll(".scanCard[data-symbol],.watchRow[data-symbol]")){
+  for(const node of section.querySelectorAll(".scanCard[data-symbol]")){
    const box=rows.get(node.dataset.symbol);
    if(box&&box.parentElement!==node)node.append(box);
   }
@@ -452,7 +473,9 @@ function mountAutoTriggerZones(section,host){
     const symbol=ids[index++];
     try{
      const payload=await json(liveUrl+"?m5="+encodeURIComponent(symbol)+"&htf=1",11000);
-     const {bars}=validatedM5(payload,symbol);
+     if(payload?.status!=="ok"||payload.symbol!==symbol||payload.analysis_mode!=="closed_candles_only"||
+      payload.timeframe!=="5m"||!isFresh(payload.generated_at,60000))throw Error("Kerzen");
+     let bars=[];try{bars=validatedM5(payload,symbol).bars}catch{}
      const frames=Object.fromEntries(zoneFrames.map(([min,key])=>[key,validatedZoneBars(payload.htf?.[key],min)]));
      render(symbol,autoOrderBlock(bars,frames),bars,frames);
     }catch{render(symbol,{state:"missing"})}
@@ -474,10 +497,10 @@ function mountM5(section){
  '<label>Zone bis (USDT) <input name="high" inputmode="decimal" required maxlength="20" placeholder="z. B. 125,00"></label>'+
  '<div class="scanM5Buttons"><button class="btn" type="submit">Zone aktivieren</button> <button class="btn" type="button" id="scanM5Check">Jetzt prüfen</button></div></form>'+
  '<p class="scanMicro" id="scanM5Result" role="status"></p><p class="scanMicro">Nur Prüfung auf Abruf, kein Push-Alarm und keine Order. Jede aktive Prüfung ist auf acht Stunden begrenzt.</p>';
- section.querySelector("#scanTradFi").after(el);
+ section.querySelector("#scanGrid").after(el);
  const form=el.querySelector("form"), controls=form.elements, out=el.querySelector("#scanM5Result"), check=el.querySelector("#scanM5Check");
  const market=controls.namedItem("symbol"), direction=controls.namedItem("side"), min=controls.namedItem("low"), max=controls.namedItem("high");
- for(const [id,title] of m5Markets){const o=document.createElement("option");o.value=id;o.textContent=title;market.append(o)}
+ for(const [id,title] of watchlist){const o=document.createElement("option");o.value=id;o.textContent=title;market.append(o)}
  const storeKey="trl-m5-zones-v1";
  let plans={};try{plans=JSON.parse(localStorage.getItem(storeKey)||"{}")||{}}catch{}
  let nonce=0;
@@ -554,7 +577,7 @@ function ready(){
  #marketScanner .scan-prep{margin:7px 0 0;color:#bacbe0;font-size:12px;line-height:1.5}
  #marketScanner .scan-risk{padding:10px 12px;margin:0 0 12px;border:1px solid #4d5670;border-left:3px solid #8da7cf;border-radius:9px;background:#1a2539;color:#e2ecfe;font-size:13px;line-height:1.45}
  #marketScanner .scan-risk.alert{border-left-color:#f6bf66;background:#342b20}
- #marketScanner .scanGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #marketScanner .scanGrid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
  #marketScanner .scanCard{border-radius:12px;padding:12px;background:#141e31;border:1px solid #344763;min-width:0;scroll-margin-top:125px}
  #marketScanner .scanCard:focus{outline:2px solid #70a5ff;outline-offset:1px}
  #marketScanner .scanCard h3{margin:0;font-size:15px;line-height:1.3}
@@ -573,9 +596,6 @@ function ready(){
  #marketScanner .heatCell b,#marketScanner .heatCell span{display:block}
  #marketScanner .heatCell span{font-size:12px;margin-top:3px}
  #marketScanner .scanMicro{font-size:12px;color:#bacce3}
- #marketScanner .watchExtra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding-bottom:10px}
- #marketScanner .watchRow{min-width:0;background:#1a2940;border:1px solid #3b5273;border-radius:8px;padding:8px;display:grid;gap:4px}
- #marketScanner .watchRow a{color:#bfdaff;font-weight:600;overflow-wrap:anywhere}
  #marketScanner .marketBulletin{margin-top:5px;font-size:12px;color:#c5dafa}
  #marketScanner .marketBulletin summary{min-height:32px;display:list-item;cursor:pointer;width:max-content;max-width:100%;padding:5px 0}
  #marketScanner .marketBulletin span{border:1px solid #536a8d;border-radius:20px;padding:2px 6px}
@@ -619,10 +639,9 @@ function ready(){
  const section=document.createElement("section");section.id="marketScanner";
  section.innerHTML='<header class="scan-hero"><div class="scan-header"><div><span class="scan-eyebrow">BingX Perpetuals</span><h2 class="researchTitle">Markt-Scanner</h2></div><button class="btn primary" id="scanRefresh" type="button">↻ Live prüfen</button></div>'+
  '<p class="scan-status" id="scanStatus" role="status">Marktdaten werden überprüft …</p>'+
- '<p class="scan-prep">Nur H1- und H4-Orderblöcke. M5 prüft die Reaktion am Block.</p></header>'+
+ '<p class="scan-prep">H1- und H4-Orderblöcke für alle Märkte. M5 prüft die Reaktion. Alle Kurse sind BingX-Perpetuals.</p></header>'+
  '<p class="scan-risk" id="scanEvents">US-Termine werden geladen …</p>'+
  '<div id="scanGrid" class="scanGrid"></div>'+
- '<details class="scan-fold" id="scanTradFi"><summary>Watchlist · Indizes, Aktien, Rohstoffe</summary><p class="scanMicro">BingX-Perpetuals, keine Aktien oder CME-Futures. Nur Kurse, kein Scanner-Ranking.</p><div class="watchExtra" id="scanTradFiRows"></div></details>'+
  '<details class="scan-fold" id="scanMarketDetails"><summary>24-Stunden-Bewegung · Heatmap</summary><div class="scannerHeat" id="scannerHeat"><span class="scanMicro">Lade Kurse …</span></div></details>'+
  '<details class="scan-fold"><summary>Makro &amp; Fed · Bitcoin-Kontext</summary><div id="scannerMacro"><p class="scanMicro">Quellen werden geladen …</p></div></details>'+
  '<p class="scan-sources">Trendhinweis aus H1/H4. Kein Handelssignal und keine Aussage zu Markt-Balance.</p>';
@@ -639,7 +658,7 @@ function ready(){
  function renderBulletins(){
   const today=berlinDate.format(new Date());
   const entries=bulletin?.date===today&&Array.isArray(bulletin?.items)?[...bulletin.items.slice(0,4),...(Array.isArray(bulletin.extra_items)?bulletin.extra_items.slice(0,2):[])]:[];
-  for(const node of section.querySelectorAll(".scanCard[data-symbol],.watchRow[data-symbol]")){
+  for(const node of section.querySelectorAll(".scanCard[data-symbol]")){
    node.querySelector(".marketBulletin")?.remove();
    const code=bulletinCodes.get(node.dataset.symbol);
    const item=entries.find(x=>{
@@ -732,33 +751,31 @@ function ready(){
   renderMacro(macro,validMacro);
   renderEvents(upcoming,validEvents);
  }
- function renderTradFi(payload){
-  const rows=Array.isArray(payload?.watchlist)?payload.watchlist:[];
-  document.getElementById("scanTradFiRows").innerHTML=tradFi.map(([symbol,name,slug])=>{
-   const market=rows.find(m=>m?.symbol===symbol);
-   const quoted=Number.isFinite(market?.price)&&market.price>0;
-   return '<div class="watchRow" data-symbol="'+symbol+'"><a href="https://bingx.com/en/perpetual/'+slug+'" target="_blank" rel="noopener noreferrer">'+esc(name)+' ↗</a>'+
-    (quoted?'<b>'+formatPrice(market.price)+' USDT</b><span class="scanMicro">24 h '+esc(pct24(market.change24h))+'</span>':'<span class="scanMicro">Kein bestätigter Kurs</span>')+'</div>';
-  }).join('');
-  placeZones();
- }
- renderTradFi(null);
- function render(markets,live){
-  const time=new Date(markets.generated_at);
-  const input=Array.isArray(markets.additional_markets)?markets.markets.concat(markets.additional_markets):markets.markets;
-  const matched=watch.map(symbol=>input.find(m=>m?.symbol===symbol)).filter(m=>m&&Number.isFinite(m.price)&&m.price>0);
-  renderTradFi(markets);
-  previousMarkets=matched;
-  document.getElementById("scanStatus").textContent=(live?"BingX Live-Abfrage · ":"BingX-Momentaufnahme · ")+when(time)+" Uhr · "+matched.length+"/"+watch.length+" Kurse";
-  heat(matched);
-  document.getElementById("scanGrid").innerHTML=matched.map(m=>{
-   const trend=describeTrend(m), rvol=m.h4?.rvol;
+ function renderCards(markets){
+  const input=[...(markets?.markets||[]),...(Array.isArray(markets?.additional_markets)?markets.additional_markets:[]),
+   ...(Array.isArray(markets?.watchlist)?markets.watchlist:[])];
+  const matched=new Map();
+  for(const m of input){
+   if(m&&marketBySymbol.has(m.symbol)&&Number.isFinite(m.price)&&m.price>0)matched.set(m.symbol,m);
+  }
+  document.getElementById("scanGrid").innerHTML=watchlist.map(([symbol,name,slug])=>{
+   const m=matched.get(symbol), trend=m&&!slug?describeTrend(m):null, rvol=m?.h4?.rvol;
    const volText=Number.isFinite(rvol)&&rvol>0?' · RVOL '+nf(rvol,2)+'×':'';
-   return '<article class="scanCard" data-symbol="'+esc(m.symbol)+'" tabindex="-1"><div class="scan-header"><div><h3>'+esc(names[m.symbol]||m.symbol)+'</h3><span class="scanMicro">'+esc(m.symbol)+'</span></div><div class="scan-amount">'+formatPrice(m.price)+' <span class="scanMicro">USDT</span></div></div>'+
-    '<div class="scan-split"><div><span class="scanBias '+trend.tone+'">'+esc(trend.label)+'</span><div class="scanMicro">24 h '+esc(pct24(m.change24h))+esc(volText)+'</div></div>'+
-    '<a class="scan-chart" target="_blank" rel="noopener noreferrer" href="https://bingx.com/en/perpetual/'+encodeURIComponent(m.symbol)+'">Chart öffnen ↗</a></div></article>';
-  }).join('')||'<div class="scanCard">Keine aktuell verifizierten Futures-Kurse.</div>';
+   const quote=m?formatPrice(m.price)+' <span class="scanMicro">USDT</span>':'<span class="scanMicro">Kein bestätigter Kurs</span>';
+   return '<article class="scanCard" data-symbol="'+esc(symbol)+'" tabindex="-1"><div class="scan-header"><div><h3>'+esc(name)+'</h3><span class="scanMicro">'+esc(slug||symbol)+'</span></div><div class="scan-amount">'+quote+'</div></div>'+
+    '<div class="scan-split"><div>'+(trend?'<span class="scanBias '+trend.tone+'">'+esc(trend.label)+'</span>':'')+
+    (m?'<div class="scanMicro">24 h '+esc(pct24(m.change24h))+esc(volText)+'</div>':'')+'</div>'+
+    '<a class="scan-chart" target="_blank" rel="noopener noreferrer" href="https://bingx.com/en/perpetual/'+encodeURIComponent(slug||symbol)+'">Chart öffnen ↗</a></div></article>';
+  }).join('');
   placeZones();renderBulletins();
+  return [...matched.values()];
+ }
+ renderCards(null);
+ function render(markets,live){
+  const time=new Date(markets.generated_at),matched=renderCards(markets);
+  previousMarkets=matched;
+  document.getElementById("scanStatus").textContent=(live?"BingX Live-Abfrage · ":"BingX-Momentaufnahme · ")+when(time)+" Uhr · "+matched.length+"/"+watchlist.length+" Kurse";
+  heat(matched);
  }
  async function refresh(){
   if(refreshing)return;
@@ -792,8 +809,7 @@ function ready(){
   }catch(e){
    status.textContent="⚠ Live-Prüfung nicht bestätigt: "+String(e.message||"Netzwerkfehler")+(cached?". Die angezeigte Momentaufnahme ist nicht live.":". Keine alten Ergebnisse als live ausgegeben.");
    if(!cached){
-    document.getElementById("scanGrid").innerHTML='<div class="scanCard">Aktuell keine verifizierte Marktanalyse. Später erneut prüfen.</div>';
-    previousMarkets=[];renderTradFi(null);renderBulletins();
+    previousMarkets=[];renderCards(null);
     document.getElementById("scannerHeat").innerHTML='<span class="scanMicro">Live-Kurse nicht bestätigt.</span>';
    }
   }finally{refreshing=false;button.disabled=false;button.textContent="↻ Live prüfen";}
