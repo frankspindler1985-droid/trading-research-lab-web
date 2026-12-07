@@ -596,82 +596,115 @@ function mixedLearningCases(day){
   choices:answers.map((label,i)=>({label,correct:i===correct})),why,figure});
  const price=88+draw(34), offset=o=>o+price;
  const candles=bars=>bars.map(b=>b.map(offset));
- const breakout=draw(2);
- const testBars=breakout?[[0,5,-1,2],[2,9,1,3],[3,12,2,9]]:[[0,5,-1,2],[2,11,1,8],[8,11,2,4]];
- const first=breakout?2:1, symbols=["A","B","C"];
- const one=mark("candle","Kerzen lesen","Wo liegt der erste Schluss über der Marke?",
-  "Tippe die erste abgeschlossene Kerze an, deren Schlusskurs über der Kursmarke bei "+offset(6)+" Punkten liegt. Ein Docht darüber reicht nicht.",
-  symbols.map(x=>"Kerze "+x),first,"Kerze "+symbols[first]+" schließt bei "+offset(testBars[first][3])+" Punkten. Der Schluss zählt, nicht das Hoch des Dochtes.",
-  {type:"candles",bars:candles(testBars),line:offset(6),marks:true});
+ const symbols=["A","B","C","D","E"];
+ const short=draw(2)===1, push=short?-1:1, bend=n=>price+push*n;
+ const breach=short?"unter":"über", sweep=short?"über":"unter";
+ const delayed=draw(3),
+  initial=[[1,4,-3,1],[1,6,1,5]],
+  attempts=[
+   [[5,7,2,4],[4,7,1,6],[6,9,5,8]],
+   [[5,7,-1,1],[1,7,0,4],[4,8,2,7]],
+   [[5,7,-1,1],[1,9,0,8],[8,10,5,9]]
+  ][delayed],
+  solution=delayed===0?2:3,
+  recovery=[...initial,...attempts].map(([o,h,l,c])=>[bend(o),bend(short?l:h),bend(short?h:l),bend(c)]);
+ // A: sweep and reclaim; B: break without retest. First retest closes back
+ // beyond the break at C or D. A later extension alone does not count.
+ const one=mark("candle","Kerzen lesen","Erster gültiger Rücktest im M5",
+  "A holt Liquidität "+sweep+" der Rückeroberungsmarke bei "+bend(0)+" Punkten und schließt zurück. B bricht per Schluss die Marke bei "+bend(3)+" Punkten. Wähle die erste spätere Kerze, die beim Rücklauf mindestens die Bruchmarke erreicht und wieder "+breach+" ihr schließt.",
+  symbols.map(x=>"Kerze "+x),solution,"Kurzer Blick auf Hoch und Tief: "+symbols[solution]+" erreicht die Bruchmarke bei "+bend(3)+" und schließt bei "+recovery[solution][3]+" Punkten auf der erwarteten Seite. "+(delayed===0?"B bricht die Marke erst: Das ist noch kein Rücktest.":"C erreicht die Marke zwar, hält sie aber nicht im Schlusskurs. "),
+  {type:"candles",bars:recovery,line:bend(3),marks:true});
  const regime=draw(3), marketTf=["5 Minuten","15 Minuten","1 Stunde","Tageschart"][draw(4)];
  const phase=[
-  [[4,7,2,6],[6,9,5,8],[8,10,7,9],[9,13,8,11],[11,14,10,13]],
-  [[13,15,11,12],[12,13,9,10],[10,11,7,8],[8,9,5,6],[6,7,2,3]],
-  [[5,10,3,7],[7,10,3,5],[5,10,3,8],[8,10,3,5],[5,10,3,7]]
+  [[4,7,2,6],[6,9,5,8],[8,10,7,9],[9,13,8,11],[11,14,7,12]],
+  [[13,16,11,12],[12,14,9,10],[10,11,7,8],[8,12,5,6],[6,16,3,4]],
+  [[5,10,3,7],[7,10,3,5],[5,11,3,8],[8,10,2,5],[5,10,3,7]]
  ][regime];
- const names=["Aufwärts","Abwärts","Seitwärts"];
- const two=choose("phase","Marktphase","Was macht der Kurs?",
-  "Die abgeschlossenen Kerzen stammen aus dem Zeitfenster „"+marketTf+"“. Beschreibe nur den sichtbaren Ausschnitt, ohne einen Handel abzuleiten.",
-  [names[regime],...names.filter((_,i)=>i!==regime)],[
-   "Die Hochs und Tiefs steigen im sichtbaren Ausschnitt. Das beschreibt die Kursstruktur, nicht die nächste Bewegung.",
-   "Die Hochs und Tiefs fallen im sichtbaren Ausschnitt. Das beschreibt die Kursstruktur, nicht die nächste Bewegung.",
-   "Die Hochs und Tiefs halten sich zwischen denselben Grenzen. Das ist hier seitwärts, nicht automatisch ein Ausbruch."
-  ][regime],{type:"candles",bars:candles(phase)});
- const peak=draw(3), high=142+draw(36);
- const vols=symbols.map((_,i)=>i===peak?high:66+i*12+draw(11));
- const three=mark("volume","Volumen","Wo wurde am meisten gehandelt?",
-  "Vergleiche drei gleich lange Kerzen desselben Instruments. Markiere den Balken mit den meisten gehandelten Kontrakten.",
-  symbols.map(x=>"Balken "+x),peak,"Bei "+symbols[peak]+" wurden "+high+" Kontrakte umgesetzt. Aus einem normalen Volumenbalken allein folgt weder Kauf- noch Verkaufsdruck.",
+ const names=["Aufwärtsstruktur noch intakt","Abwärtsstruktur noch intakt","Kein Schlussausbruch aus der Spanne"];
+ const two=choose("phase","Marktstruktur","Trendbruch oder nur ein Docht?",
+  "Zeitfenster: "+marketTf+". Hier zählen "+["das höhere Tief bei "+offset(8)+" Punkten","das tiefere Hoch bei "+offset(14)+" Punkten","die Spannenränder bei "+offset(3)+" und "+offset(10)+" Punkten"][regime]+". Ein Bruch zählt in dieser Übung erst per Kerzenschluss. Was ist die beste Einordnung am Ende des Ausschnitts?",
+  [names[regime],...(regime===2?["Ausbruch nach oben bestätigt","Ausbruch nach unten bestätigt"]:["Die Gegenrichtung ist durch einen Docht bestätigt","Schon wieder seitwärts, da die Kerzen sich überlappen"])],[
+   "Das letzte Tief bei "+offset(7)+" sticht unter "+offset(8)+", aber der Schluss bei "+offset(12)+" liegt darüber. Nach der Schlussregel ist die Aufwärtsstruktur noch intakt.",
+   "Der Docht erreicht "+offset(16)+" und sticht über "+offset(14)+". Der Schluss bleibt bei "+offset(4)+" darunter. Nach dieser Schlussregel ist die Abwärtsstruktur nicht gebrochen.",
+   "Dochte waren beidseitig außerhalb, doch kein Schluss liegt über "+offset(10)+" oder unter "+offset(3)+". Das ist in diesem Ausschnitt kein bestätigter Ausbruch."
+  ][regime],{type:"candles",bars:candles(phase),line:offset([8,14,10][regime])});
+ const vscale=2+draw(3), volCases=permute([[50*vscale,20*vscale],[65*vscale,50*vscale],[85*vscale,80*vscale]]);
+ const vols=volCases.map(([actual])=>actual), peak=volCases.findIndex(([actual,baseline])=>actual/baseline===2.5);
+ const three=mark("volume","Relatives Volumen","Welcher Ausschlag ist wirklich ungewöhnlich?",
+  "Balken: aktuelles Handelsvolumen derselben Kontraktart. Vergleichswerte zur gleichen Tageszeit: "+
+  volCases.map(([,base],i)=>symbols[i]+" "+base).join(", ")+". Welcher Balken hat das höchste Verhältnis zum eigenen Vergleichswert?",
+  symbols.slice(0,3).map(x=>"Balken "+x),peak,"Balken "+symbols[peak]+": "+volCases[peak][0]+" ÷ "+volCases[peak][1]+" = 2,5×. Bei den anderen liegen die Verhältnisse bei etwa 1,3× und 1,06×. Ein höheres relatives Volumen sagt nichts Sicheres über die Richtung.",
   {type:"volume",values:vols});
- const poc=draw(3), lots=symbols.map((_,i)=>i===poc?151+draw(30):75+i*9+draw(13)),
-   profilePrices=[offset(7),offset(6),offset(5)];
- const four=mark("profile","Volumenprofil","Finde den POC",
-  "Hier steht jede Zeile für eine Kursmarke. Wähle die Marke, an der im Ausschnitt die meisten Kontrakte umgesetzt wurden.",
-  profilePrices.map(x=>x+" Punkte"),poc,"Der Point of Control (POC) liegt bei "+profilePrices[poc]+" Punkten. Das ist die meistgehandelte Kursmarke im gezeigten Ausschnitt, keine Richtungsprognose.",
+ const vshift=draw(13), sessions=permute([[125+vshift,36],[101+vshift,83],[71+vshift,103]]);
+ const lots=sessions.map(([a])=>a),poc=sessions.findIndex((a)=>a[1]===83),profilePrices=[offset(7),offset(6),offset(5)];
+ const four=mark("profile","Volumenprofil","Wo liegt der gemeinsame POC?",
+  "Das Profil zeigt Sitzung A. Sitzung B hatte auf denselben Preisstufen "+sessions.map(([,b],i)=>profilePrices[i]+" Punkte: "+b+" Kontrakte").join("; ")+". Wo liegt der POC beider Sitzungen zusammen? Addiere pro Preisstufe.",
+  profilePrices.map(x=>x+" Punkte"),poc,"Zusammen: "+sessions.map(([a,b],i)=>profilePrices[i]+" Punkte → "+(a+b)).join("; ")+". Der gemeinsame POC liegt bei "+profilePrices[poc]+" Punkten. Das ist weder zwingend der POC einer Einzelsitzung noch eine Richtungsprognose.",
   {type:"profile",values:lots,prices:profilePrices});
- const gapLow=4+draw(2), gapHigh=gapLow+2+draw(2);
- const gapBars=candles([[0,gapLow,-2,3],[3,gapHigh+4,2,gapHigh+3],[gapHigh+3,gapHigh+7,gapHigh,gapHigh+5]]);
- const bands=permute([[offset(gapLow),offset(gapHigh),true],[offset(gapLow-2),offset(gapLow),false],
-  [offset(gapHigh),offset(gapHigh+2),false]]);
- const five=mark("gap","Bereich markieren","Welche Strecke ist die Kurslücke?",
-  "In diesem Beispiel ist die bullishe Drei-Kerzen-Lücke (FVG) der Abstand zwischen dem Hoch der ersten und dem Tief der dritten Kerze. Markiere das passende Band.",
+ const gapLow=4+draw(2), gapHigh=gapLow+4+draw(2), retest=gapHigh-2;
+ const gapBars=candles([[0,gapLow,-2,3],[3,gapHigh+4,2,gapHigh+3],[gapHigh+3,gapHigh+7,gapHigh,gapHigh+5],
+  [gapHigh+5,gapHigh+6,retest,gapHigh+1]]);
+ const bands=permute([[offset(gapLow),offset(retest),true],[offset(gapLow),offset(gapHigh),false],
+  [offset(retest),offset(gapHigh),false]]);
+ const five=mark("gap","Bereich markieren","Was bleibt nach dem ersten Rücklauf offen?",
+  "Die ersten drei Kerzen bilden eine bullische Kurslücke zwischen dem Hoch der ersten und dem Tief der dritten. Die vierte Kerze läuft teilweise in die Lücke zurück. Auch ein Docht zählt hier als Berührung. Markiere nur den noch nicht erreichten Teil.",
   bands.map((b,i)=>symbols[i]+" · "+b[0]+" bis "+b[1]),bands.findIndex(b=>b[2]),
-  "Das Hoch der ersten Kerze liegt bei "+offset(gapLow)+" Punkten, das Tief der dritten bei "+offset(gapHigh)+" Punkten. Dazwischen liegt die markierte FVG. Das heißt nicht, dass der Kurs zurückkehren muss.",
+  "Die Lücke ging ursprünglich von "+offset(gapLow)+" bis "+offset(gapHigh)+" Punkten. Der Docht der vierten Kerze erreicht "+offset(retest)+". Offen bleibt der untere Teil von "+offset(gapLow)+" bis "+offset(retest)+" Punkten. Das ist kein Einstiegssignal.",
   {type:"candles",bars:gapBars,bands});
  const order=draw(3);
  const orders=[
-  ["Du willst grundsätzlich kaufen, aber höchstens für "+offset(6)+" Punkte. Ob du überhaupt Stücke bekommst, ist zweitrangig.","Kauf-Limit","Market-Kauf","Kauf-Stop-Market","Ein Kauf-Limit kann zum Limit oder günstiger ausgeführt werden. Eine Ausführung ist nicht garantiert."],
-  ["Für dieses fiktive Beispiel willst du sofort kaufen; einen festen Höchstpreis gibst du nicht vor.","Market-Kauf","Kauf-Limit","Kauf-Stop-Limit","Eine Market-Order priorisiert die zügige Ausführung, nicht einen bestimmten Preis."],
-  ["Du hältst eine fiktive Long-Position. Unter "+offset(4)+" soll ein Verkaufsauftrag ausgelöst werden. Ein schlechterer Ausführungskurs ist möglich.","Verkaufs-Stop-Market","Verkaufs-Limit","Kauf-Stop-Market","Der Verkaufs-Stop-Market löst am Stop-Kriterium eine Market-Order aus. Der Stopkurs ist kein garantierter Ausführungskurs."]
+  ["Der Kurs liegt bei "+offset(10)+" Punkten. Du möchtest erst bei einem Ausbruch ab "+offset(14)+" kaufen, danach aber höchstens "+offset(16)+" bezahlen. Bei einem Sprung darüber darf der Kauf ausfallen.","Kauf-Stop-Limit: Stop "+offset(14)+", Limit "+offset(16),"Kauf-Limit bei "+offset(16),"Kauf-Stop-Market bei "+offset(14),"Mit Stop-Limit wird ab "+offset(14)+" ein Limitkauf bis "+offset(16)+" aktiviert. Das einfache Limit könnte jetzt sofort kaufen; Stop-Market deckelt den Ausführungspreis nicht."],
+  ["Eine fiktive Short-Position soll beim Anstieg auf "+offset(18)+" Punkte geschlossen werden. Ein schlechterer Preis bei einem Sprung ist hinnehmbarer als offen zu bleiben.","Kauf-Stop-Market","Kauf-Stop-Limit mit engem Limit","Verkaufs-Stop-Market","Ein Short wird durch einen Kauf geschlossen. Stop-Market priorisiert nach Auslösung die Ausführung; der Stoppreis ist nicht garantiert. Ein zusätzliches Limit kann die Ausführung verhindern."],
+  ["Du willst nur auf einen Rücklauf unter den aktuellen Kurs kaufen, höchstens für "+offset(6)+" Punkte. Der Kurs liegt bei "+offset(10)+". Wenn die Marke nie erreicht wird, soll der Auftrag warten.","Kauf-Limit bei "+offset(6),"Kauf-Limit bei "+offset(10),"Kauf-Stop-Limit mit Stop "+offset(11)+" und Limit "+offset(6),"Das Kauf-Limit bei "+offset(6)+" wird nur dort oder günstiger ausgeführt. Ein Limit am aktuellen Kurs kann sofort greifen. Der Stop-Limit-Vorschlag aktiviert den Auftrag erst bei einem Anstieg auf "+offset(11)+"."]
  ];
  const [orderPrompt,...orderOptions]=orders[order];
- const six=choose("orders","Orderarten","Welche Order passt zur Vorgabe?",orderPrompt,orderOptions.slice(0,3),orderOptions[3]);
- const distance=3+draw(8), pointValue=2+draw(5), cost=1+draw(4),
-  perContract=distance*pointValue+cost, count=draw(4), budget=count*perContract+draw(perContract);
- const seven={key:"risk",kind:"Risiko rechnen",title:"Wie viele Kontrakte passen ins Limit?",mode:"number",expected:count,
-  prompt:"Fiktiver Einstieg bei "+offset(28)+" Punkten, Stop bei "+offset(28-distance)+" Punkten. Ein Punkt kostet "+pointValue+" € je Kontrakt. Plane zusätzlich "+cost+" € Kosten je Kontrakt ein. Dein Limit: "+budget+" €. Wie viele ganze Kontrakte sind maximal drin? 0 ist erlaubt.",
-  why:distance+" Punkte × "+pointValue+" € + "+cost+" € Kosten = "+perContract+" € je Kontrakt. "+count+" passen ins Limit, "+(count+1)+" kosten "+((count+1)*perContract)+" €. Eine schlechtere Ausführung kann das tatsächliche Risiko erhöhen."};
- const bad=draw(3);
+ const six=choose("orders","Orderarten","Die Beschränkung entscheidet",orderPrompt,orderOptions.slice(0,3),orderOptions[3]);
+ const distance=3+draw(8), pointValue=2+draw(5), cost=1+draw(4), slippage=1+draw(3),
+  perContract=(distance+slippage)*pointValue+cost, count=draw(5), budget=count*perContract+draw(perContract), cap=1+draw(3), allowed=Math.min(count,cap);
+ const riskShort=draw(2)===1;
+ const seven={key:"risk",kind:"Risiko rechnen",title:"Risikolimit und Größenlimit zugleich",mode:"number",expected:allowed,
+  prompt:"Fiktiver Einstieg bei "+offset(28)+" Punkten, Stop bei "+offset(28+(riskShort?distance:-distance))+
+   " Punkten. Punktwert: "+pointValue+" € je Kontrakt. Gebühren für Ein- und Ausstieg zusammen: "+cost+
+   " € je Kontrakt. Plane "+slippage+" Punkte schlechtere Ausführung am Stop ein. Gesamtbudget: "+budget+
+   " €. Größenlimit: "+cap+" Kontrakte. Wie viele ganze Kontrakte erfüllen beide Limits? Null ist erlaubt.",
+  why:"("+distance+" Punkte Stop-Abstand + "+slippage+" Punkte schlechtere Ausführung) × "+pointValue+" € + "+cost+
+   " € Gebühren = "+perContract+" € je Kontrakt. Das Budget trägt "+count+"; das Größenlimit erlaubt "+cap+". Ergebnis: "+allowed+". Das bleibt eine Planung, kein garantierter Höchstverlust."};
+ const bad=draw(3), pa=offset(10), pb=offset(11), pc=offset(9);
  const errors=[
-  ["Der Kurs berührt die beobachtete Marke. Der Plan verlangt erst einen Schluss darüber. Noch vor Kerzenschluss wird gekauft.","Vor dem geforderten Schluss eingestiegen","Stop zu weit weg","Volumenprofil falsch gelesen","Die Berührung gab keinen fertigen Trigger. Der Fehler ist die Ausführung vor der festgelegten Bestätigung."],
-  ["Nach einem fiktiven Einstieg bewegt sich der Kurs gegen die Position. Um nicht ausgestoppt zu werden, wird der Stop weiter weg gesetzt. Die Positionsgröße bleibt gleich.","Geplantes Risiko nachträglich erhöht","Stop war zu nah berechnet","Zu spät auf den Alarm geschaut","Mehr Stop-Abstand bei gleicher Positionsgröße bedeutet höheres Risiko. Geändert wurde das Risikolimit, nicht das Setup."],
-  ["Der erste fiktive Trade verliert genau das eingeplante Risiko. Beim nächsten wird ohne neue Regel doppelt so groß gehandelt, damit der Verlust sofort wieder drin ist.","Position aus Verlustdruck vergrößert","Falsche Kerzengröße gewählt","Zu wenig Volumen beim Einstieg","Ein vorheriger Verlust macht das nächste Setup nicht besser. Größe bemisst sich nach dem vorgesehenen Risiko, nicht nach dem Wunsch aufzuholen."]
+  ["Marke "+pa+" Punkte. Plan: M5-Schluss über der Marke, dann Rücktest mit Schluss darüber. Ausbruchsschluss "+pb+
+    "; Rücktest berührt "+pa+" und schließt bei "+pc+". Gehandelt wurde direkt danach.","Der Rücktest hat die Schlussregel verletzt","Der Rücktest erreicht die Marke nicht","Der erste Ausbruchsschluss fehlt",
+   "Der erste Ausbruch ist da. Der Rücktest erreicht die Marke auch. Sein Schluss bei "+pc+" liegt aber unter "+pa+"; genau diese Bestätigung fehlt."],
+  ["Drei Übungstrades enden mit −1 R, −1 R und +2 R, jeweils vor Kosten. Pro Trade fallen 0,1 R Gesamtkosten an. R heißt eingeplantes Risiko. Was bleibt netto?","−0,3 R","0 R","+0,3 R",
+   "Vor Kosten gleichen sich die Ergebnisse aus. Dreimal 0,1 R Kosten ergibt 0,3 R Abzug. Netto bleibt −0,3 R."],
+  ["Im Plan steht: Idee ungültig beim M5-Schluss unter "+pa+" Punkten, Schutzstop bei "+offset(6)+". Der Kurs schließt bei "+pc+
+    ", ohne den Schutzstop zu erreichen. Was steht im Übungsprotokoll?","Idee ungültig; der Schutzstop wurde nicht erreicht","Idee gültig, solange der Schutzstop nicht erreicht wurde","Der Schutzstop wurde durch den M5-Schluss ausgelöst",
+   "Die Schlussregel und der Schutzauftrag sind zwei getrennte Bedingungen. "+pc+" liegt unter "+pa+", aber der Schutzstop wurde laut Beispiel nicht berührt."]
  ];
  const [errorPrompt,...errorOptions]=errors[bad];
- const eight=choose("review","Fehler finden","Wo wurde der Plan gebrochen?",errorPrompt,errorOptions.slice(0,3),errorOptions[3]);
+ const eight=choose("review","Fehleranalyse","Welche Rechnung oder Regel entscheidet?",errorPrompt,errorOptions.slice(0,3),errorOptions[3]);
  const alarm=["15-Minuten-Chart","Stundenchart","Vier-Stunden-Chart","Tageschart"][draw(4)];
- const nine=choose("alarm","Alarm oder Einstieg?","Was ist der Alarm wert?",
-  "Der Alarm an einer Marke aus dem "+alarm+" geht an. In deinem Übungsplan fällt die Einstiegsentscheidung im M5. Die Bestätigung im M5 ist noch nicht da.",
-  ["M5 prüfen und auf die vereinbarte Bestätigung warten","Direkt handeln, weil der Alarm ausgelöst hat","Den M5-Trigger weglassen und nur die Alarmkerze werten"],
-  "Die Marke kann aus unterschiedlichen Zeitebenen kommen. Der Alarm heißt hinsehen, nicht einsteigen. Der vereinbarte M5-Trigger bleibt separat.");
+ const confirmation=draw(3), trigger=offset(10), no=offset(6);
+ const choices=[
+  ["M5-Kriterium erfüllt; die Risikoregel separat prüfen","Warten: Die Alarmkerze muss nochmals schließen","Verwerfen: Der Rücktest unter die Marke macht die Idee ungültig"],
+  ["Warten: Der Rücktest hat die Marke im Schluss noch nicht zurückerobert","M5-Kriterium erfüllt: Der erste Bruch war geschlossen","Verwerfen: Schon ein Schluss unter der Einstiegsmarke macht die Idee ungültig"],
+  ["Auslassen: Die Ungültigkeitsgrenze wurde per M5-Schluss gebrochen","Warten: Ein späterer Rücktest kann das Setup noch retten","M5-Kriterium erfüllt: Mindestens ein Schluss war über der Einstiegsmarke"]
+ ][confirmation];
+ const nine=choose("alarm","Mehrere Zeitebenen","Alarm, Rücktest oder schon ungültig?",
+  "Der Alarm aus dem "+alarm+" ist ausgelöst. Geprüft wird im M5: Schluss über "+trigger+" Punkte, danach Rücktest mit Schluss darüber. Ein M5-Schluss unter "+
+  no+" Punkten verwirft die Idee. Der erste Schluss über "+trigger+" liegt bei "+offset(12)+". Die nächste Kerze erreicht "+trigger+
+  " im Rücklauf und schließt bei "+offset([11,9,5][confirmation])+" Punkten. Was ist jetzt nach dem Übungsplan der Status?",choices,[
+   "Die Rücklaufkerze erreicht die Marke und schließt wieder darüber. Die M5-Regel ist erfüllt. Alarm und Bestätigung sind noch keine Aussage über das Risiko.",
+   "Der Rücktest schließt unter der Einstiegsmarke. Die Idee ist nicht bestätigt, aber der Schluss liegt noch oberhalb der Ungültigkeitsgrenze.",
+   "Der Rücktest schließt unter der Ungültigkeitsgrenze. Der vorherige Ausbruch hebt diese Regel nicht auf."
+  ][confirmation]);
  const process=draw(2);
  const steps=process?
-  ["Überprüfen, ob ein gespeicherter Chart dem Regelwerk entspricht","Tatsächliche Ausführung mit dem Plan vergleichen","Einen überprüfbaren Fehler oder Lernerfolg notieren"]:
-  ["Eine Regel für einen möglichen Einstieg benennen","Stop-Abstand und maximale Positionsgröße prüfen","Nur bei erfüllten Regeln ausführen oder auslassen"];
+  ["Vorab festgelegte Regeln und Zeitmarken neben den Chart legen","Ausführung einschließlich Gebühren mit diesen Regeln vergleichen","Die erste belegte Abweichung als überprüfbaren Satz notieren"]:
+  ["Strukturgrenze für die Ungültigkeit im Chart festlegen","Mit dem daraus folgenden Stop-Abstand die zulässige Größe berechnen","Den fertigen M5-Trigger gegen den vorbereiteten Plan prüfen"];
  const stepOrder=permute(steps.map((label,i)=>({label,i})));
- const ten={key:"flow",kind:"Reihenfolge",title:process?"Wie wertest du einen Übungstrade aus?":"In welcher Reihenfolge prüfst du einen Trade?",
-  mode:"sequence",prompt:process?"Bringe die drei Schritte einer Auswertung in eine sinnvolle Reihenfolge.":"Bringe die Vorbereitung und Entscheidung in die vom Übungsplan vorgesehene Reihenfolge.",
-  stepOrder,why:process?"Erst klären, was geplant war. Dann mit der Ausführung vergleichen. So hältst du eine konkrete Beobachtung fest, statt den Trade nur nach Gewinn oder Verlust zu bewerten.":"Ohne Regel weißt du nicht, was du prüfst. Ohne Stop-Abstand und Größe kennst du das geplante Risiko nicht. Die Entscheidung folgt zuletzt."};
+ const ten={key:"flow",kind:"Reihenfolge",title:process?"Plan oder Ergebnisfehler?":"Was muss vorher feststehen?",
+  mode:"sequence",prompt:process?"Ein Übungstrade war im Plus, obwohl der Einstieg zu früh gewesen sein könnte. Ordne die Auswertung so, dass dich das Ergebnis nicht täuscht.":"Der Alarm ist da. Alle drei Schritte sind sinnvoll. Ordne sie so, dass jede Entscheidung ihre nötigen Informationen schon hat.",
+  stepOrder,why:process?"Ohne die vorab gültige Regel lässt sich die Ausführung nicht fair beurteilen. Ein Gewinn beweist nicht, dass die Regel eingehalten wurde.":"Die Struktur liefert den Stop-Abstand. Daraus folgt die Positionsgröße. Erst mit vorbereitetem Risiko prüfst du den fertigen M5-Trigger gegen den Plan."};
  return [one,two,three,four,five,six,seven,eight,nine,ten];
 }
 function makeMixedPractice(){
@@ -684,11 +717,15 @@ function makeMixedPractice(){
    const values=[...f.bars.flat(),...(f.bands||[]).flatMap(b=>b.slice(0,2)),...(f.line===undefined?[]:[f.line])];
    const floor=Math.min(...values), ceiling=Math.max(...values);
    const y=v=>145-(v-floor)/Math.max(1,ceiling-floor)*116;
-   const letters=["A","B","C"];
+   const letters=["A","B","C","D","E"];
    body=[.2,.5,.8].map(n=>'<path d="M24 '+y(floor+(ceiling-floor)*n)+'H396" stroke="#33465d"/>').join("");
    if(f.line!==undefined)body+='<path d="M25 '+y(f.line)+'H386" stroke="#f7d688" stroke-dasharray="4 4"/>'+span(372,y(f.line)-5,f.line);
-   if(f.bands)body+=f.bands.map(([lo,hi],i)=>'<g data-mix-mark="'+i+'"><rect x="232" y="'+y(hi)+'" width="146" height="'+Math.max(12,y(lo)-y(hi))+'" fill="#284664" stroke="#96b9f4"/>'+span(298,(y(hi)+y(lo))/2+4,letters[i]+" · "+lo+"–"+hi)+'</g>').join("");
-   const chartWidth=f.bands?180:f.bars.length===3?245:338;
+   if(f.bands)body+=f.bands.map(([lo,hi],i)=>{
+    const x=202+i*70;
+    return '<g data-mix-mark="'+i+'"><rect x="'+x+'" y="'+y(hi)+'" width="60" height="'+Math.max(12,y(lo)-y(hi))+'" fill="#284664" stroke="#96b9f4"/>'+
+     span(x+30,164,letters[i])+'<rect x="'+x+'" y="17" width="60" height="154" fill="transparent"/></g>';
+   }).join("");
+   const chartWidth=f.bands?126:f.bars.length===3?245:338;
    body+=f.bars.map(([o,h,l,c],i)=>{
     const x=45+i*chartWidth/Math.max(1,f.bars.length-1), color=c>=o?"#70e1b5":"#f697a9";
     return '<g'+(f.marks?' data-mix-mark="'+i+'"':'')+'>'+(f.marks?'<rect x="'+(x-22)+'" y="12" width="44" height="153" fill="transparent"/>':'')+
@@ -700,7 +737,7 @@ function makeMixedPractice(){
    label="Fiktive Kurskerzen. "+detail+(f.line===undefined?"":". Marke: "+f.line)+(f.bands?". Bänder: "+f.bands.map(([lo,hi],i)=>letters[i]+" "+lo+" bis "+hi).join("; "):"");
   }else if(f.type==="volume"){
    body='<path d="M30 147H390" stroke="#637994"/>'+f.values.map((n,i)=>{
-    const x=87+i*120, h=n*.62, y=144-h;
+    const x=87+i*120, h=n/Math.max(...f.values)*103, y=144-h;
     return '<g data-mix-mark="'+i+'"><rect x="'+(x-23)+'" y="'+y+'" width="46" height="'+h+'" rx="4" fill="#85b5f2"/>'+span(x,y-7,n)+span(x,165,["A","B","C"][i])+'</g>';
    }).join("");
    label="Fiktives Handelsvolumen: "+f.values.map((n,i)=>["A","B","C"][i]+" "+n+" Kontrakte").join("; ");
@@ -728,7 +765,7 @@ function makeMixedPractice(){
   meta.append(element("strong","","Übungsmix · "+day.split("-").reverse().join(".")),element("span","","Übung "+(current+1)+" / "+list.length));
   const title=element("h3","",c.title);title.id="learnMixTitle";title.tabIndex=-1;
   const controls=element("div","learnChoices");
-  const content=[meta,element("div","learnNote",c.kind+" · fiktive Beispiele"),title,element("p","",c.prompt)];
+  const content=[meta,element("div","learnNote",c.kind+" · Fortgeschritten · fiktiv"),title,element("p","",c.prompt)];
   if(c.figure)content.push(figure(c.figure));
   if(c.mode==="number"){
    const form=element("form","learnMixNumber");
@@ -807,7 +844,7 @@ function makeVisualLessons(){
  const line=(x,y,x2,y2,dashed=false)=>'<line x1="'+x+'" y1="'+y+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(dashed?'#f7d688':'#607697')+'"'+(dashed?' stroke-dasharray="4 4"':'')+'/>';
  const box=(x,y,w,h,fill="#85abf4")=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+fill+'"/>';
  function candle(x,y,[open,high,low,close]){
-  const c=close>=open?"#6ee7b7":"#ff9bb5";
+  const c=close===open?"#f7d688":close>open?"#6ee7b7":"#ff9bb5";
   return '<line x1="'+x+'" x2="'+x+'" y1="'+y(high)+'" y2="'+y(low)+'" stroke="'+c+'" stroke-width="2"/>'+
     box(x-8,Math.min(y(open),y(close)),16,Math.max(3,Math.abs(y(open)-y(close))),c);
  }
@@ -832,6 +869,20 @@ function makeVisualLessons(){
   return box(x,144-h,22,h)+text(x+11,138-h,String(v),blue,"middle")+text(x+11,160,String(i+1),blue,"middle");
  }).join("");
  const wy=p=>125-(p-98)*11;
+ const anatomyY=p=>142-(p-100)*11, patternY=p=>137-(p-100)*11;
+ const comparison=(top,title,closed)=>{
+  const y=p=>top+91-(p-96)*3.3;
+  const bars=closed==="center"?[[107,109,105,106],[106,110,102,106],[106,108,104,107]]:
+   [[105,106,101,103],[103,105,98,103],closed==="pass"?[103,108,102,107]:[103,105,98,99]];
+  const base=text(20,top+15,title,blue)+line(20,top+96,340,top+96);
+  if(closed==="center")return base+line(112,y(114),336,y(114),true)+line(112,y(96),336,y(96),true)+
+   text(335,y(114)-3,"114",yellow,"end")+text(335,y(96)-3,"96",yellow,"end")+
+   bars.map((b,i)=>candle(143+64*i,y,b)).join("");
+  return base+box(112,y(103),225,y(100)-y(103),"#284869")+
+   line(112,y(101),336,y(101),true)+text(335,y(101)+14,"altes Tief 101",yellow,"end")+
+   line(112,y(106),336,y(106),true)+text(335,y(106)-5,"M5-Hoch 106",blue,"end")+
+   bars.map((b,i)=>candle(143+64*i,y,b)).join("");
+ };
  const lessons=[
   {name:"Was ein Volumenbalken zeigt",
    aria:"Drei M5-Volumenbalken: 45, 80 und 60 gehandelte Kontrakte. Der zweite Balken ist der höchste.",
@@ -875,7 +926,41 @@ function makeVisualLessons(){
    meaning:"Die Kursstruktur bestimmt, wo der Stop hingehört. Der Stop-Abstand bestimmt mit der Positionsgröße das geplante Risiko. Gebühren und eine schlechtere Ausführung am Stop können den Verlust erhöhen.",
    question:"Dein Übungslimit liegt bei 35 US-Dollar. Passt ein MES?",
    answer:"Nein, ein Kontrakt liegt schon vor Kosten über dem Limit. In diesem Beispiel lässt du den Trade aus, statt den Stop näher zu setzen.",
-   source:["CME: Kontraktdaten für den MES","https://www.cmegroup.com/markets/equities/sp/micro-e-mini-sandp-500.contractSpecs.html"]}
+   source:["CME: Kontraktdaten für den MES","https://www.cmegroup.com/markets/equities/sp/micro-e-mini-sandp-500.contractSpecs.html"]},
+  {name:"Kerzenkunde: Doji erkennen",
+   aria:"Fiktive M5-Kerze. Hoch 109, Tief 100, Eröffnung und Schluss beide 105 Punkte. Der Körper ist ein Strich, die Dochte reichen bis Hoch und Tief.",
+   svg:text(20,20,"Doji · fiktive M5-Kerze",blue)+candle(116,anatomyY,[105,109,100,105])+
+    line(124,anatomyY(109),151,anatomyY(109))+text(160,anatomyY(109)+4,"Hoch 109",blue)+
+    line(125,anatomyY(105),151,anatomyY(105))+text(160,anatomyY(105)+4,"Eröffnung und Schluss 105",yellow)+
+    line(124,anatomyY(100),151,anatomyY(100))+text(160,anatomyY(100)+4,"Tief 100",blue)+
+    text(20,165,"Alle Kursangaben in Punkten",blue),
+   seen:"Der Körper zeigt den Abstand von Eröffnung und Schluss. Beim Doji liegen beide fast gleichauf, hier genau bei 105 Punkten. Die Dochte reichen bis zum Hoch bei 109 und Tief bei 100.",
+   meaning:"Der Doji beschreibt eine einzelne Kerze, kein Preislevel und keinen durch sich selbst bestätigten Richtungswechsel. Wie auffällig er ist, hängt auch von der normalen Kerzengröße und vom Standort im Chart ab.",
+   question:"Ist jeder kleine Körper ein Doji?",
+   answer:"Nicht zwingend. Für einen Doji liegen Eröffnung und Schluss besonders eng zusammen. Die Form allein gibt dir trotzdem keine belastbare Richtung."},
+  {name:"Kerzenkunde: Doji am Level oder mitten in der Range",
+   aria:"Drei fiktive M5-Beispiele. A Doji bei 106 mitten in der Spanne von 96 bis 114. B Doji bei 103 mit Tief 98 unter dem alten Tief 101 am H1- oder H4-Bereich 100 bis 103. Die nächste M5-Kerze schließt bei 107 über dem Zwischenhoch 106. C gleicher Doji am Bereich; die nächste M5-Kerze schließt bei 99 unter 100.",
+   viewBox:"0 0 360 311",
+   svg:comparison(0,"A · Mitte der Spanne","center")+comparison(103,"B · Sweep und Bestätigung","pass")+
+    comparison(206,"C · Sweep, dann gescheitert","fail"),
+   seen:"A: Doji mitten zwischen zwei Range-Grenzen, ohne klaren Test einer Kante. B und C: derselbe Doji an einem vorab markierten H1-/H4-Bereich von 100 bis 103 Punkten. Der Docht sticht unter das alte Tief bei 101 bis 98 und die Kerze schließt wieder bei 103.",
+   meaning:"Eine horizontale Linie markiert einen Preis (hier das alte Tief bei 101). Die farbige Zone markiert mehrere Preise (hier 100 bis 103). Der Doji beschreibt, wie die einzelne M5-Kerze zwischen Eröffnung und Schluss aussieht. Im Beispiel ist der Sweep der kurze Stich unter 101 mit Schluss zurück darüber. Bestätigung für die Übungsregel ist erst ein späterer M5-Schluss über dem Zwischenhoch bei 106. Ein M5-Schluss unter 100 verwirft die Idee. Das ist eine Prüfregel, kein allgemein nachgewiesenes Signal.",
+   question:"In welchem Bild ist die Übungsregel bestätigt? Wo ist die Idee verworfen?",
+   answer:"Nur B bestätigt: Die nächste fertige M5-Kerze schließt bei 107 und damit über 106. In C schließt sie bei 99 unter 100; die Idee ist verworfen. A liefert mitten in der Spanne keinen solchen Anlass. Derselbe Doji führt also nicht zur selben Entscheidung."},
+  {name:"Kerzenkunde: Hammer und Engulfing",
+   aria:"Links fiktiver Hammer: Eröffnung 104,4, Schluss 105,2, Hoch 105,6, Tief 100. Rechts bullisches Engulfing: Erster Körper von 105 bis 102. Zweiter Körper von 101 bis 106; dessen Hoch 107 bleibt unter dem ersten Hoch 108.",
+   svg:text(20,25,"Hammer",blue)+text(189,25,"Bullisches Engulfing",blue)+line(174,35,174,157)+
+    candle(75,patternY,[104.4,105.6,100,105.2])+line(85,patternY(104.7),117,patternY(104.7))+
+    text(90,patternY(104.7)-7,"Körper",mint)+text(65,154,"langer Docht",yellow,"middle")+
+    candle(224,patternY,[105,108,100,102])+candle(297,patternY,[101,107,101,106])+
+    line(236,patternY(105),288,patternY(105),true)+line(236,patternY(102),288,patternY(102),true)+
+    text(268,154,"Körper umfasst Körper",mint,"middle")+text(20,170,"Fiktive M5-Kerzen",blue),
+   seen:"Beim Hammer sitzt der kleine Körper oben, darunter steht ein langer Docht. Der Name „Hammer“ bezieht sich auf diese Form nach einer Abwärtsbewegung. Beim bullischen Engulfing umschließt der Körper der zweiten, steigenden Kerze den Körper der ersten, fallenden Kerze. Die Dochte müssen dabei nicht umschlossen sein. Beim bärischen Engulfing ist die Richtung umgekehrt.",
+   meaning:"Für deinen Ablauf zuerst das horizontale H1-/H4-Level oder die Zone markieren. Eine Kerzenform im M5 ist nur ein Hinweis auf die Reaktion dort. Beispielregel: Erst ein späterer M5-Schluss über dem Zwischenhoch bestätigt die bullische Idee, ein Schluss unter der zuvor festgelegten Untergrenze verwirft sie. Ohne passenden Standort und Bestätigung ist die Form kein eigenständiger Einstieg.",
+   question:"Ist das rechte Muster trotz des niedrigeren Hochs bei 107 statt 108 ein Engulfing?",
+   answer:"Ja. Der zweite Körper reicht von 101 bis 106 und umfasst den ersten Körper von 102 bis 105. Das Hoch des Dochtes ist für diese Definition nicht ausschlaggebend. Ob ein Einstieg passt, ist eine andere Frage.",
+   sources:[["TradingView: Bullish Hammer","https://www.tradingview.com/support/solutions/43000583775-bullish-hammer-detecting-a-possible-bottom-in-a-downtrend/"],
+    ["TradingView: Bullish Engulfing","https://www.tradingview.com/support/solutions/43000583771-bullish-engulfing-recognizing-buyers-taking-over-at-a-downtrend-s-base/"]]}
  ];
  const label=element("label","learnLessonLabel","Lektion");
  label.htmlFor="learnLessonPicker";
@@ -887,7 +972,7 @@ function makeVisualLessons(){
  function render(){
   const lesson=lessons[Number(picker.value)];
   const figure=document.createElementNS("http://www.w3.org/2000/svg","svg");
-  figure.setAttribute("viewBox","0 0 360 177");figure.setAttribute("class","learnChart");
+  figure.setAttribute("viewBox",lesson.viewBox||"0 0 360 177");figure.setAttribute("class","learnChart");
   figure.setAttribute("role","img");figure.setAttribute("aria-label",lesson.aria);
   figure.innerHTML=lesson.svg;
   const block=(heading,copy)=>{
@@ -897,9 +982,9 @@ function makeVisualLessons(){
   practice.append(element("summary","","Antwort anzeigen"),element("p","",lesson.answer));
   body.replaceChildren(element("h3","",lesson.name),element("div","learnNote","Schaubild · fiktive Übungswerte"),figure,
    block("Was du siehst:",lesson.seen),block("Was das für dich heißt:",lesson.meaning),element("h4","",lesson.question),practice);
-  if(lesson.source){
-   const source=element("a","",lesson.source[0]+" ↗");
-   source.href=lesson.source[1];source.target="_blank";source.rel="noopener noreferrer";
+  for(const [label,url] of lesson.sources||(lesson.source?[lesson.source]:[])){
+   const source=element("a","",label+" ↗");
+   source.href=url;source.target="_blank";source.rel="noopener noreferrer";
    const footer=element("p","learnLessonSource");footer.append(source);body.append(footer);
   }
  }
@@ -998,7 +1083,7 @@ const calendar=makeView('calendar','Wirtschaftskalender','');
 const performance=makeView('performance','Performance','');
 
 const setups=makeView('setups','Markt-Scanner','');
-const learning=makeView('lernen','Lernen','Übe zehn verschiedene Fertigkeiten. Für deinen M5-Ablauf gibt es das separate Chart-Training.');
+const learning=makeView('lernen','Lernen','Zehn Aufgaben für Fortgeschrittene. Dein M5-Chart-Training bleibt separat.');
 const chartTraining=element('div');
 chartTraining.append(element('p','learnNote','Die Zone kann aus unterschiedlichen Zeiteinheiten kommen. In diesen Übungen entscheidest du über den Einstieg im M5.'));
 initLearning(chartTraining);

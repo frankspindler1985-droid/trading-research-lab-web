@@ -85,7 +85,7 @@ assert.equal((await (await m5(trad[0],true)).json()).bars.length,0);
 Date.now=originalNow;
 const client=readFileSync(new URL("../performance-home.js",import.meta.url),"utf8");
 const vmContext=vm.createContext({});
-vm.runInContext(client.slice(client.indexOf("const m5Step="),client.indexOf("function mountM5(")),vmContext);
+vm.runInContext(client.slice(client.indexOf("const m5Step="),client.indexOf("function mountAutoTriggerZones(")),vmContext);
 const step=300000,t=1800000000000;
 const fixture=[
  [103,104,101,103],[103,104,101,103],[103,104,101,103],[103,104,101,103],

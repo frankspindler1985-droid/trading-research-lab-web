@@ -265,7 +265,7 @@ class Dashboard(unittest.TestCase):
         expect(btc.get_by_text("Volumen beim Bruch: 2,5×",exact=False)).to_be_visible()
         expect(box.locator("#scanGrid .scanCard > .scanZone")).to_have_count(13)
         expect(box.locator("#scanTradFi")).to_have_count(0)
-        self.assertFalse(self.page.locator("#scanM5").get_attribute("open"))
+        self.assertEqual(self.page.locator("#scanM5").count(),0)
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
 
@@ -338,32 +338,17 @@ class Dashboard(unittest.TestCase):
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
 
-    def test_scanner_m5_market_selection_plan_and_unavailable_data(self):
+    def test_scanner_only_uses_automatic_orderblocks(self):
         from playwright.sync_api import expect
         self.page.set_viewport_size({"width": 320, "height": 800})
-        urls=[]
-        def offline(route):
-            urls.append(route.request.url)
-            route.fulfill(status=503,body="offline")
-        self.page.wait_for_function('document.querySelectorAll("#scanGrid .scanZone[data-state=missing]").length===13')
-        self.page.route("**/live-market?m5=*",offline)
-        self.page.locator("#scanM5 > summary").click()
-        box=self.page.locator("#scanM5")
-        market=box.get_by_label("M5-Markt")
-        self.assertEqual(market.locator("option").evaluate_all("(xs) => xs.map(x=>x.value)"),
-                          ['BTC-USDT','SOL-USDT','HYPE-USDT','ETH-USDT','XRP-USDT','ADA-USDT','ZEC-USDT','BNB-USDT','NCSISP5002USD-USDT','NCSINASDAQ1002USD-USDT','NCSKNVDA2USD-USDT','NCSKMSFT2USD-USDT','NCCO1OILBRENT2USD-USDT'])
-        market.select_option("NCSISP5002USD-USDT")
-        box.get_by_label("Zone von (USDT)").fill("5500,25")
-        box.get_by_label("Zone bis (USDT)").fill("5510")
-        box.get_by_role("button",name="Zone aktivieren").click()
-        expect(box.get_by_role("status")).to_contain_text("Daten fehlen")
-        requests=[u for u in urls if "m5=NCSISP5002USD-USDT" in u]
-        self.assertTrue(requests)
-        self.assertTrue(all("5500" not in u for u in requests))
-        market.select_option("HYPE-USDT")
-        expect(box.get_by_role("status")).to_contain_text("Noch keine aktive Zone")
-        market.select_option("NCSISP5002USD-USDT")
-        expect(box.get_by_label("Zone von (USDT)")).to_have_value("5500.25")
+        stored='{"BTC-USDT":{"low":100,"high":101,"side":"long","start":1796652000000}}'
+        self.page.evaluate('(data) => localStorage.setItem("trl-m5-zones-v1",data)',stored)
+        self.page.reload()
+        box=self.page.locator("#marketScanner")
+        expect(box.get_by_text("Eigene Zone prüfen",exact=False)).to_have_count(0)
+        expect(box.locator("#scanM5")).to_have_count(0)
+        expect(box.locator("#scanGrid .scanCard > .scanZone")).to_have_count(13)
+        self.assertEqual(self.page.evaluate('localStorage.getItem("trl-m5-zones-v1")'),stored)
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
 
@@ -563,8 +548,8 @@ class Dashboard(unittest.TestCase):
             self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
             if ids[-1]=='risk':
                 prompt=self.mix.locator('p').first.inner_text()
-                entry,stop,point_value,cost,budget=map(int,re.findall(r'\d+',prompt)[:5])
-                max_contracts=budget//((entry-stop)*point_value+cost)
+                entry,stop,point_value,cost,slippage,budget,cap=map(int,re.findall(r'\d+',prompt)[:7])
+                max_contracts=min(cap,budget//((abs(entry-stop)+slippage)*point_value+cost))
                 self.mix.get_by_label('Ganze Kontrakte').fill(str(max_contracts))
                 self.mix.get_by_role('button',name='Prüfen').click()
                 expect(self.mix.locator('#learnMixResult')).to_contain_text('Richtig')
@@ -758,7 +743,7 @@ class Dashboard(unittest.TestCase):
         lessons=view.get_by_role('region',name='Schaubilder und Lektionen')
         expect(practice).to_be_hidden()
         picker=lessons.get_by_role('combobox',name='Lektion')
-        self.assertEqual(picker.locator('option').count(),5)
+        self.assertGreaterEqual(picker.locator('option').count(),8)
         for i,sample in enumerate(['45, 80 und 60','50 und rechts 150','Der POC liegt bei Kursmarke 101','A sticht mit dem Docht','40 US-Dollar für einen MES']):
             picker.select_option(str(i))
             expect(lessons.get_by_role('img')).to_have_accessible_name(re.compile(re.escape(sample)))
@@ -767,6 +752,17 @@ class Dashboard(unittest.TestCase):
         lessons.get_by_text('Antwort anzeigen',exact=True).click()
         expect(lessons.locator('details > p')).to_contain_text('schon vor Kosten über dem Limit')
         expect(lessons.get_by_role('link',name=re.compile('Kontraktdaten'))).to_have_attribute('rel','noopener noreferrer')
+        for label,answer in [("Doji erkennen","Eröffnung und Schluss"),
+                             ("Doji am Level","Nur B bestätigt"),
+                             ("Hammer und Engulfing","Hoch des Dochtes")]:
+            option=picker.locator('option').filter(has_text=label)
+            expect(option).to_have_count(1)
+            picker.select_option(option.get_attribute('value'))
+            expect(lessons.get_by_role('img')).to_be_visible()
+            expect(lessons.locator('details > p')).to_be_hidden()
+            lessons.get_by_text('Antwort anzeigen',exact=True).click()
+            expect(lessons.locator('details > p')).to_contain_text(answer)
+            self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
         view.get_by_role('button',name='Marktbriefing',exact=True).click()
         expect(lessons).to_be_hidden()
         expect(view.get_by_text('Ohne Verbindung ist kein aktuelles Briefing abrufbar.')).to_be_visible()
