@@ -6,7 +6,7 @@ globalThis.Deno={serve:(callback)=>serve=callback};
 const crypto=["BTC","SOL","HYPE","ETH","XRP","ADA","ZEC","BNB"].map(x=>x+"-USDT");
 const trad=["NCSISP5002USD-USDT","NCSINASDAQ1002USD-USDT","NCSKNVDA2USD-USDT","NCSKMSFT2USD-USDT","NCCO1OILBRENT2USD-USDT"];
 const candles=[];
-let m5Broken=false;
+let m5Broken=false, h4Broken=false;
 globalThis.fetch=async (input)=>{
  const u=new URL(input), now=Date.now();
  let data;
@@ -20,8 +20,9 @@ globalThis.fetch=async (input)=>{
    const data=Array.from({length:110},(_,i)=>({time:t-i*300000,open:100,high:101,low:99,close:100,volume:22}));
    return Response.json({code:0,data:m5Broken?data.filter((_,i)=>i!==2):data});
   }
-  const dur=u.searchParams.get("interval")==="1h"?3600000:14400000, t=Math.floor(now/dur)*dur;
-  data=Array.from({length:110},(_,i)=>({openTime:t-(i+1)*dur,close:100+i,quoteAssetVolume:1000}));
+  const dur=u.searchParams.get("interval")==="1h"?3600000:14400000, t=Math.floor((now-10000)/dur)*dur;
+  data=Array.from({length:110},(_,i)=>({openTime:t-(i+1)*dur,open:100+i,high:101+i,low:99+i,close:100+i,quoteAssetVolume:1000}));
+  if(h4Broken&&dur===14400000)data=data.filter((_,i)=>i!==2);
  }else if(u.pathname.endsWith("/depth")){
   data={T:now,bids:[],asks:[]};
  }else data=[];
@@ -47,14 +48,15 @@ assert.equal((await serve(new Request("https://example.test/live-market",{method
 assert.equal((await serve(new Request("https://example.test/live-market",{headers:{origin:"https://other.invalid"}}))).status,403);
 console.log("7 compatible markets, BNB analysis, five TradFi quotes, stale quote rejected, CORS unchanged.");
 
-async function m5(symbol){
- return serve(new Request("https://example.test/live-market?m5="+symbol,{headers:{origin}}));
+async function m5(symbol,withHTF=false){
+ return serve(new Request("https://example.test/live-market?m5="+symbol+(withHTF?"&htf=1":""),{headers:{origin}}));
 }
 for(const symbol of [crypto[0],crypto[1],crypto[2],crypto[3],trad[0]]){
  const res=await m5(symbol);
  assert.equal(res.headers.get("access-control-allow-origin"),origin);
  assert.equal(res.status,200);
  const p=await res.json();
+ assert.equal(p.htf,undefined);
  assert.equal(p.symbol,symbol);
  assert.equal(p.timeframe,"5m");
  assert.equal(p.bars.length,105);
@@ -62,6 +64,14 @@ for(const symbol of [crypto[0],crypto[1],crypto[2],crypto[3],trad[0]]){
  assert.equal(p.bars[1].time-p.bars[0].time,300000);
 }
 assert.equal((await m5("SP500-USDT")).status,400);
+const ht=await (await m5(crypto[0],true)).json();
+assert.equal(ht.htf.h1.length,105);
+assert.equal(ht.htf.h4.length,105);
+assert.equal(ht.htf.h4[1].time-ht.htf.h4[0].time,14400000);
+h4Broken=true;
+const partial=await (await m5(trad[0],true)).json();
+assert.equal(partial.htf.h4,null);
+assert.equal(partial.htf.h1.length,105);
 m5Broken=true;
 assert.equal((await m5(crypto[4])).status,400);
 const missing=await serve(new Request("https://example.test/live-market?m5="+crypto[0],{headers:{origin:"https://other.invalid"}}));
@@ -90,36 +100,42 @@ assert.equal(run(fixture,{...plan,start:t+13*step}).state,"pending");
 const mirror=fixture.map(b=>({...b,open:210-b.open,high:210-b.low,low:210-b.high,close:210-b.close}));
 assert.equal(run(mirror.slice(0,12),{low:110,high:111,start:plan.start,side:"short"}).state,"confirmed");
 assert.equal(run(mirror,{low:110,high:111,start:plan.start,side:"short"}).state,"invalid");
-const planBars=[];
-function group(o,h,l,c){
- for(let j=0;j<3;j++)planBars.push({time:t+planBars.length*step,open:o,high:h,low:l,close:c});
-}
-for(let j=0;j<19;j++)group(100.3,100.8,100.1,100.4);
-group(100,100.5,99.7,100.05);
-group(100.4,101.4,100.25,101.15);
-group(101.15,101.25,100.8,101);
-group(101,101.01,100.42,100.45);
-group(100.45,100.48,100.12,100.2);
-assert.equal(planBars.length,72);
-const auto=bars=>vmContext.autoTriggerZone(bars);
+const planBars=Array.from({length:72},(_,i)=>({time:t+i*step,open:100.2,high:100.3,low:100.11,close:100.2}));
+const end=t+72*step,framesFor=dur=>{
+ const until=Math.floor(end/dur)*dur;
+ return Array.from({length:60},(_,i)=>{
+  let v=[100.3,100.8,100.1,100.4];
+  if(i===57)v=[100.05,100.5,99.7,100.12];
+  if(i===58)v=[100.4,101.4,100.25,101.15];
+  if(i===59)v=[101.15,101.25,100.12,100.2];
+  const [open,high,low,close]=v;
+  return {time:until-(60-i)*dur,open,high,low,close};
+ });
+};
+const h1=framesFor(3600000),h4=framesFor(14400000);
+const auto=(bars,frames={h1,h4})=>vmContext.autoTriggerZone(bars,frames);
 const next=auto(planBars);
 assert.equal(next.state,"near");
 assert.equal(next.low,99.7);
 assert.equal(next.high,100.05);
 assert.equal(next.side,"long");
-assert.equal(next.min,30);
+assert.equal(next.min,240);
+assert.equal(auto(planBars,{h1}).min,60);
 assert.ok(Math.abs(next.distance-.15)<1e-8);
-const fromMirror=planBars.map(b=>({...b,open:201-b.open,high:201-b.low,low:201-b.high,close:201-b.close}));
-assert.equal(auto(fromMirror).side,"short");
+const invert=xs=>xs.map(b=>({...b,open:201-b.open,high:201-b.low,low:201-b.high,close:201-b.close}));
+assert.equal(auto(invert(planBars),{h1:invert(h1)}).side,"short");
 assert.equal(auto(planBars.slice(0,20)).state,"missing");
+assert.equal(auto(planBars,{}).state,"missing");
 const flat=planBars.map(b=>({...b,open:100,high:100.1,low:99.9,close:100}));
-assert.equal(auto(flat).state,"none");
-group(100.2,100.3,99.5,99.6);
-assert.notEqual(auto(planBars).state,"confirmed");
-assert.notEqual(auto(planBars).low,99.7);
+const flatHtf=h4.map(b=>({...b,open:100,high:100.1,low:99.9,close:100}));
+assert.equal(auto(planBars,{h4:flatHtf}).state,"partial");
+assert.equal(vmContext.validatedZoneBars(h1,60,end+20000).length,60);
+assert.equal(vmContext.validatedZoneBars(h1.slice(0,-1),60,end+20000),null);
+const invalid=h1.map(b=>({...b}));Object.assign(invalid.at(-1),{low:99.5,close:99.6});
+assert.notEqual(auto(planBars,{h1:invalid}).low,99.7);
 const use=bars=>vmContext.validatedM5({status:"ok",symbol:"BTC-USDT",analysis_mode:"closed_candles_only",timeframe:"5m",generated_at:new Date(t+72*step+20000).toISOString(),bars},"BTC-USDT",t+72*step+20000);
 assert.equal(use(flat).bars.length,72);
 assert.throws(()=>use(flat.filter((_,i)=>i!==30)));
 assert.throws(()=>use(flat.slice(0,-1)));
-console.log("Automatic reaction zone: only full M15/M30 bars, near distance, mirror short, flat/no candidate, invalidated and incomplete/gapped/stale rejection.");
+console.log("Automatic reaction zone: only closed H1/H4 bars, near distance, mirror short, flat/no candidate, invalidated and incomplete/gapped/stale rejection.");
 console.log("M5 five exact contracts, closed contiguous bars, allowlist, gap failure, wick/close, long/short and invalidation passed.");

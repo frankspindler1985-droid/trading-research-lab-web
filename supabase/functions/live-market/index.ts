@@ -177,21 +177,22 @@ const m5Symbols=new Set(["BTC-USDT","SOL-USDT","ETH-USDT","HYPE-USDT","NCSISP500
 const stepM5=300000;
 type M5Bar={time:number;open:number;high:number;low:number;close:number};
 const m5Cache=new Map<string,{until:number;pending:Promise<M5Bar[]>}>();
-function normalizeM5(data:unknown,now:number):M5Bar[]{
- if(!Array.isArray(data))throw Error("Invalid M5 data");
- const end=Math.floor((now-10000)/stepM5)*stepM5;
+function normalizeBars(data:unknown,now:number,step:number,min:number):M5Bar[]{
+ if(!Array.isArray(data))throw Error("Invalid candle data");
+ const end=Math.floor((now-10000)/step)*step;
  const map=new Map<number,M5Bar>();
  for(const x of data){
-  const time=Number(x?.time),open=Number(x?.open),high=Number(x?.high),low=Number(x?.low),close=Number(x?.close);
-  if(!Number.isSafeInteger(time)||time<=0||time%stepM5!==0||time+stepM5>end)continue;
+  const values=Array.isArray(x)?x.slice(0,5):[x?.openTime??x?.time??x?.timestamp,x?.open,x?.high,x?.low,x?.close];
+  const [time,open,high,low,close]=values.map(Number);
+  if(!Number.isSafeInteger(time)||time<=0||time%step!==0||time+step>end)continue;
   if(![open,high,low,close].every(v=>Number.isFinite(v)&&v>0)||low>Math.min(open,close)||high<Math.max(open,close))continue;
   const row={time,open,high,low,close},old=map.get(time);
-  if(old&&JSON.stringify(old)!==JSON.stringify(row))throw Error("Conflicting M5 bars");
+  if(old&&JSON.stringify(old)!==JSON.stringify(row))throw Error("Conflicting candles");
   map.set(time,row);
  }
  const bars:M5Bar[]=[];
- for(let at=end-stepM5;map.has(at)&&bars.length<105;at-=stepM5)bars.push(map.get(at)!);
- if(bars.length<12)throw Error("Missing or stale M5 bars");
+ for(let at=end-step;map.has(at)&&bars.length<105;at-=step)bars.push(map.get(at)!);
+ if(bars.length<min)throw Error("Missing or stale candles");
  return bars.reverse();
 }
 function getM5(symbol:string):Promise<M5Bar[]>{
@@ -199,9 +200,21 @@ function getM5(symbol:string):Promise<M5Bar[]>{
  const cache=m5Cache.get(symbol);
  if(cache&&cache.until>now)return cache.pending;
  const q=new URLSearchParams({symbol,interval:"5m",limit:"110"});
- const pending=request("/openApi/swap/v3/quote/klines?"+q).then(data=>normalizeM5(data,Date.now()));
+ const pending=request("/openApi/swap/v3/quote/klines?"+q).then(data=>normalizeBars(data,Date.now(),stepM5,12));
  m5Cache.set(symbol,{until:Math.min(now+15000,expected+stepM5+10000),pending});
  pending.catch(()=>{if(m5Cache.get(symbol)?.pending===pending)m5Cache.delete(symbol)});
+ return pending;
+}
+const htfCache=new Map<string,{until:number;pending:Promise<M5Bar[]>}>();
+function getHTF(symbol:string,interval:"1h"|"4h"):Promise<M5Bar[]>{
+ const key=symbol+"|"+interval,step=durations[interval],now=Date.now();
+ const expected=Math.floor((now-10000)/step)*step;
+ const cache=htfCache.get(key);
+ if(cache&&cache.until>now)return cache.pending;
+ const q=new URLSearchParams({symbol,interval,limit:"110"});
+ const pending=request("/openApi/swap/v3/quote/klines?"+q).then(data=>normalizeBars(data,Date.now(),step,55));
+ htfCache.set(key,{until:Math.min(now+15*60000,expected+step+10000),pending});
+ pending.catch(()=>{if(htfCache.get(key)?.pending===pending)htfCache.delete(key)});
  return pending;
 }
 Deno.serve(async(req:Request)=>{
@@ -209,13 +222,15 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors(origin)});
  if(req.method!=="GET")return response({error:"Method not allowed"},405,origin);
  if(origin&&!allowed.has(origin))return response({error:"Origin not allowed"},403,origin);
- const m5=new URL(req.url).searchParams.get("m5");
+ const params=new URL(req.url).searchParams,m5=params.get("m5");
  if(m5!==null){
   if(!m5Symbols.has(m5))return response({error:"Unknown M5 symbol"},400,origin);
   try{
-   const bars=await getM5(m5);
+   const zones=params.get("htf")==="1";
+   const [bars,h1,h4]=await Promise.all([getM5(m5),
+    zones?getHTF(m5,"1h").catch(()=>null):null,zones?getHTF(m5,"4h").catch(()=>null):null]);
    return response({status:"ok",symbol:m5,timeframe:"5m",analysis_mode:"closed_candles_only",
-    generated_at:new Date().toISOString(),bars},200,origin);
+    generated_at:new Date().toISOString(),bars,...(zones?{htf:{h1,h4}}:{})},200,origin);
   }catch{return response({status:"unavailable",symbol:m5,error:"M5 data unavailable"},503,origin)}
  }
  try{
