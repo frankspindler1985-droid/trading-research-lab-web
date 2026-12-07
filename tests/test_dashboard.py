@@ -227,14 +227,18 @@ class Dashboard(unittest.TestCase):
             if symbol=="HYPE-USDT":
                 route.fulfill(status=503,body="offline")
                 return
-            bars=[{"time":end-(72-i)*300000,"open":100.2,"high":100.3,"low":100.11,"close":100.2} for i in range(72)]
+            bars=[{"time":end-(72-i)*300000,"open":100.2,"high":100.3,"low":100.14,"close":100.2} for i in range(72)]
+            if symbol=="BTC-USDT":
+                bars[-1]["low"]=100.12  # Hits the upper FVG edge, not the block.
+            if symbol=="NCSKNVDA2USD-USDT":
+                bars[-1]["low"]=100.03  # Both edges in one closed M5 bar.
             def frame(step):
                 close_at = (end // step)*step
                 result=[{"time":close_at-(60-i)*step,"open":100.3,"high":100.8,"low":100.1,"close":100.4,"volume":10} for i in range(60)]
-                if symbol in ("BTC-USDT","NCSKNVDA2USD-USDT") and step==14400000:
+                if symbol in ("BTC-USDT","NCSKNVDA2USD-USDT","ETH-USDT") and step==14400000:
                     result[-5]["high"]=100.9
                     result[-2]["volume"]=25
-                    for b,(o,h,l,c) in zip(result[-3:],[(100.05,100.05,99.7,100),(100.4,101.4,100.25,101.15),(101.15,101.25,100.12,100.2)]):
+                    for b,(o,h,l,c) in zip(result[-3:],[(100.05,100.05,99.7,100),(100.4,101.4,100.25,101.15),(101.15,101.25,100.04 if symbol=="ETH-USDT" else 100.12,100.2)]):
                         b.update(open=o,high=h,low=l,close=c)
                 return result
             route.fulfill(json={"status":"ok","symbol":symbol,"timeframe":"5m","analysis_mode":"closed_candles_only",
@@ -249,7 +253,12 @@ class Dashboard(unittest.TestCase):
         expect(box.get_by_text("Kein klarer Orderblock",exact=True)).to_have_count(10)
         expect(box.get_by_text("Aktuelle Kerzendaten fehlen",exact=True)).to_have_count(1)
         btc=box.locator('.scanCard[data-symbol="BTC-USDT"]')
-        expect(btc.get_by_text("Orderblock in Reichweite")).to_be_visible()
+        expect(btc.get_by_text("FVG-Kante erreicht",exact=True)).to_be_visible()
+        expect(btc.locator('.zonePreview [data-band="fvg"]')).to_have_count(1)
+        expect(btc.locator('.zonePreview [data-fvg-edge="proximal"]')).to_have_count(1)
+        expect(btc.get_by_text("Orderblock erreicht",exact=True)).to_have_count(0)
+        expect(box.locator('#scanGrid [data-symbol="ETH-USDT"] .scanZone')).to_contain_text("Kein klarer Orderblock")
+        expect(box.locator('#scanGrid [data-symbol="NCSKNVDA2USD-USDT"] .scanZone')).to_contain_text("FVG und Orderblock erreicht")
         expect(btc.locator('.zonePreview[data-minutes="240"] rect[fill="#f6bf66"]')).to_have_count(1)
         btc.get_by_role("button",name="Reaktion ansehen").click()
         expect(btc.locator('.zonePreview[data-minutes="5"]')).to_be_visible()
@@ -267,6 +276,37 @@ class Dashboard(unittest.TestCase):
         expect(box.locator("#scanTradFi")).to_have_count(0)
         self.assertEqual(self.page.locator("#scanM5").count(),0)
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
+        self.assertEqual(self.errors,[])
+
+    def test_h1_contact_precedes_new_m5_fvg_confirmation(self):
+        from datetime import datetime, timezone
+        from playwright.sync_api import expect
+        now = datetime(2026, 12, 7, 11, 50, 20, tzinfo=timezone.utc)
+        self.page.clock.set_fixed_time(now)
+        end = int(now.timestamp()*1000)//300000*300000
+        def frame(step):
+            at = end//step*step
+            result=[{"time":at-(60-i)*step,"open":100.3,"high":100.8,"low":100.1,"close":100.4} for i in range(60)]
+            if step==3600000:
+                result[-5]["high"]=100.9
+                for b,(o,h,l,c) in zip(result[-3:],[(100.05,100.05,99.7,100),(100.4,101.4,100.25,101.15),(101.15,101.25,100.12,100.2)]):
+                    b.update(open=o,high=h,low=l,close=c)
+            return result
+        bars=[{"time":end-(72-i)*300000,"open":100.3,"high":100.8,"low":100.16,"close":100.4} for i in range(72)]
+        bars[-7].update(low=100.025)
+        bars[-5].update(high=100.9)
+        for b,(o,h,l,c) in zip(bars[-3:],[(100.05,100.05,99.7,100),(100.4,101.4,100.25,101.15),(101.15,101.25,100.12,100.2)]):
+            b.update(open=o,high=h,low=l,close=c)
+        payload={"status":"ok","symbol":"BTC-USDT","timeframe":"5m","analysis_mode":"closed_candles_only",
+                 "generated_at":now.isoformat(),"bars":bars,"htf":{"h1":frame(3600000),"h4":frame(14400000)}}
+        self.page.route("**/live-market?m5=BTC-USDT&*",lambda route:route.fulfill(json=payload))
+        self.page.reload()
+        btc=self.page.locator('.scanCard[data-symbol="BTC-USDT"]')
+        expect(btc.locator('[data-m5-confirmation="confirmed"]')).to_contain_text("M5 bestätigt · neuer Orderblock mit FVG")
+        expect(btc.locator('[data-m5-confirmation="confirmed"] time')).to_have_attribute("datetime","2026-12-07T11:50:00.000Z")
+        btc.get_by_role("button",name="Reaktion ansehen").click()
+        expect(btc.get_by_text("┄ Neues M5-FVG",exact=True)).to_be_visible()
+        expect(btc.locator('.zonePreview circle')).to_have_count(1)
         self.assertEqual(self.errors,[])
 
     def test_scanner_price_structure_on_all_markets_and_targeted_retry(self):
@@ -321,7 +361,7 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(calls["NCCO1OILBRENT2USD-USDT"],1)
         self.assertEqual(self.errors,[])
 
-    def test_brent_reaction_keeps_mark_but_time_is_original_candle_opening(self):
+    def test_brent_reaction_alone_does_not_substitute_for_an_impulse_fvg(self):
         from datetime import datetime, timezone
         from playwright.sync_api import expect
         self.page.set_viewport_size({"width": 320, "height": 800})
@@ -333,15 +373,12 @@ class Dashboard(unittest.TestCase):
         self.page.route("**/live-market?m5=NCCO1OILBRENT2USD-USDT&*",lambda route:route.fulfill(json=fixture))
         self.page.reload()
         brent=self.page.locator('.scanCard[data-symbol="NCCO1OILBRENT2USD-USDT"]')
-        expect(brent.get_by_text("Strukturbruch bestätigt",exact=True)).to_be_visible()
-        opening=brent.locator('.zoneOrigin time')
-        expect(opening).to_have_attribute("datetime","2026-12-06T23:00:00.000Z")
-        expect(opening).to_have_text(re.compile(r"07\.12\.2026,?\s+00:00 Uhr"))
-        brent.get_by_role("button",name="Reaktion ansehen").click()
-        expect(brent.locator('.zonePreview[data-minutes="5"] circle')).to_have_count(1)
-        expect(brent.get_by_text("Strukturmarke",exact=False)).to_be_visible()
-        expect(opening).to_have_attribute("datetime","2026-12-06T23:00:00.000Z")
-        self.assertNotRegex(brent.inner_text(),r"Schluss über 91,9|Details zum Orderblock|\b(?:H1|H4|M5)\b")
+        expect(brent.get_by_text("Warten auf FVG-Rücklauf",exact=True)).to_be_visible()
+        # The old bullish block had a real M5 reaction, but no matching H1 FVG.
+        expect(brent.get_by_text("Long-Orderblock",exact=False)).to_have_count(0)
+        expect(brent.locator('.zoneOrigin time[datetime="2026-12-06T23:00:00.000Z"]')).to_have_count(0)
+        expect(brent.locator('.zonePreview circle')).to_have_count(0)
+        expect(brent.get_by_text("Details zum Orderblock",exact=True)).to_have_count(0)
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
 

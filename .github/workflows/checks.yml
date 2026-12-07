@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: '24'
       - run: node --experimental-strip-types tests/test_watchlist_edge.mjs
+      - run: node --test tests/test_orderblock_fvg.mjs
       - run: pip install playwright==1.62.0
       - run: CHROMIUM="$(command -v google-chrome)" python tests/test_dashboard.py
       - name: Test schema installation, upgrades, RLS and atomic uploads
