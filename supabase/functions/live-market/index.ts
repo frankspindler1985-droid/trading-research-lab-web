@@ -173,11 +173,51 @@ async function live(){
   status:markets.some(x=>x.price!==null)?"ok":"unavailable",
   source:"BingX public perpetual API · on-demand",analysis_mode:"closed_candles_only",fetch_mode:"live_request"};
 }
+const m5Symbols=new Set(["BTC-USDT","SOL-USDT","ETH-USDT","HYPE-USDT","NCSISP5002USD-USDT"]);
+const stepM5=300000;
+type M5Bar={time:number;open:number;high:number;low:number;close:number};
+const m5Cache=new Map<string,{until:number;pending:Promise<M5Bar[]>}>();
+function normalizeM5(data:unknown,now:number):M5Bar[]{
+ if(!Array.isArray(data))throw Error("Invalid M5 data");
+ const end=Math.floor((now-10000)/stepM5)*stepM5;
+ const map=new Map<number,M5Bar>();
+ for(const x of data){
+  const time=Number(x?.time),open=Number(x?.open),high=Number(x?.high),low=Number(x?.low),close=Number(x?.close);
+  if(!Number.isSafeInteger(time)||time<=0||time%stepM5!==0||time+stepM5>end)continue;
+  if(![open,high,low,close].every(v=>Number.isFinite(v)&&v>0)||low>Math.min(open,close)||high<Math.max(open,close))continue;
+  const row={time,open,high,low,close},old=map.get(time);
+  if(old&&JSON.stringify(old)!==JSON.stringify(row))throw Error("Conflicting M5 bars");
+  map.set(time,row);
+ }
+ const bars:M5Bar[]=[];
+ for(let at=end-stepM5;map.has(at)&&bars.length<105;at-=stepM5)bars.push(map.get(at)!);
+ if(bars.length<12)throw Error("Missing or stale M5 bars");
+ return bars.reverse();
+}
+function getM5(symbol:string):Promise<M5Bar[]>{
+ const now=Date.now(),expected=Math.floor((now-10000)/stepM5)*stepM5;
+ const cache=m5Cache.get(symbol);
+ if(cache&&cache.until>now)return cache.pending;
+ const q=new URLSearchParams({symbol,interval:"5m",limit:"110"});
+ const pending=request("/openApi/swap/v3/quote/klines?"+q).then(data=>normalizeM5(data,Date.now()));
+ m5Cache.set(symbol,{until:Math.min(now+15000,expected+stepM5+10000),pending});
+ pending.catch(()=>{if(m5Cache.get(symbol)?.pending===pending)m5Cache.delete(symbol)});
+ return pending;
+}
 Deno.serve(async(req:Request)=>{
  const origin=req.headers.get("origin");
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors(origin)});
  if(req.method!=="GET")return response({error:"Method not allowed"},405,origin);
  if(origin&&!allowed.has(origin))return response({error:"Origin not allowed"},403,origin);
+ const m5=new URL(req.url).searchParams.get("m5");
+ if(m5!==null){
+  if(!m5Symbols.has(m5))return response({error:"Unknown M5 symbol"},400,origin);
+  try{
+   const bars=await getM5(m5);
+   return response({status:"ok",symbol:m5,timeframe:"5m",analysis_mode:"closed_candles_only",
+    generated_at:new Date().toISOString(),bars},200,origin);
+  }catch{return response({status:"unavailable",symbol:m5,error:"M5 data unavailable"},503,origin)}
+ }
  try{
   const result=await live();
   return response(result,result.status==="ok"?200:503,origin);
