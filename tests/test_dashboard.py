@@ -246,23 +246,23 @@ class Dashboard(unittest.TestCase):
         self.page.route("**/live-market?m5=*",respond)
         self.page.reload()
         box=self.page.locator("#marketScanner")
-        expect(box.get_by_text("Kein klarer H1-/H4-Orderblock",exact=True)).to_have_count(10)
+        expect(box.get_by_text("Kein klarer Orderblock",exact=True)).to_have_count(10)
         expect(box.get_by_text("Aktuelle Kerzendaten fehlen",exact=True)).to_have_count(1)
         btc=box.locator('.scanCard[data-symbol="BTC-USDT"]')
         expect(btc.get_by_text("Orderblock in Reichweite")).to_be_visible()
         expect(btc.locator('.zonePreview[data-minutes="240"] rect[fill="#f6bf66"]')).to_have_count(1)
-        btc.get_by_role("button",name="M5 ansehen").click()
+        btc.get_by_role("button",name="Reaktion ansehen").click()
         expect(btc.locator('.zonePreview[data-minutes="5"]')).to_be_visible()
-        btc.get_by_role("button",name="H4 zeigen").click()
+        btc.get_by_role("button",name="Orderblock ansehen").click()
         expect(btc.locator('.zonePreview[data-minutes="240"]')).to_be_visible()
-        expect(btc.locator('.zoneLegend')).to_contain_text("H4-Orderblock: 99,7 bis 100,05 USDT")
-        expect(btc.get_by_text("Long-Orderblock",exact=False)).not_to_be_visible()
-        btc.get_by_text("Details zum Orderblock",exact=True).click()
-        expect(btc.get_by_text("Long-Orderblock",exact=False)).to_be_visible()
+        expect(btc.locator('.zoneOrigin')).to_contain_text("Long-Orderblock · Kerzenöffnung")
+        expect(btc.locator('.zoneOrigin time')).to_have_attribute("datetime","2026-12-06T20:00:00.000Z")
+        expect(btc.locator('.zoneOrigin time')).to_have_text(re.compile(r"06\.12\.2026,?\s+21:00 Uhr"))
+        self.assertNotRegex(btc.inner_text(),r"99,7 bis 100,05|Details zum Orderblock|\b(?:H1|H4|M5)\b")
+        expect(btc.locator('.scan-amount')).to_contain_text("100,00 USDT")
         expect(box.locator("#scanAutoM5")).to_have_count(0)
-        expect(box.locator('#scanGrid [data-symbol="NCSISP5002USD-USDT"] .scanZone')).to_contain_text("Kein klarer H1-/H4-Orderblock")
+        expect(box.locator('#scanGrid [data-symbol="NCSISP5002USD-USDT"] .scanZone')).to_contain_text("Kein klarer Orderblock")
         expect(box.locator('#scanGrid [data-symbol="NCSKNVDA2USD-USDT"] .zonePreview')).to_be_visible()
-        expect(btc.get_by_text("Volumen beim Bruch: 2,5×",exact=False)).to_be_visible()
         expect(box.locator("#scanGrid .scanCard > .scanZone")).to_have_count(13)
         expect(box.locator("#scanTradFi")).to_have_count(0)
         self.assertEqual(self.page.locator("#scanM5").count(),0)
@@ -301,22 +301,27 @@ class Dashboard(unittest.TestCase):
             route.fulfill(json={"status":"ok","symbol":symbol,"timeframe":"5m","analysis_mode":"closed_candles_only",
                                 "generated_at":now.isoformat(),"bars":series(300000,64,0),"htf":{"h1":h1,"h4":h4}})
         self.page.route("**/live-market?m5=*",respond)
-        self.page.goto(dashboard_url)
+        def second(symbol):
+            return self.page.expect_response(lambda response: calls[symbol]>=2 and
+                parse_qs(urlsplit(response.url).query).get("m5")==[symbol])
+        with second("BTC-USDT"), second("ADA-USDT"):
+            self.page.goto(dashboard_url)
         def badge(sym):
             return self.page.locator(f'.scanCard[data-symbol="{sym}"] .scanBias')
-        expect(badge("BTC-USDT")).to_have_text("↑ Long-Bias · H4/H1")
-        expect(badge("SOL-USDT")).to_have_text("↓ Short-Bias · H4/H1")
-        expect(badge("XRP-USDT")).to_have_text("Keine klare Richtung · H4/H1 nicht einig")
-        expect(badge("NCCO1OILBRENT2USD-USDT")).to_have_text("↔ Konsolidierung · H4/H1")
-        expect(badge("ADA-USDT")).to_have_text("↔ Konsolidierung · H1")
-        self.page.wait_for_function("document.querySelector('[data-symbol=ADA-USDT] .scanZone').textContent.includes('H4-Daten fehlen')")
+        expect(badge("BTC-USDT")).to_have_text("↑ Long-Bias")
+        expect(badge("SOL-USDT")).to_have_text("↓ Short-Bias")
+        expect(badge("XRP-USDT")).to_have_text("Keine klare Richtung")
+        expect(badge("NCCO1OILBRENT2USD-USDT")).to_have_text("↔ Konsolidierung")
+        expect(badge("ADA-USDT")).to_have_text("↔ Konsolidierung")
+        expect(self.page.locator('[data-symbol=ADA-USDT] .scanZone')).to_contain_text("Prüfung unvollständig")
+        self.page.wait_for_function("document.querySelector('[data-symbol=BTC-USDT] .scanBias').textContent === '↑ Long-Bias'")
         self.assertEqual(calls["BTC-USDT"],2)
         self.assertEqual(calls["ADA-USDT"],2)
         self.assertEqual(calls["SOL-USDT"],1)
         self.assertEqual(calls["NCCO1OILBRENT2USD-USDT"],1)
         self.assertEqual(self.errors,[])
 
-    def test_brent_m5_structure_break_displays_confirmed_time_and_mark(self):
+    def test_brent_reaction_keeps_mark_but_time_is_original_candle_opening(self):
         from datetime import datetime, timezone
         from playwright.sync_api import expect
         self.page.set_viewport_size({"width": 320, "height": 800})
@@ -328,13 +333,15 @@ class Dashboard(unittest.TestCase):
         self.page.route("**/live-market?m5=NCCO1OILBRENT2USD-USDT&*",lambda route:route.fulfill(json=fixture))
         self.page.reload()
         brent=self.page.locator('.scanCard[data-symbol="NCCO1OILBRENT2USD-USDT"]')
-        expect(brent.get_by_text("M5-Strukturbruch bestätigt",exact=True)).to_be_visible()
-        expect(brent.get_by_text("14:30 Uhr · Schluss über 91,9 USDT",exact=False)).to_be_visible()
-        brent.get_by_role("button",name="M5 ansehen").click()
+        expect(brent.get_by_text("Strukturbruch bestätigt",exact=True)).to_be_visible()
+        opening=brent.locator('.zoneOrigin time')
+        expect(opening).to_have_attribute("datetime","2026-12-06T23:00:00.000Z")
+        expect(opening).to_have_text(re.compile(r"07\.12\.2026,?\s+00:00 Uhr"))
+        brent.get_by_role("button",name="Reaktion ansehen").click()
         expect(brent.locator('.zonePreview[data-minutes="5"] circle')).to_have_count(1)
-        expect(brent.get_by_text("M5-Strukturmarke",exact=False)).to_be_visible()
-        brent.get_by_text("Details zum Orderblock",exact=True).click()
-        expect(brent.get_by_text("höheres Tief bei 91,52 USDT",exact=False)).to_be_visible()
+        expect(brent.get_by_text("Strukturmarke",exact=False)).to_be_visible()
+        expect(opening).to_have_attribute("datetime","2026-12-06T23:00:00.000Z")
+        self.assertNotRegex(brent.inner_text(),r"Schluss über 91,9|Details zum Orderblock|\b(?:H1|H4|M5)\b")
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
 
@@ -395,12 +402,9 @@ class Dashboard(unittest.TestCase):
             expect(card.locator('.scanBias')).to_have_text('Strukturdaten fehlen')
         sol_card=self.page.locator('#scanGrid [data-symbol="SOL-USDT"]')
         self.assertNotRegex(sol_card.inner_text(),r'(?i)balance|seitwärts|konsolidierung')
-        self.page.locator("#scanMarketDetails > summary").click()
-        heat=self.page.locator('#scannerHeat')
-        self.assertEqual(heat.locator('.heatCell').count(),3)
-        self.assertEqual(heat.locator('[data-heat-symbol="SOL-USDT"] span').inner_text(),'–')
-        self.assertRegex(heat.locator('[data-heat-symbol="BTC-USDT"] span').inner_text(),
-                         r'^\+?0,00\s*%$')
+        expect(self.page.locator('#scannerHeat, #scannerMacro, .scan-sources')).to_have_count(0)
+        btc_card=self.page.locator('#scanGrid [data-symbol="BTC-USDT"]')
+        self.assertIn('24 h 0,00 %',btc_card.inner_text())
         self.assertNotIn('0,00 %',sol_card.inner_text())
         self.assertIn('24 h –',sol_card.inner_text())
         grid=self.page.locator('#scanGrid').inner_text()
@@ -409,7 +413,7 @@ class Dashboard(unittest.TestCase):
                            '938,49','939,83','nahe Orderbuch-Liquiditätszone']:
             self.assertNotIn(misleading,grid)
         self.assertNotRegex(scanner,r'(?i)prüfpriorität|markt-ranking|\brang\b|\bpunkte\b')
-        self.assertEqual(scanner.count('H1- und H4-Orderblöcke für alle Märkte.'),1)
+        self.assertNotIn('H1- und H4-Orderblöcke für alle Märkte.',scanner)
         self.assertNotIn('Keine belastbare Intraday-Zone',grid)
         self.assertNotIn('EMA20',grid)
         self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
@@ -445,42 +449,20 @@ class Dashboard(unittest.TestCase):
         self.assertNotIn('0,17',' '.join(rows.all_inner_texts()))
         self.assertEqual(self.errors,[])
 
-    def test_macro_cards_distinguish_direction_missing_and_stale(self):
-        from datetime import date, timedelta
-        today=date.today()
-        stamp=lambda n:(today-timedelta(days=n)).isoformat()
-        prev=stamp(8)
-        fed_url='https://www.federalreserve.gov/newsevents/pressreleases/monetary20260101a.htm'
-        payload={'status':'ok','generated_at':self.now(),'series':{
-            'DFEDTARL':{'date':stamp(1),'value':3.75}, 'DFEDTARU':{'date':stamp(1),'value':4},
-            'CPI_YOY':{'date':stamp(32),'value':3.1},'DGS10':{'date':stamp(1),'value':5.08},
-            'DGS2':{'date':stamp(1),'value':4.86,'previous_date':prev,'change_5_observations':0.08},
-            'DTWEXBGS':{'date':stamp(2),'value':124,'previous_date':prev,'change_5_observations':1}},
-            'fomc_statement':{'title':'Federal Reserve issues FOMC statement','url':fed_url,
-                'published':'Thu, 01 Jan 2026 12:00:00 GMT'}}
-        self.page.route('**/macro_research.json*',lambda route:route.fulfill(json=payload))
-        self.page.locator('summary',has_text='Bitcoin-Kontext').click()
-        box=self.page.locator('#scannerMacro')
+    def test_scanner_no_longer_polls_undisplayed_macro_footer(self):
         from playwright.sync_api import expect
-        def check(headline):
-            button=self.page.locator('#scanRefresh')
-            expect(button).to_be_enabled()
-            button.click()
-            expect(box.locator('.macro-btc strong')).to_have_text(headline)
-        check('Eher Gegenwind')
-        self.assertIn('3,75–4,00 %',box.inner_text())
-        self.assertIn('3,10 %',box.inner_text())
-        self.assertEqual(box.get_by_text('Letztes geprüftes FOMC-Statement ↗').get_attribute('href'),fed_url)
-        payload['series']['DTWEXBGS']['change_5_observations']=-1
-        check('Gemischtes Umfeld')
-        payload['series']['DGS2']['change_5_observations']=-0.08
-        check('Eher Rückenwind')
-        payload['series']['DTWEXBGS']['date']=stamp(10)
-        check('Nicht beurteilbar')
-        payload['generated_at']='2020-01-01T00:00:00Z'
-        check('Nicht beurteilbar')
-        expect(box.get_by_text('Makro-Feed fehlt',exact=False)).to_be_visible()
-        self.assertNotIn('3,10 %',box.inner_text())
+        requests=[]
+        def record(route):
+            requests.append(route.request.url)
+            route.fulfill(json={'status':'ok','generated_at':self.now(),'series':{}})
+        self.page.route('**/macro_research.json*',record)
+        self.page.reload()
+        button=self.page.locator('#scanRefresh')
+        expect(button).to_be_enabled()
+        button.click()
+        expect(button).to_be_enabled()
+        expect(self.page.locator('#scannerMacro, #scanMarketDetails')).to_have_count(0)
+        self.assertEqual(requests,[])
         self.assertEqual(self.errors,[])
 
     def test_market_scanner_hides_manual_setup_without_dropping_saved_state(self):
@@ -763,57 +745,72 @@ class Dashboard(unittest.TestCase):
             lessons.get_by_text('Antwort anzeigen',exact=True).click()
             expect(lessons.locator('details > p')).to_contain_text(answer)
             self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
-        view.get_by_role('button',name='Marktbriefing',exact=True).click()
-        expect(lessons).to_be_hidden()
-        expect(view.get_by_text('Ohne Verbindung ist kein aktuelles Briefing abrufbar.')).to_be_visible()
+        expect(view.get_by_role('button',name='Marktbriefing',exact=True)).to_have_count(0)
         view.get_by_role('button',name='Chart-Training',exact=True).click()
         expect(practice.get_by_text('Fall 1 / 10')).to_be_visible()
         expect(practice.get_by_text('Einstieg im M5:',exact=True)).to_be_visible()
         self.assertEqual(self.errors,[])
 
-    def test_learning_briefing_is_dated_and_separate_from_chart(self):
+    def test_briefing_before_scanner_cards_only_accepts_current_berlin_day(self):
+        from datetime import datetime, timezone
         from playwright.sync_api import expect
-        self.page.route('**/market_briefing.json*',lambda route:route.fulfill(json={
-            'date':'2020-01-01','items':[{'label':'Brent','text':'Ölbericht im Fokus.',
-            'source_name':'EIA','source_url':'https://www.eia.gov/petroleum/supply/weekly/'}]}))
-        self.page.get_by_role('tab',name='◇ Lernen').click()
-        self.page.get_by_role('button',name='Chart-Training',exact=True).click()
-        view=self.page.locator('#labView-lernen')
-        expect(view.get_by_role('img')).to_be_visible()
-        view.get_by_role('button',name='Marktbriefing').click()
-        expect(view.get_by_role('img')).to_be_hidden()
-        expect(view.get_by_role('status').last).to_contain_text('Für heute noch nicht aktualisiert')
-        expect(view.get_by_text('Ölbericht im Fokus.')).to_be_visible()
-        view.get_by_role('button',name='Chart-Training').click()
-        expect(view.get_by_role('img')).to_be_visible()
-        expect(view.get_by_text('Ölbericht im Fokus.')).to_be_hidden()
-        self.assertEqual(self.errors,[])
-
-    def test_expanded_briefing_shows_six_entries_and_preserves_last_on_failure(self):
-        from datetime import datetime
-        from zoneinfo import ZoneInfo
-        from playwright.sync_api import expect
-        now=datetime.now(ZoneInfo('Europe/Berlin'))
+        self.page.clock.set_fixed_time(datetime(2026,12,7,22,55,tzinfo=timezone.utc))
+        requests=[]
         rows=[{'label':f'Thema {i}', 'text':f'Belegter Fakt {i}.',
                'source_name':'Testquelle','source_url':'https://example.org/source'}
               for i in range(1,7)]
-        payload={'date':now.date().isoformat(),'updated_at':now.isoformat(),
+        payload={'date':'2026-12-07','updated_at':'2026-12-07T21:30:00Z',
                  'items':rows[:4],'extra_items':rows[4:]}
         failing=False
         def respond(route):
+            requests.append(route.request.url)
             if failing: route.fulfill(status=503,body='Unavailable')
             else: route.fulfill(json=payload)
         self.page.route('**/market_briefing.json*',respond)
+        self.page.reload()
+        brief=self.page.get_by_role('region',name='Marktbriefing')
+        expect(brief).to_be_visible()
+        expect(brief.locator('.brief-item')).to_have_count(6)
+        expect(brief.locator('.brief-item:visible')).to_have_count(2)
+        expect(brief.locator('[role=status]')).to_have_text('07.12.2026 · 22:30 Uhr')
+        brief.get_by_text('Weitere Meldungen (4)').click()
+        expect(brief.get_by_text('Belegter Fakt 6.')).to_be_visible()
+        expect(brief.get_by_role('link').first).to_have_attribute('rel','noopener noreferrer')
+        self.assertTrue(self.page.evaluate(
+            "Boolean(document.querySelector('#scanBriefing').compareDocumentPosition(document.querySelector('#scanGrid')) & Node.DOCUMENT_POSITION_FOLLOWING)"))
+        expect(self.page.locator('#scanRefresh')).to_be_enabled()
+        self.assertEqual(len(requests),1)
         self.page.get_by_role('tab',name='◇ Lernen').click()
-        view=self.page.locator('#labView-lernen')
-        view.get_by_role('button',name='Marktbriefing',exact=True).click()
-        expect(view.locator('.learnBriefItem')).to_have_count(6)
-        expect(view.get_by_text('Belegter Fakt 6.')).to_be_visible()
-        expect(view.locator('#learnBriefing [role=status]')).to_contain_text('Uhr')
+        learn=self.page.locator('#labView-lernen')
+        expect(learn.get_by_role('button',name='Marktbriefing')).to_have_count(0)
+        expect(brief).to_be_hidden()
+        self.assertEqual(len(requests),1)
+        self.page.get_by_role('tab',name='Markt-Scanner',exact=False).click()
+        expect(self.page.locator('#scanRefresh')).to_be_enabled()
         failing=True
-        view.get_by_role('button',name='Briefing aktualisieren').click()
-        expect(view.locator('#learnBriefing [role=status]')).to_contain_text('Zuletzt geladenes')
-        expect(view.locator('.learnBriefItem')).to_have_count(6)
+        self.page.locator('#scanRefresh').click()
+        expect(brief.locator('[role=status]')).to_contain_text('Letzter Abruf fehlgeschlagen')
+        expect(brief.locator('.brief-item')).to_have_count(6)
+        failing=False
+        expect(self.page.locator('#scanRefresh')).to_be_enabled()
+        self.page.clock.set_fixed_time(datetime(2026,12,7,23,5,tzinfo=timezone.utc))
+        self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(brief.locator('.brief-item')).to_have_count(0)
+        expect(brief.locator('[role=status]')).to_have_text('Für heute liegt noch kein Marktbriefing vor.')
+        self.assertEqual(self.errors,[])
+
+    def test_open_orderblock_market_focuses_only_allowlisted_scanner_card(self):
+        from playwright.sync_api import expect
+        learn=self.page.locator('#labView-lernen')
+        self.page.get_by_role('tab',name='◇ Lernen').click()
+        expect(learn).to_be_visible()
+        for unknown in ['BTC','SPX-USDT','https://example.org','BTC-USDT"]']:
+            self.assertFalse(self.page.evaluate('symbol=>openOrderblockMarket(symbol)',unknown))
+            expect(learn).to_be_visible()
+        self.assertTrue(self.page.evaluate("openOrderblockMarket('NCCO1OILBRENT2USD-USDT')"))
+        expect(self.page.locator('#labView-setups')).to_be_visible()
+        expect(self.page.locator('#scanRefresh')).to_be_enabled()
+        expect(self.page.locator('.scanCard[data-symbol="NCCO1OILBRENT2USD-USDT"]')).to_be_focused()
         self.assertEqual(self.errors,[])
 
     def test_mobile_navigation_and_chart_origin(self):
@@ -827,7 +824,7 @@ class Dashboard(unittest.TestCase):
         self.assertTrue(self.page.locator('#export').is_visible())
         self.assertEqual(self.page.locator('#marketScanner').count(),1)
         self.assertEqual(self.page.locator('#labCryptoTicker').count(),1)
-        self.assertEqual(self.page.locator('#scannerHeat').count(),1)
+        self.assertEqual(self.page.locator('#scanBriefing').count(),1)
         self.assertEqual(self.errors,[])
     def test_two_device_upload_and_first_download(self):
         # Exercise the actual buttons and request bodies with a local transport fixture.

@@ -409,9 +409,6 @@ showUpdateState();
 #labView-lernen .learnLessonCheck{padding:10px;background:#1b3444;border:1px solid #486b7d;border-radius:8px}
 #labView-lernen .learnLessonCheck summary{cursor:pointer;min-height:28px;color:#d9ecff;font-weight:650}
 #labView-lernen .learnLessonSource a{color:#bedbff;font-size:13px;text-decoration:underline}
-#labView-lernen .learnBriefList{list-style:none;padding:0;margin:6px 0 0}
-#labView-lernen .learnBriefItem{padding:10px 0;border-top:1px solid #354969;overflow-wrap:anywhere}
-#labView-lernen .learnBriefItem a{color:#bedbff;font-size:13px;text-decoration:underline}
 
 
 main[data-lab-view='setups'] #labCryptoTicker,main[data-lab-view='setups']>.footer{display:none}
@@ -992,72 +989,22 @@ function makeVisualLessons(){
  section.append(label,picker,body);render();return section;
 }
 
-function initLearningBriefing(learning,chart){
+function initLearningTabs(learning,chart){
  const switches=element("div","learnSwitch");
- const tabs=["Übungsmix","Chart-Training","Schaubilder","Marktbriefing"].map(label=>{
+ const tabs=["Übungsmix","Chart-Training","Schaubilder"].map(label=>{
   const b=element("button","btn",label);b.type="button";switches.append(b);return b;
  });
- const mix=makeMixedPractice();
- const visual=makeVisualLessons();
- const brief=element("section","learnCard");
- brief.id="learnBriefing";brief.hidden=true;
+ const mix=makeMixedPractice(),visual=makeVisualLessons();
  chart.id="learnExercises";
  chart.className="learnExercises";
- const panels=[mix,chart,visual,brief];
+ const panels=[mix,chart,visual];
  tabs.forEach((b,i)=>b.setAttribute("aria-controls",panels[i].id));
  learning.append(switches,...panels);
- const status=element("p","learnNote");status.setAttribute("role","status");
- const reload=element("button","btn mini","Briefing aktualisieren");reload.type="button";
- const list=element("ul","learnBriefList");
- brief.append(reload,status,list);
- let last=0,busy=false;
- const berlin=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"});
- function external(value){
-  try{const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password?u.href:null}catch{return null}
- }
- async function load(force=false){
-  if(!navigator.onLine||busy||(!force&&Date.now()-last<60000)){
-   if(!last&&!busy)status.textContent="Ohne Verbindung ist kein aktuelles Briefing abrufbar.";
-   return;
-  }
-  busy=true;status.textContent="Briefing wird geladen …";
-  try{
-   const url="https://frankspindler1985-droid.github.io/trading-research-lab-web/market_briefing.json?t="+Date.now();
-   const res=await fetch(url,{cache:"no-store",signal:AbortSignal.timeout(8000)});
-   if(!res.ok)throw Error("brief unavailable");
-   const data=await res.json(),today=berlin.format(new Date());
-   const date=String(data?.date||"");
-   const time=Date.parse(date+"T00:00:00Z");
-   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(time)||date>today||!Array.isArray(data?.items)||data.items.length<1||data.items.length>4)throw Error("invalid brief");
-   const extra=Array.isArray(data.extra_items)?data.extra_items.slice(0,2):[];
-   const rows=[...data.items,...extra].map(row=>{
-    const url=external(row?.source_url);
-    if(!url||typeof row.label!=="string"||row.label.length>90||typeof row.text!=="string"||!row.text.trim()||row.text.length>400||typeof row.source_name!=="string"||row.source_name.length>80)throw Error("invalid item");
-    const li=element("li","learnBriefItem");const link=element("a","",row.source_name+" ↗");
-    link.href=url;link.target="_blank";link.rel="noopener noreferrer";
-    li.append(element("strong","",row.label),element("p","",row.text),link);
-    return li;
-   });
-   list.replaceChildren(...rows);
-   const human=new Date(time).toLocaleDateString("de-DE",{timeZone:"UTC",day:"numeric",month:"long",year:"numeric"});
-   const updated=Date.parse(data.updated_at);
-   const clock=Number.isFinite(updated)&&updated<=Date.now()&&berlin.format(new Date(updated))===date?new Date(updated).toLocaleTimeString("de-DE",{timeZone:"Europe/Berlin",hour:"2-digit",minute:"2-digit"})+" Uhr":null;
-   status.textContent=(date===today?"Stand: ":"Letztes Briefing: ")+human+(clock?" · "+clock:"")+(date<today?" · Für heute noch nicht aktualisiert.":"");
-   last=Date.now();
-  }catch{
-   status.textContent=list.childElementCount?"Aktualisierung nicht möglich. Zuletzt geladenes Briefing bleibt sichtbar.":"Aktuelles Briefing nicht abrufbar.";
-  }finally{busy=false}
- }
  function choose(i){
   panels.forEach((panel,j)=>panel.hidden=i!==j);
   tabs.forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
-  if(panels[i]===brief)load();
  }
  tabs.forEach((b,i)=>b.addEventListener("click",()=>choose(i)));
- reload.addEventListener("click",()=>load(true));
- function refreshVisible(){if(!brief.hidden&&learning.getClientRects().length&&!document.hidden)load()}
- window.addEventListener("focus",refreshVisible);
- setInterval(refreshVisible,5*60*1000);
  choose(0);
 }
 
@@ -1087,7 +1034,7 @@ const learning=makeView('lernen','Lernen','Zehn Aufgaben für Fortgeschrittene. 
 const chartTraining=element('div');
 chartTraining.append(element('p','learnNote','Die Zone kann aus unterschiedlichen Zeiteinheiten kommen. In diesen Übungen entscheidest du über den Einstieg im M5.'));
 initLearning(chartTraining);
-initLearningBriefing(learning,chartTraining);
+initLearningTabs(learning,chartTraining);
 const taxes=makeView('taxes','Steuern','');
 if(anchors.metrics)overview.appendChild(anchors.metrics);
 const info=element('div','labTopNotice');
