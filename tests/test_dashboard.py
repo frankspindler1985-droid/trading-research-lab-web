@@ -269,6 +269,28 @@ class Dashboard(unittest.TestCase):
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
 
+    def test_brent_m5_structure_break_displays_confirmed_time_and_mark(self):
+        from datetime import datetime, timezone
+        from playwright.sync_api import expect
+        self.page.set_viewport_size({"width": 320, "height": 800})
+        now=datetime(2026,12,7,13,30,20,tzinfo=timezone.utc)
+        self.page.clock.set_fixed_time(now)
+        fixture=json.loads((ROOT/'tests/fixtures/brent_m5_structure.json').read_text())
+        fixture["generated_at"]=now.isoformat()
+        fixture["bars"]=[b for b in fixture["bars"] if b["time"]+300000<=int(now.timestamp()*1000)]
+        self.page.route("**/live-market?m5=NCCO1OILBRENT2USD-USDT&*",lambda route:route.fulfill(json=fixture))
+        self.page.reload()
+        brent=self.page.locator('.scanCard[data-symbol="NCCO1OILBRENT2USD-USDT"]')
+        expect(brent.get_by_text("M5-Strukturbruch bestätigt",exact=True)).to_be_visible()
+        expect(brent.get_by_text("14:30 Uhr · Schluss über 91,9 USDT",exact=False)).to_be_visible()
+        brent.get_by_role("button",name="M5 ansehen").click()
+        expect(brent.locator('.zonePreview[data-minutes="5"] circle')).to_have_count(1)
+        expect(brent.get_by_text("M5-Strukturmarke",exact=False)).to_be_visible()
+        brent.get_by_text("Details zum Orderblock",exact=True).click()
+        expect(brent.get_by_text("höheres Tief bei 91,52 USDT",exact=False)).to_be_visible()
+        self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
+        self.assertEqual(self.errors,[])
+
     def test_scanner_m5_market_selection_plan_and_unavailable_data(self):
         from playwright.sync_api import expect
         self.page.set_viewport_size({"width": 320, "height": 800})
