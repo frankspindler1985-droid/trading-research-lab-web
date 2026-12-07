@@ -1,12 +1,12 @@
 {
   "date": "2026-12-07",
-  "updated_at": "2026-12-07T07:01:46.655Z",
+  "updated_at": "2026-12-07T14:58:29.091Z",
   "items": [
     {
-      "label": "Bitcoin · Montag, 08:00 Uhr",
-      "text": "BTC/USD schloss die Stunde bis 08:00 Uhr deutscher Zeit auf Coinbase Spot bei 48.086 US-Dollar. Das sind 5,1 % mehr als zur Eröffnung um 00:00 Uhr (45.770 US-Dollar). In der Stunde bis 08:00 Uhr lag das Hoch bei 48.429 US-Dollar.",
+      "label": "Bitcoin · Montag, 15:00 Uhr",
+      "text": "BTC/USD schloss die Stunde bis 15:00 Uhr deutscher Zeit auf Coinbase Spot bei 46.591 US-Dollar. Das sind 3,1 % weniger als beim Stundenschluss um 08:00 Uhr (48.086 US-Dollar). Das Tief der Stunde lag bei 46.363 US-Dollar.",
       "source_name": "Coinbase Exchange",
-      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600&start=2026-12-06T22%3A00%3A00Z&end=2026-12-07T07%3A00%3A00Z"
+      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600&start=2026-12-07T06%3A00%3A00Z&end=2026-12-07T14%3A00%3A00Z"
     },
     {
       "label": "Fed · Mittwoch, 9. Dezember",
