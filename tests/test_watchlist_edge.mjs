@@ -21,7 +21,7 @@ globalThis.fetch=async (input)=>{
    return Response.json({code:0,data:m5Broken?data.filter((_,i)=>i!==2):data});
   }
   const dur=u.searchParams.get("interval")==="1h"?3600000:14400000, t=Math.floor((now-10000)/dur)*dur;
-  data=Array.from({length:110},(_,i)=>({openTime:t-(i+1)*dur,open:100+i,high:101+i,low:99+i,close:100+i,quoteAssetVolume:1000}));
+  data=Array.from({length:110},(_,i)=>({openTime:t-(i+1)*dur,open:100+i,high:101+i,low:99+i,close:100+i,volume:22,quoteAssetVolume:1000}));
   if(h4Broken&&dur===14400000)data=data.filter((_,i)=>i!==2);
  }else if(u.pathname.endsWith("/depth")){
   data={T:now,bids:[],asks:[]};
@@ -51,7 +51,7 @@ console.log("7 compatible markets, BNB analysis, five TradFi quotes, stale quote
 async function m5(symbol,withHTF=false){
  return serve(new Request("https://example.test/live-market?m5="+symbol+(withHTF?"&htf=1":""),{headers:{origin}}));
 }
-for(const symbol of [crypto[0],crypto[1],crypto[2],crypto[3],trad[0]]){
+for(const symbol of [...crypto,...trad]){
  const res=await m5(symbol);
  assert.equal(res.headers.get("access-control-allow-origin"),origin);
  assert.equal(res.status,200);
@@ -66,6 +66,7 @@ for(const symbol of [crypto[0],crypto[1],crypto[2],crypto[3],trad[0]]){
 assert.equal((await m5("SP500-USDT")).status,400);
 const ht=await (await m5(crypto[0],true)).json();
 assert.equal(ht.htf.h1.length,105);
+assert.equal(ht.htf.h1.at(-1).volume,22);
 assert.equal(ht.htf.h4.length,105);
 assert.equal(ht.htf.h4[1].time-ht.htf.h4[0].time,14400000);
 h4Broken=true;
@@ -73,17 +74,18 @@ const partial=await (await m5(trad[0],true)).json();
 assert.equal(partial.htf.h4,null);
 assert.equal(partial.htf.h1.length,105);
 m5Broken=true;
-assert.equal((await m5(crypto[4])).status,400);
+assert.equal((await m5("BTC-USD")).status,400);
 const missing=await serve(new Request("https://example.test/live-market?m5="+crypto[0],{headers:{origin:"https://other.invalid"}}));
 assert.equal(missing.status,403);
 // An uncached symbol with a gap cannot return the last valid run.
 const originalNow=Date.now;
-Date.now=()=>originalNow()+20000;
+Date.now=()=>originalNow()+65000;
 assert.equal((await m5(trad[0])).status,503);
+assert.equal((await (await m5(trad[0],true)).json()).bars.length,0);
 Date.now=originalNow;
 const client=readFileSync(new URL("../performance-home.js",import.meta.url),"utf8");
 const vmContext=vm.createContext({});
-vm.runInContext(client.slice(client.indexOf("const m5Markets="),client.indexOf("function mountM5(")),vmContext);
+vm.runInContext(client.slice(client.indexOf("const m5Step="),client.indexOf("function mountM5(")),vmContext);
 const step=300000,t=1800000000000;
 const fixture=[
  [103,104,101,103],[103,104,101,103],[103,104,101,103],[103,104,101,103],
@@ -130,7 +132,7 @@ assert.notEqual(auto(planBars,{h1:wickOnly}).low,99.7);
 assert.ok(Math.abs(next.distance-.15)<1e-8);
 const invert=xs=>xs.map(b=>({...b,open:201-b.open,high:201-b.low,low:201-b.high,close:201-b.close}));
 assert.equal(auto(invert(planBars),{h1:invert(h1)}).side,"short");
-assert.equal(auto(planBars.slice(0,20)).state,"missing");
+assert.equal(auto([]).state,"historical");
 assert.equal(auto(planBars,{}).state,"missing");
 const flat=planBars.map(b=>({...b,open:100,high:100.1,low:99.9,close:100}));
 const flatHtf=h4.map(b=>({...b,open:100,high:100.1,low:99.9,close:100}));
@@ -139,9 +141,22 @@ assert.equal(vmContext.validatedZoneBars(h1,60,end+20000).length,60);
 assert.equal(vmContext.validatedZoneBars(h1.slice(0,-1),60,end+20000),null);
 const invalid=h1.map(b=>({...b}));Object.assign(invalid.at(-1),{low:99.5,close:99.6});
 assert.notEqual(auto(planBars,{h1:invalid}).low,99.7);
+const choose=(first,other)=>vmContext.chooseOrderBlock([first,other],4);
+const first={distance:1,state:"near",min:240,rvol:1};
+const nearby={distance:2,state:"near",min:60,rvol:2};
+assert.equal(choose(first,nearby),nearby);
+assert.equal(choose(first,{...nearby,distance:4}),first);
+assert.equal(choose(first,{...nearby,rvol:null}),first);
+const unavailable={...first,rvol:null};
+assert.equal(choose(unavailable,nearby),unavailable);
+assert.equal(choose(first,{...nearby,state:"away"}),first);
+const volumes=Array.from({length:21},(_,i)=>({volume:i===20?30:10}));
+assert.equal(vmContext.impulseVolume(volumes,20),3);
+volumes[0].volume=null;
+assert.equal(vmContext.impulseVolume(volumes,20),null);
 const use=bars=>vmContext.validatedM5({status:"ok",symbol:"BTC-USDT",analysis_mode:"closed_candles_only",timeframe:"5m",generated_at:new Date(t+72*step+20000).toISOString(),bars},"BTC-USDT",t+72*step+20000);
 assert.equal(use(flat).bars.length,72);
 assert.throws(()=>use(flat.filter((_,i)=>i!==30)));
 assert.throws(()=>use(flat.slice(0,-1)));
 console.log("Automatic order block: only closed H1/H4 bars, near distance, mirror short, flat/no candidate, invalidated and incomplete/gapped/stale rejection.");
-console.log("M5 five exact contracts, closed contiguous bars, allowlist, gap failure, wick/close, long/short and invalidation passed.");
+console.log("M5 thirteen exact contracts, closed contiguous bars, allowlist, gap failure, wick/close, long/short and invalidation passed.");

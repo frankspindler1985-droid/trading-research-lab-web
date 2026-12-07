@@ -173,9 +173,8 @@ async function live(){
   status:markets.some(x=>x.price!==null)?"ok":"unavailable",
   source:"BingX public perpetual API · on-demand",analysis_mode:"closed_candles_only",fetch_mode:"live_request"};
 }
-const m5Symbols=new Set(["BTC-USDT","SOL-USDT","ETH-USDT","HYPE-USDT","NCSISP5002USD-USDT"]);
 const stepM5=300000;
-type M5Bar={time:number;open:number;high:number;low:number;close:number};
+type M5Bar={time:number;open:number;high:number;low:number;close:number;volume?:number};
 const m5Cache=new Map<string,{until:number;pending:Promise<M5Bar[]>}>();
 function normalizeBars(data:unknown,now:number,step:number,min:number):M5Bar[]{
  if(!Array.isArray(data))throw Error("Invalid candle data");
@@ -186,7 +185,10 @@ function normalizeBars(data:unknown,now:number,step:number,min:number):M5Bar[]{
   const [time,open,high,low,close]=values.map(Number);
   if(!Number.isSafeInteger(time)||time<=0||time%step!==0||time+step>end)continue;
   if(![open,high,low,close].every(v=>Number.isFinite(v)&&v>0)||low>Math.min(open,close)||high<Math.max(open,close))continue;
-  const row={time,open,high,low,close},old=map.get(time);
+  const row:M5Bar={time,open,high,low,close},old=map.get(time);
+  // Same-contract base volume only: do not infer volume from price or substitute quote volume.
+  const vol=Number(Array.isArray(x)?x[5]:x?.volume);
+  if(step!==stepM5&&Number.isFinite(vol)&&vol>0)row.volume=vol;
   if(old&&JSON.stringify(old)!==JSON.stringify(row))throw Error("Conflicting candles");
   map.set(time,row);
  }
@@ -201,7 +203,7 @@ function getM5(symbol:string):Promise<M5Bar[]>{
  if(cache&&cache.until>now)return cache.pending;
  const q=new URLSearchParams({symbol,interval:"5m",limit:"110"});
  const pending=request("/openApi/swap/v3/quote/klines?"+q).then(data=>normalizeBars(data,Date.now(),stepM5,12));
- m5Cache.set(symbol,{until:Math.min(now+15000,expected+stepM5+10000),pending});
+ m5Cache.set(symbol,{until:Math.min(now+60000,expected+stepM5+10000),pending});
  pending.catch(()=>{if(m5Cache.get(symbol)?.pending===pending)m5Cache.delete(symbol)});
  return pending;
 }
@@ -224,10 +226,11 @@ Deno.serve(async(req:Request)=>{
  if(origin&&!allowed.has(origin))return response({error:"Origin not allowed"},403,origin);
  const params=new URL(req.url).searchParams,m5=params.get("m5");
  if(m5!==null){
-  if(!m5Symbols.has(m5))return response({error:"Unknown M5 symbol"},400,origin);
+  if(!quoteSymbols.has(m5))return response({error:"Unknown M5 symbol"},400,origin);
   try{
    const zones=params.get("htf")==="1";
-   const [bars,h1,h4]=await Promise.all([getM5(m5),
+   const minuteBars=getM5(m5);
+   const [bars,h1,h4]=await Promise.all([zones?minuteBars.catch(()=>[]):minuteBars,
     zones?getHTF(m5,"1h").catch(()=>null):null,zones?getHTF(m5,"4h").catch(()=>null):null]);
    return response({status:"ok",symbol:m5,timeframe:"5m",analysis_mode:"closed_candles_only",
     generated_at:new Date().toISOString(),bars,...(zones?{htf:{h1,h4}}:{})},200,origin);
