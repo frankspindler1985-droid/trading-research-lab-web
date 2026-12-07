@@ -143,6 +143,30 @@ class Dashboard(unittest.TestCase):
         self.assertIn('Batch 2 / 6',self.page.locator('#econUpcoming').inner_text())
         self.assertIn('teilweise',self.page.locator('#econCalendar').inner_text())
 
+    def test_stale_calendar_keeps_future_events_with_age_warning(self):
+        from datetime import datetime, timedelta, timezone
+        now = datetime.now(timezone.utc)
+        slot = {"currency": "USD", "impact": "High"}
+        self.page.route("**/us_events.json*", lambda route: route.fulfill(json={
+            "status": "ok", "weekly_status": "ok",
+            "generated_at": (now - timedelta(hours=4)).isoformat(),
+            "upcoming": [{**slot, "date": (now + timedelta(days=2)).isoformat(), "title": "Scheduled FOMC"}],
+            "events": [{**slot, "date": now.isoformat(), "title": "Stale result", "actual": "99"}],
+        }))
+        self.page.locator("#labTab-calendar").click()
+        self.page.wait_for_selector(".econUpcomingRow")
+        self.assertIn("Scheduled FOMC", self.page.locator("#econUpcoming").inner_text())
+        self.assertIn("nicht aktuell", self.page.locator("#econCalendar").inner_text())
+        self.assertNotIn("Stale result", self.page.locator("#econCalendar").inner_text())
+
+    def test_unavailable_calendar_does_not_claim_there_are_no_events(self):
+        self.page.route("**/us_events.json*", lambda route: route.fulfill(status=503, body="offline"))
+        self.page.locator("#labTab-calendar").click()
+        self.page.wait_for_function(
+            "document.querySelector('#econUpcoming')?.textContent.includes('nicht verlässlich prüfbar')"
+        )
+        self.assertIn("nicht verfügbar", self.page.locator("#econCalendar").inner_text())
+
     def test_confirmed_cloud_download_rolls_back_on_quota(self):
         self.put('#ledgerCSV',LEDGER)
         self.page.evaluate("""() => {
