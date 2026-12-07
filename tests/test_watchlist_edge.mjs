@@ -105,7 +105,8 @@ const end=t+72*step,framesFor=dur=>{
  const until=Math.floor(end/dur)*dur;
  return Array.from({length:60},(_,i)=>{
   let v=[100.3,100.8,100.1,100.4];
-  if(i===57)v=[100.05,100.5,99.7,100.12];
+  if(i===55)v=[100.3,100.9,100.1,100.4];
+  if(i===57)v=[100.05,100.05,99.7,100];
   if(i===58)v=[100.4,101.4,100.25,101.15];
   if(i===59)v=[101.15,101.25,100.12,100.2];
   const [open,high,low,close]=v;
@@ -113,7 +114,7 @@ const end=t+72*step,framesFor=dur=>{
  });
 };
 const h1=framesFor(3600000),h4=framesFor(14400000);
-const auto=(bars,frames={h1,h4})=>vmContext.autoTriggerZone(bars,frames);
+const auto=(bars,frames={h1,h4})=>vmContext.autoOrderBlock(bars,frames);
 const next=auto(planBars);
 assert.equal(next.state,"near");
 assert.equal(next.low,99.7);
@@ -121,6 +122,11 @@ assert.equal(next.high,100.05);
 assert.equal(next.side,"long");
 assert.equal(next.min,240);
 assert.equal(auto(planBars,{h1}).min,60);
+const noOpposite=h1.map(b=>({...b}));noOpposite[57].close=100.05;
+assert.notEqual(auto(planBars,{h1:noOpposite}).low,99.7);
+const wickOnly=h1.map(b=>({...b}));wickOnly[58].close=100.88;
+assert.notEqual(auto(planBars,{h1:wickOnly}).low,99.7);
+
 assert.ok(Math.abs(next.distance-.15)<1e-8);
 const invert=xs=>xs.map(b=>({...b,open:201-b.open,high:201-b.low,low:201-b.high,close:201-b.close}));
 assert.equal(auto(invert(planBars),{h1:invert(h1)}).side,"short");
@@ -137,5 +143,5 @@ const use=bars=>vmContext.validatedM5({status:"ok",symbol:"BTC-USDT",analysis_mo
 assert.equal(use(flat).bars.length,72);
 assert.throws(()=>use(flat.filter((_,i)=>i!==30)));
 assert.throws(()=>use(flat.slice(0,-1)));
-console.log("Automatic reaction zone: only closed H1/H4 bars, near distance, mirror short, flat/no candidate, invalidated and incomplete/gapped/stale rejection.");
+console.log("Automatic order block: only closed H1/H4 bars, near distance, mirror short, flat/no candidate, invalidated and incomplete/gapped/stale rejection.");
 console.log("M5 five exact contracts, closed contiguous bars, allowlist, gap failure, wick/close, long/short and invalidation passed.");

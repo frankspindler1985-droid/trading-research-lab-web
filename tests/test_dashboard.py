@@ -232,7 +232,8 @@ class Dashboard(unittest.TestCase):
                 close_at = (end // step)*step
                 result=[{"time":close_at-(60-i)*step,"open":100.3,"high":100.8,"low":100.1,"close":100.4} for i in range(60)]
                 if symbol=="BTC-USDT" and step==14400000:
-                    for b,(o,h,l,c) in zip(result[-3:],[(100.05,100.5,99.7,100.12),(100.4,101.4,100.25,101.15),(101.15,101.25,100.12,100.2)]):
+                    result[-5]["high"]=100.9
+                    for b,(o,h,l,c) in zip(result[-3:],[(100.05,100.05,99.7,100),(100.4,101.4,100.25,101.15),(101.15,101.25,100.12,100.2)]):
                         b.update(open=o,high=h,low=l,close=c)
                 return result
             route.fulfill(json={"status":"ok","symbol":symbol,"timeframe":"5m","analysis_mode":"closed_candles_only",
@@ -244,21 +245,21 @@ class Dashboard(unittest.TestCase):
         self.page.route("**/live-market?m5=*",respond)
         self.page.reload()
         box=self.page.locator("#marketScanner")
-        expect(box.get_by_text("Keine klare H1-/H4-Zone",exact=True)).to_have_count(3)
+        expect(box.get_by_text("Kein klarer H1-/H4-Orderblock",exact=True)).to_have_count(3)
         expect(box.get_by_text("Aktuelle Kerzendaten fehlen",exact=True)).to_have_count(1)
         btc=box.locator('.scanCard[data-symbol="BTC-USDT"]')
-        expect(btc.get_by_text("Triggerzone in Reichweite")).to_be_visible()
+        expect(btc.get_by_text("Orderblock in Reichweite")).to_be_visible()
         expect(btc.locator('.zonePreview[data-minutes="240"] rect[fill="#f6bf66"]')).to_have_count(1)
         btc.get_by_role("button",name="M5 ansehen").click()
         expect(btc.locator('.zonePreview[data-minutes="5"]')).to_be_visible()
-        btc.get_by_role("button",name="H4-Zone zeigen").click()
+        btc.get_by_role("button",name="H4 zeigen").click()
         expect(btc.locator('.zonePreview[data-minutes="240"]')).to_be_visible()
-        expect(btc.locator('.zoneLegend')).to_contain_text("H4-Zone: 99,7 bis 100,05 USDT")
-        expect(btc.get_by_text("Long-Beobachtungszone",exact=False)).not_to_be_visible()
-        btc.get_by_text("Details zur Zone",exact=True).click()
-        expect(btc.get_by_text("Long-Beobachtungszone",exact=False)).to_be_visible()
+        expect(btc.locator('.zoneLegend')).to_contain_text("H4-Orderblock: 99,7 bis 100,05 USDT")
+        expect(btc.get_by_text("Long-Orderblock",exact=False)).not_to_be_visible()
+        btc.get_by_text("Details zum Orderblock",exact=True).click()
+        expect(btc.get_by_text("Long-Orderblock",exact=False)).to_be_visible()
         expect(box.locator("#scanAutoM5")).to_have_count(0)
-        expect(box.locator('#scanTradFiRows [data-symbol="NCSISP5002USD-USDT"] .scanZone')).to_contain_text("Keine klare H1-/H4-Zone")
+        expect(box.locator('#scanTradFiRows [data-symbol="NCSISP5002USD-USDT"] .scanZone')).to_contain_text("Kein klarer H1-/H4-Orderblock")
         self.assertFalse(self.page.locator("#scanM5").get_attribute("open"))
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
@@ -349,7 +350,7 @@ class Dashboard(unittest.TestCase):
                            '938,49','939,83','nahe Orderbuch-Liquiditätszone']:
             self.assertNotIn(misleading,grid)
         self.assertNotRegex(scanner,r'(?i)prüfpriorität|markt-ranking|\brang\b|\bpunkte\b')
-        self.assertEqual(scanner.count('Nur H1- und H4-Zonen.'),1)
+        self.assertEqual(scanner.count('Nur H1- und H4-Orderblöcke.'),1)
         self.assertNotIn('Keine belastbare Intraday-Zone',grid)
         self.assertNotIn('EMA20',grid)
         self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
