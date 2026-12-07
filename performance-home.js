@@ -328,13 +328,14 @@ function autoTriggerZone(bars){
  checks.sort((a,b)=>priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
  return checks[0]??{state:"none",price,at:end};
 }
+const zoneHasTrigger=r=>(r.state==="waiting"||r.state==="confirmed")&&Number.isFinite(r.trigger);
 function zonePreview(bars,r){
  const el=document.createElementNS("http://www.w3.org/2000/svg","svg");
  el.setAttribute("viewBox","0 0 300 94");el.setAttribute("class","zonePreview");
  el.setAttribute("role","img");
- el.setAttribute("aria-label","BingX: abgeschlossene 5-Minuten-Kerzen. Bernsteinfarbenes Band: Triggerzone."+(Number.isFinite(r.trigger)?" Gestrichelte Linie: M5-Kursmarke.":""));
+ el.setAttribute("aria-label","BingX: abgeschlossene 5-Minuten-Kerzen. Bernsteinfarbenes Band: Triggerzone."+(zoneHasTrigger(r)?" Gestrichelte Linie: M5-Kursmarke.":""));
  const points=bars.slice(-30);
- const levels=Number.isFinite(r.trigger)?[r.low,r.high,r.trigger]:[r.low,r.high];
+ const levels=zoneHasTrigger(r)?[r.low,r.high,r.trigger]:[r.low,r.high];
  const min=Math.min(...levels,...points.map(b=>b.low)),max=Math.max(...levels,...points.map(b=>b.high));
  const y=n=>88-82*(n-min)/(max-min);
  const svg=(tag,attrs)=>{
@@ -351,7 +352,7 @@ function zonePreview(bars,r){
   svg("path",{d:"M"+x+" "+y(b.low)+" V"+y(b.high),stroke:color});
   svg("rect",{x:x-2.5,y:y(Math.max(b.open,b.close)),width:5,height:Math.max(1,y(Math.min(b.open,b.close))-y(Math.max(b.open,b.close))),fill:color});
  });
- if(Number.isFinite(r.trigger)){
+ if(zoneHasTrigger(r)){
   const yy=y(r.trigger);
   svg("path",{d:"M0 "+yy+" H300",stroke:"#92bbff","stroke-dasharray":"4 3"});
   const at=points.findIndex(b=>b.time+m5Step===r.confirmedAt);
@@ -380,7 +381,7 @@ function mountAutoTriggerZones(section,host){
   const legend=document.createElement("small");legend.className="zoneLegend";
   legend.textContent="▰ Zone: "+range;
   box.append(legend);
-  if(Number.isFinite(r.trigger)){
+  if(zoneHasTrigger(r)){
    const mark=document.createElement("small");mark.className="zoneTriggerMark";
    mark.textContent="┄ M5-Kursmarke";
    box.append(mark);
@@ -431,7 +432,7 @@ function mountM5(section){
  '<label>Zone bis (USDT) <input name="high" inputmode="decimal" required maxlength="20" placeholder="z. B. 125,00"></label>'+
  '<div class="scanM5Buttons"><button class="btn" type="submit">Zone aktivieren</button> <button class="btn" type="button" id="scanM5Check">Jetzt prüfen</button></div></form>'+
  '<p class="scanMicro" id="scanM5Result" role="status"></p><p class="scanMicro">Nur Prüfung auf Abruf, kein Push-Alarm und keine Order. Jede aktive Prüfung ist auf acht Stunden begrenzt.</p>';
- section.querySelector("#scanEvents").after(el);
+ section.querySelector("#scanTradFi").after(el);
  const form=el.querySelector("form"), controls=form.elements, out=el.querySelector("#scanM5Result"), check=el.querySelector("#scanM5Check");
  const market=controls.namedItem("symbol"), direction=controls.namedItem("side"), min=controls.namedItem("low"), max=controls.namedItem("high");
  for(const [id,title] of m5Markets){const o=document.createElement("option");o.value=id;o.textContent=title;market.append(o)}

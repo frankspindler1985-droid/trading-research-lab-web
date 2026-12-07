@@ -239,7 +239,7 @@ class Dashboard(unittest.TestCase):
         payload={"status":"ok","analysis_mode":"closed_candles_only","fetch_mode":"live_request",
                  "generated_at":now.isoformat(),
                  "markets":[{"symbol":sym+"-USDT","price":100} for sym in ["BTC","SOL","ETH","HYPE"]]}
-        self.page.route("**/live-market",lambda route:route.fulfill(json=payload))
+        self.page.route("**/live-market?v=*",lambda route:route.fulfill(json=payload))
         self.page.route("**/live-market?m5=*",respond)
         self.page.reload()
         box=self.page.locator("#marketScanner")
