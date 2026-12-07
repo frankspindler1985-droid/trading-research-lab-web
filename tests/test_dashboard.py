@@ -219,7 +219,7 @@ class Dashboard(unittest.TestCase):
         from urllib.parse import parse_qs,urlsplit
         from playwright.sync_api import expect
         self.page.set_viewport_size({"width": 320, "height": 800})
-        now = datetime(2026, 12, 7, 11, 40, 20, tzinfo=timezone.utc)
+        now = datetime(2026, 12, 7, 11, 30, 20, tzinfo=timezone.utc)
         self.page.clock.set_fixed_time(now)
         end = int(now.timestamp()*1000)//300000*300000
         def respond(route):
@@ -228,15 +228,32 @@ class Dashboard(unittest.TestCase):
                 route.fulfill(status=503,body="offline")
                 return
             bars=[{"time":end-(72-i)*300000,"open":100,"high":100.1,"low":99.9,"close":100} for i in range(72)]
+            if symbol=="BTC-USDT":
+                groups=[(100.3,100.8,100.1,100.4)]*19+[
+                    (100,100.5,99.7,100.05),(100.4,101.4,100.25,101.15),
+                    (101.15,101.25,100.8,101),(101,101.01,100.42,100.45),(100.45,100.48,100.12,100.2)]
+                for b,(o,h,l,c) in zip(bars,[g for g in groups for _ in range(3)]):
+                    b.update(open=o,high=h,low=l,close=c)
             route.fulfill(json={"status":"ok","symbol":symbol,"timeframe":"5m","analysis_mode":"closed_candles_only",
                                 "generated_at":now.isoformat(),"bars":bars})
+        payload={"status":"ok","analysis_mode":"closed_candles_only","fetch_mode":"live_request",
+                 "generated_at":now.isoformat(),
+                 "markets":[{"symbol":sym+"-USDT","price":100} for sym in ["BTC","SOL","ETH","HYPE"]]}
+        self.page.route("**/live-market",lambda route:route.fulfill(json=payload))
         self.page.route("**/live-market?m5=*",respond)
         self.page.reload()
-        box=self.page.get_by_role("region",name="Automatische Triggerzonen")
-        expect(box).to_be_visible()
-        expect(box.get_by_text("Keine klare Triggerzone",exact=True)).to_have_count(4)
+        box=self.page.locator("#marketScanner")
+        expect(box.get_by_text("Keine klare Triggerzone",exact=True)).to_have_count(3)
         expect(box.get_by_text("Aktuelle M5-Daten fehlen",exact=True)).to_have_count(1)
-        expect(box.locator('[data-market="NCSISP5002USD-USDT"]')).to_contain_text("S&P 500")
+        btc=box.locator('.scanCard[data-symbol="BTC-USDT"]')
+        expect(btc.get_by_text("Triggerzone in Reichweite")).to_be_visible()
+        expect(btc.locator('.zonePreview rect[fill="#f6bf66"]')).to_have_count(1)
+        expect(btc.locator('.zoneLegend')).to_contain_text("99,7 bis 100,05 USDT")
+        expect(btc.get_by_text("Long-Beobachtungszone",exact=False)).not_to_be_visible()
+        btc.get_by_text("Details zur Zone",exact=True).click()
+        expect(btc.get_by_text("Long-Beobachtungszone",exact=False)).to_be_visible()
+        expect(box.locator("#scanAutoM5")).to_have_count(0)
+        expect(box.locator('#scanTradFiRows [data-symbol="NCSISP5002USD-USDT"] .scanZone')).to_contain_text("Keine klare Triggerzone")
         self.assertFalse(self.page.locator("#scanM5").get_attribute("open"))
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
@@ -248,7 +265,7 @@ class Dashboard(unittest.TestCase):
         def offline(route):
             urls.append(route.request.url)
             route.fulfill(status=503,body="offline")
-        self.page.wait_for_function('document.querySelectorAll("#scanAutoRows [data-state=missing]").length===5')
+        self.page.wait_for_function('document.querySelector("#scanTradFiRows .scanZone[data-state=missing]")')
         self.page.route("**/live-market?m5=*",offline)
         self.page.locator("#scanM5 > summary").click()
         box=self.page.locator("#scanM5")
@@ -327,7 +344,7 @@ class Dashboard(unittest.TestCase):
                            '938,49','939,83','nahe Orderbuch-Liquiditätszone']:
             self.assertNotIn(misleading,grid)
         self.assertNotRegex(scanner,r'(?i)prüfpriorität|markt-ranking|\brang\b|\bpunkte\b')
-        self.assertEqual(scanner.count('Triggerzonen werden automatisch aus Kerzen geprüft.'),1)
+        self.assertEqual(scanner.count('Triggerzonen stehen direkt beim jeweiligen Markt.'),1)
         self.assertNotIn('Keine belastbare Intraday-Zone',grid)
         self.assertNotIn('EMA20',grid)
         self.assertEqual(self.page.locator('#pVolumeTotal').count(),0)
