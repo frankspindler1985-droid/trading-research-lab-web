@@ -442,7 +442,8 @@ function retestStage(grouped,bars,zone,fvg,start,size,long,near,end){
 function chooseOrderBlock(checks,near){
  const priority={confirmed:0,structure:1,waiting:2,inside:3,near:4,structurePast:5,touched:6,away:7,historical:8};
  const retests={bothReached:0,blockReached:0,fvgReached:1,blockApproach:2,fvgApproach:2,watchFvg:3,watchBlock:3,unknown:4,used:5};
- const rank=x=>x.confirmation?.phase==="confirmed"?-1:(retests[x.retest?.phase]??retests.unknown);
+ const rank=x=>x.confirmation?.phase==="confirmed"?-2:
+  x.min===60&&Number.isSafeInteger(x.at)&&x.retest?.firstBlock===x.at?-1:(retests[x.retest?.phase]??retests.unknown);
  checks.sort((a,b)=>rank(a)-rank(b)||priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
  const first=checks[0];
  if(!first||!Number.isFinite(first.rvol)||!(near>0))return first;
