@@ -1,6 +1,6 @@
 {
   "date": "2026-12-07",
-  "updated_at": "2026-12-07T17:09:04.740978+00:00",
+  "updated_at": "2026-12-07T18:57:47.513Z",
   "items": [
     {
       "label": "Krypto · Erholung ist nicht breit",
@@ -18,6 +18,21 @@
       ]
     },
     {
+      "label": "Brent · Deutlich unter dem Nachmittag",
+      "text": "Der BingX-Brent-Kontrakt schloss die Stunde um 19:00 MEZ bei 90,24 USDT, nach 92,03 USDT um 15:00 MEZ (−1,95 %). Das sind zwei Stundenschlüsse desselben Kontrakts, kein ICE- oder Spotpreis.",
+      "impact": "Die Bewegung zeigt schwächere Notierungen, aber keine Ursache. Der EIA-Ausblick am Dienstag liefert neue Anhaltspunkte zu Angebot und Lagerbeständen.",
+      "metric": "Brent seit 15 Uhr −1,95 %",
+      "category": "oil",
+      "source_name": "BingX · Brent-Stundenkerzen",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1",
+      "related_sources": [
+        {
+          "source_name": "EIA · Veröffentlichungstermin",
+          "source_url": "https://www.eia.gov/outlooks/steo/release_schedule.php"
+        }
+      ]
+    },
+    {
       "label": "US-Aktien · Tech bleibt unter Druck",
       "text": "Nasdaq meldet für den 7.12. beim Nasdaq‑100 26.474 Punkte (−1,57 % zum vorherigen Schluss), ohne Uhrzeit. Der letzte hier verifizierte S&P‑500-Schluss ist vom Freitag (7.297 Punkte; −1,47 %).",
       "source_name": "Nasdaq · Indexstand",
@@ -29,21 +44,6 @@
         {
           "source_name": "EIA · S&P-500-Freitagsschluss",
           "source_url": "https://www.eia.gov/todayinenergy/prices.php"
-        }
-      ]
-    },
-    {
-      "label": "Brent · Terminmarkt und Angebot",
-      "text": "Der ICE-Brent-Future für Februar lag um 14:28 MEZ bei 92,18 USD je Fass (+0,60 % laut Börse; verzögert, kein Spotpreis). Die EIA legt am Dienstag ihren neuen Energieausblick vor.",
-      "source_name": "ICE · Brent-Futures",
-      "source_url": "https://www.ice.com/products/219/Brent-Crude-Futures/data?marketId=222470",
-      "category": "oil",
-      "metric": "Brent-Future 92,18 USD",
-      "impact": "Für Öl zählt, ob sich die Annahmen zu Angebot oder Lagerbeständen ändern. Der Preisanstieg allein belegt keinen Lieferausfall.",
-      "related_sources": [
-        {
-          "source_name": "EIA · Veröffentlichungstermin",
-          "source_url": "https://www.eia.gov/outlooks/steo/release_schedule.php"
         }
       ]
     },
@@ -66,14 +66,18 @@
   ],
   "extra_items": [
     {
-      "label": "Fed und Inflation · Zwei getrennte Termine",
-      "text": "Am Mittwoch (9.12.) kommen der Fed-Entscheid und die neuen Projektionen um 20:00 MEZ; um 20:30 Uhr ist Pressekonferenz. Am Donnerstag um 14:30 MEZ folgen die November-Verbraucherpreise.",
-      "source_name": "Federal Reserve · Dezemberkalender",
-      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm",
+      "label": "US-Inflation · Haushalte erwarten weniger",
+      "text": "New York Fed, November-Umfrage (veröffentlicht am 7.12. um 17:00 MEZ): Die erwartete Inflation für die nächsten zwölf Monate sank von 3,9 auf 3,5 %. Der Wert für fünf Jahre blieb bei 3,0 %.",
+      "impact": "Kurzfristig rechnen Haushalte mit weniger Preisdruck. Das ersetzt keine gemessene Inflation: Fed-Entscheid am Mittwoch um 20:00 MEZ, Pressekonferenz 20:30, Verbraucherpreise am Donnerstag um 14:30.",
+      "metric": "Einjahreserwartung 3,5 %",
       "category": "macro",
-      "metric": "Mi. 20:00 · Fed",
-      "impact": "Zwei getrennte Termine. Für Aktien und Krypto zählt, wie stark Zinsausblick oder Inflation von den Erwartungen abweichen.",
+      "source_name": "New York Fed · November-Umfrage",
+      "source_url": "https://www.newyorkfed.org/newsevents/news/research/2026/20261207",
       "related_sources": [
+        {
+          "source_name": "Federal Reserve · Sitzungskalender",
+          "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
+        },
         {
           "source_name": "BLS · Inflationskalender",
           "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm"
@@ -82,7 +86,7 @@
     },
     {
       "label": "Kursausblick · Zwei Bitcoin-Szenarien",
-      "text": "Beobachtungsmarken aus geschlossenen BingX-Stundenkerzen bis 17 Uhr MEZ: Bitcoin-Tageshoch rund 48.730, Tief 45.760 USDT.",
+      "text": "Beobachtungsmarken aus geschlossenen BingX-Stundenkerzen bis 19:00 MEZ: Das Bitcoin-Tageshoch liegt bei rund 48.730, das Tief bei rund 45.760 USDT.",
       "source_name": "BingX · BTC/USDT-Stundenkerzen",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
       "category": "outlook",
