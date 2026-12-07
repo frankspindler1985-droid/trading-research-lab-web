@@ -1,43 +1,43 @@
 {
-  "date": "2026-12-06",
-  "updated_at": "2026-12-06T14:56:15.705Z",
+  "date": "2026-12-07",
+  "updated_at": "2026-12-07T07:01:46.655Z",
   "items": [
     {
-      "label": "Bitcoin · Sonntag, 15:00 Uhr",
-      "text": "BTC/USD schloss die Stunde bis 15:00 Uhr deutscher Zeit auf Coinbase Spot bei 46.017 US-Dollar, 4,8 % über dem Stundenschluss um 07:00 Uhr (43.927 US-Dollar). In der Stunde bis 14:00 Uhr hatte der Kurs kurz 47.268 US-Dollar erreicht und einen Teil des Anstiegs danach wieder abgegeben.",
+      "label": "Bitcoin · Montag, 08:00 Uhr",
+      "text": "BTC/USD schloss die Stunde bis 08:00 Uhr deutscher Zeit auf Coinbase Spot bei 48.086 US-Dollar. Das sind 5,1 % mehr als zur Eröffnung um 00:00 Uhr (45.770 US-Dollar). In der Stunde bis 08:00 Uhr lag das Hoch bei 48.429 US-Dollar.",
       "source_name": "Coinbase Exchange",
-      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600&start=2026-12-06T05%3A00%3A00Z&end=2026-12-06T14%3A00%3A00Z"
+      "source_url": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600&start=2026-12-06T22%3A00%3A00Z&end=2026-12-07T07%3A00%3A00Z"
     },
     {
       "label": "Fed · Mittwoch, 9. Dezember",
-      "text": "Die Fed veröffentlicht ihren Zinsentscheid um 20:00 Uhr deutscher Zeit. Um 20:30 Uhr beginnt die Pressekonferenz; dort geht es auch darum, wie die Fed die weitere Entwicklung einschätzt.",
+      "text": "Der Zinsentscheid ist für 20:00 Uhr deutscher Zeit angesetzt, die Pressekonferenz für 20:30 Uhr. Neben dem Beschluss ist wichtig, wie die Fed den weiteren Zinskurs einschätzt.",
       "source_name": "Federal Reserve",
       "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
     },
     {
       "label": "US-Inflation · Donnerstag, 10. Dezember",
-      "text": "Der Verbraucherpreisindex für November erscheint um 14:30 Uhr deutscher Zeit. Die Veröffentlichung folgt einen Tag nach dem Fed-Entscheid.",
+      "text": "Das US-Statistikamt veröffentlicht den Verbraucherpreisindex für November um 14:30 Uhr deutscher Zeit. Die Zahlen erscheinen einen Tag nach dem Fed-Entscheid.",
       "source_name": "U.S. Bureau of Labor Statistics",
-      "source_url": "https://www.bls.gov/schedule/news_release/cpi.htm"
+      "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm"
     },
     {
-      "label": "S&P 500 Futures · Handelsstart",
-      "text": "Der E-mini S&P 500 (ES) startet an der CME nach der Wochenendpause am Montag um 00:00 Uhr deutscher Zeit. Die Wiedereröffnung der Futures ist nicht der Start des regulären US-Aktienhandels.",
-      "source_name": "CME Group",
-      "source_url": "https://www.cmegroup.com/education/lessons/product-e-mini-s-and-p"
+      "label": "Nasdaq · Neue Handelszeiten",
+      "text": "Mit der neuen Nachtsitzung sind US-Aktien laut Nasdaq an fünf Tagen pro Woche bis zu 23 Stunden täglich handelbar. Der reguläre Aktienhandel beginnt weiterhin um 15:30 Uhr deutscher Zeit. Für Index-Futures gelten eigene Handelszeiten.",
+      "source_name": "Nasdaq",
+      "source_url": "https://www.nasdaq.com/docs/nasdaq-global-trading-hours-faqs-for-issuers"
     }
   ],
   "extra_items": [
     {
-      "label": "Nasdaq · Neuer Nachthandel ab Montag",
-      "text": "Die neue Nachtsitzung für US-Aktien an der Nasdaq soll am Montag um 03:00 Uhr deutscher Zeit starten. Der reguläre Aktienhandel beginnt weiterhin um 15:30 Uhr; die neue Sitzung ist nicht der Handelsstart der Index-Futures.",
-      "source_name": "Nasdaq Trader",
-      "source_url": "https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2026-77"
+      "label": "Brent-Öl · Schifffahrt im Golf von Oman",
+      "text": "Die britische Meldestelle UKMTO meldet einen Sicherheitsvorfall mit einem Flüssiggastanker im Golf von Oman. Das ist für den Energiemarkt relevant; aus der Meldung lässt sich aber weder ein Ausfall von Öllieferungen noch ein Grund für eine konkrete Brent-Bewegung ableiten.",
+      "source_name": "UK Maritime Trade Operations",
+      "source_url": "https://www.ukmto.org/-/media/ukmto/products/20261206-ukmto_advisory-235-26.pdf?rev=aeea0eb770be4247b7bf89b1219d501c"
     },
     {
-      "label": "Brent-Öl · US-Energieausblick am 8. Dezember",
-      "text": "Am Dienstag publiziert die EIA ihren nächsten kurzfristigen Energieausblick. Darin aktualisiert sie ihre Einschätzung zu Angebot, Nachfrage und Ölpreisen.",
-      "source_name": "US Energy Information Administration",
+      "label": "Ölmarkt · EIA-Ausblick am Dienstag",
+      "text": "Die US-Energiebehörde EIA veröffentlicht am 8. Dezember ihren nächsten kurzfristigen Energieausblick. Er aktualisiert die Einschätzung zu Angebot, Nachfrage und Ölpreisen.",
+      "source_name": "U.S. Energy Information Administration",
       "source_url": "https://www.eia.gov/outlooks/steo/release_schedule.php"
     }
   ]
