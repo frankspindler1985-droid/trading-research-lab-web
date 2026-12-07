@@ -76,3 +76,22 @@ test('new same-direction M5 block confirms after H1 contact without a second ret
  assert.equal(api.confirmNewM5(rows.slice(0,-1),'long',after,end-M),null);
  assert.equal(api.confirmNewM5(replace(rows,-1,{low:100.05}),'long',after,end),null);
 });
+test('a straddling H1 candle must not move an observed M5 contact later',()=>{
+ const rows=Array.from({length:12},(_,i)=>({time:t+(i+1)*M,open:100.30,high:100.80,low:100.10,close:100.40}));
+ rows[5].low=99.95; rows[7].high=100.90;
+ const shape=[[100.05,100.05,99.70,100.00],[100.40,101.40,100.25,101.15],[101.15,101.25,100.12,100.20]];
+ shape.forEach(([open,high,low,close],i)=>Object.assign(rows[9+i],{open,high,low,close}));
+ const htf=[bar(t-H,100.10,100.80,100.40),bar(t,99.70,101.40,101.15)];
+ const end=t+65*60000;
+ const found=api.retestStage(htf,rows,zone,gap,t,H,true,.4,end);
+ assert.equal(found.firstBlock,t+35*60000);
+ assert.equal(api.confirmNewM5(rows,'long',found.firstBlock,end)?.start,end);
+});
+test('a coarse overlap in uncovered history cannot masquerade as a precisely timed return',()=>{
+ const rows=Array.from({length:12},(_,i)=>bar(t+(i+1)*M,100.10,100.80,100.40));
+ const htf=[bar(t-H,100.10,100.80,100.40),bar(t,99.70,101.40,101.15)];
+ const found=api.retestStage(htf,rows,zone,gap,t,H,true,.4,t+65*60000);
+ assert.equal(found.phase,'historyPartial');
+ assert.equal(found.firstBlock,null);
+ assert.equal(found.eligible,false);
+});

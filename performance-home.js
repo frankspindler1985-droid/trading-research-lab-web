@@ -404,44 +404,63 @@ function confirmNewM5(bars,side,after,end){
 }
 // Retest is a return after departing on the impulse side, not a candle that
 // happens to be inside the band while it is still forming.
+function returnRangeTouches(x,zone,long,edgeOnly){
+ const edge=long?zone.high:zone.low;
+ return edgeOnly?x.low<=edge&&x.high>=edge:x.low<=zone.high&&x.high>=zone.low;
+}
 function firstZoneReturn(grouped,bars,zone,activeAt,size,long,edgeOnly=false){
  const pre=grouped.findLast(x=>x.time+size<=activeAt);
- const isOutside=x=>!!x&&(long?x.close>zone.high:x.close<zone.low);
- let outside=isOutside(pre);
+ const isOutside=price=>Number.isFinite(price)&&(long?price>zone.high:price<zone.low);
+ let outside=isOutside(pre?.close),prevClose=pre?pre.time+size:null;
  const cutoff=bars[0]?.time??Infinity;
- const phases=[[grouped.filter(x=>x.time<cutoff),size],[bars,m5Step]];
+ // Coarse candles may contribute only before M5 coverage. Their wick cannot
+ // assign a touch at a later time than the overlapping M5 sequence.
+ const phases=[[grouped.filter(x=>x.time+size<=cutoff),size],[bars,m5Step]];
  for(const [items,step] of phases){
   for(const x of items){
    if(x.time<activeAt)continue;
-   const edge=long?zone.high:zone.low;
-   const hit=edgeOnly?x.low<=edge&&x.high>=edge:x.low<=zone.high&&x.high>=zone.low;
-   if(outside&&hit)return x.time+step;
-   outside=isOutside(x);
+   if(prevClose!==x.time)outside=isOutside(x.open);
+   if(outside&&returnRangeTouches(x,zone,long,edgeOnly))return x.time+step;
+   outside=isOutside(x.close);prevClose=x.time+step;
   }
  }
  return null;
 }
+function unlocatedReturn(grouped,bars,zone,activeAt,size,long,edgeOnly,knownContact){
+ const cutoff=bars[0]?.time;
+ if(!Number.isFinite(cutoff))return false;
+ const border=grouped.find(x=>x.time>=activeAt&&x.time<cutoff&&x.time+size>cutoff);
+ if(!border||knownContact!==null&&knownContact<=border.time+size)return false;
+ return returnRangeTouches(border,zone,long,edgeOnly);
+}
 function retestStage(grouped,bars,zone,fvg,start,size,long,near,end){
- const firstGap=firstZoneReturn(grouped,bars,fvg,Math.max(fvg.confirmedAt,start),size,long,true);
+ const gapStart=Math.max(fvg.confirmedAt,start);
+ const firstGap=firstZoneReturn(grouped,bars,fvg,gapStart,size,long,true);
  const firstBlock=firstZoneReturn(grouped,bars,zone,start,size,long);
  const recent=timestamp=>timestamp!==null&&timestamp<=end&&end-timestamp<=15*60000;
  const eligible=firstBlock!==null&&end-firstBlock<=60*60000;
  if(bars.length<12)return {phase:"unknown",firstGap,firstBlock,eligible:false};
+ if(unlocatedReturn(grouped,bars,zone,start,size,long,false,firstBlock)){
+  return {phase:"historyPartial",firstGap,firstBlock:null,eligible:false};
+ }
+ const gapUnavailable=unlocatedReturn(grouped,bars,fvg,gapStart,size,long,true,firstGap);
+ const watchGap=firstGap===null&&!gapUnavailable;
+
  if(recent(firstBlock))return {phase:firstGap===firstBlock?"bothReached":"blockReached",firstGap,firstBlock,eligible};
- if(recent(firstGap))return {phase:"fvgReached",firstGap,firstBlock,eligible};
+ if(!gapUnavailable&&recent(firstGap))return {phase:"fvgReached",firstGap,firstBlock,eligible};
  if(firstBlock!==null)return {phase:"used",firstGap,firstBlock,eligible};
- const target=firstGap===null?fvg:zone;
+ const target=watchGap?fvg:zone;
  const [prev,last]=bars.slice(-2);
  const dist=x=>long?x.close-target.high:target.low-x.close;
  const ahead=dist(last);
  if(ahead>0&&ahead<=near&&dist(prev)>ahead){
-  return {phase:firstGap===null?"fvgApproach":"blockApproach",firstGap,firstBlock,eligible};
+  return {phase:watchGap?"fvgApproach":"blockApproach",firstGap,firstBlock,eligible};
  }
- return {phase:firstGap===null?"watchFvg":"watchBlock",firstGap,firstBlock,eligible};
+ return {phase:watchGap?"watchFvg":"watchBlock",firstGap,firstBlock,eligible};
 }
 function chooseOrderBlock(checks,near){
  const priority={confirmed:0,structure:1,waiting:2,inside:3,near:4,structurePast:5,touched:6,away:7,historical:8};
- const retests={bothReached:0,blockReached:0,fvgReached:1,blockApproach:2,fvgApproach:2,watchFvg:3,watchBlock:3,unknown:4,used:5};
+ const retests={bothReached:0,blockReached:0,fvgReached:1,blockApproach:2,fvgApproach:2,watchFvg:3,watchBlock:3,unknown:4,historyPartial:4,used:5};
  const rank=x=>x.confirmation?.phase==="confirmed"?-2:
   x.min===60&&Number.isSafeInteger(x.at)&&x.retest?.firstBlock===x.at?-1:(retests[x.retest?.phase]??retests.unknown);
  checks.sort((a,b)=>rank(a)-rank(b)||priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
@@ -553,7 +572,7 @@ function mountAutoTriggerZones(section,host){
   missing:"Aktuelle Kerzendaten fehlen",historical:"Orderblock erkannt · Reaktionsdaten fehlen"};
  const retestLabels={bothReached:"FVG und Orderblock erreicht",blockReached:"Orderblock erreicht",
   fvgReached:"FVG-Kante erreicht",blockApproach:"Rücklauf zum Orderblock",fvgApproach:"Rücklauf zur FVG-Kante",
-  watchBlock:"Warten auf Orderblock-Rücklauf",watchFvg:"Warten auf FVG-Rücklauf",used:"Orderblock bereits angelaufen"};
+  watchBlock:"Warten auf Orderblock-Rücklauf",watchFvg:"Warten auf FVG-Rücklauf",historyPartial:"Älterer Rücklauf zeitlich offen",used:"Orderblock bereits angelaufen"};
  const rows=new Map(watchlist.map(([id])=>{
   const box=document.createElement("div");box.className="scanZone";
   box.setAttribute("aria-label","Automatischer Orderblock");
