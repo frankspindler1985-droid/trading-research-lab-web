@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import {checkOrderBlockAlert as check} from "../tools/order_block_alert.mjs";
+
+const t=1800000000000,step=300000,block={min:60,side:"long",origin:t-3600000,start:t,low:99.1,high:100};
+const args={symbol:"BTC-USDT",now:t+12*step+20000,block,armedAt:t};
+const bars=Array.from({length:12},(_,i)=>({time:t+i*step,open:100.6,high:100.9,low:100.4,close:100.6}));
+const near=bars.map(x=>({...x}));Object.assign(near.at(-1),{low:100.12,close:100.2});
+const one=check({...args,bars:near});
+assert.equal(one.event?.kind,"approached");
+assert.equal(check({...args,bars:near,previous:one.state}).event,null);
+const next=[...near.slice(1),{time:t+12*step,open:100.2,low:99.9,high:100.3,close:100.18}];
+const two=check({...args,now:args.now+step,bars:next,previous:one.state});
+assert.equal(two.event?.kind,"reached");
+assert.notEqual(one.event?.eventId,two.event?.eventId);
+assert.equal(check({...args,now:args.now+step,bars:next,previous:two.state}).event,null);
+assert.equal(check({...args,now:args.now+step*2,bars:near}).event,null);
+assert.equal(check({...args,armedAt:t+12*step,bars:near}).event,null);
+assert.equal(check({...args,bars:near,previous:{...one.state,lastChecked:0,invalid:true}}).event,null);
+const shortBars=near.map(b=>({...b,open:201-b.open,high:201-b.low,low:201-b.high,close:201-b.close}));
+assert.equal(check({...args,block:{...block,side:"short",low:101,high:101.9},bars:shortBars}).event?.kind,"approached");
