@@ -269,9 +269,119 @@ function evaluateM5(bars,plan){
  if(sweep)return {state:sweep.confirmed===null?"waiting":"confirmed",trigger:sign*sweep.trigger,stop:sign*sweep.invalidation,at:sweep.confirmed};
  return {state:touched?"touched":"outside"};
 }
+function validatedM5(data,symbol,now=Date.now()){
+ const bars=data?.bars,expected=Math.floor((now-10000)/m5Step)*m5Step,age=now-Date.parse(data?.generated_at);
+ if(data?.status!=="ok"||data.symbol!==symbol||data.analysis_mode!=="closed_candles_only"||data.timeframe!=="5m"||
+   !(age>=-120000&&age<60000)||!Array.isArray(bars)||bars.length<12||bars.length>105||
+   bars.at(-1)?.time+m5Step!==expected||bars.some((b,i)=>!Number.isSafeInteger(b?.time)||b.time%m5Step!==0||
+    ![b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)||b.low>Math.min(b.open,b.close)||
+    b.high<Math.max(b.open,b.close)||(i>0&&b.time-bars[i-1].time!==m5Step)))throw Error("M5");
+ return {bars,expected};
+}
+function aggregateTriggerBars(bars,size){
+ const groups=new Map();
+ for(const x of bars){
+  const k=Math.floor(x.time/size)*size;
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(x);
+ }
+ return [...groups].flatMap(([time,x])=>x.length===size/m5Step&&x[0].time===time&&x.at(-1).time===time+size-m5Step?
+  [{time,open:x[0].open,close:x.at(-1).close,low:Math.min(...x.map(b=>b.low)),high:Math.max(...x.map(b=>b.high))}]:[]);
+}
+function autoTriggerZone(bars){
+ if(bars.length<66)return {state:"missing"};
+ const last=bars.at(-1), price=last.close, end=last.time+m5Step;
+ const recentRanges=bars.slice(-12).map(b=>b.high-b.low).sort((a,b)=>a-b);
+ const near=Math.min(price*.003,2*(recentRanges[5]+recentRanges[6])/2);
+ const checks=[];
+ for(const min of [30,15]){
+  const size=min*60000, grouped=aggregateTriggerBars(bars,size);
+  for(const side of ["long","short"]){
+   const long=side==="long", sign=long?1:-1;
+   const seq=grouped.map(x=>({...x,o:x.open*sign,c:x.close*sign,h:long?x.high:-x.low,l:long?x.low:-x.high}));
+   for(let i=4;i<seq.length-1;i++){
+    const p=seq[i], left=seq.slice(i-4,i), right=seq[i+1];
+    if(p.l>=seq[i-1].l||p.l>=right.l)continue;
+    const level=Math.max(...left.slice(-3).map(x=>x.h)), top=Math.min(p.o,p.c),width=top-p.l;
+    const typical=left.reduce((n,x)=>n+x.h-x.l,0)/left.length;
+    if(!(width>0&&typical>0&&width<=1.5*typical))continue;
+    const confirmation=seq.slice(i+1,i+5).find(x=>x.c>level&&x.c-x.o>=.6*typical);
+    if(!confirmation||confirmation.c-top<width||end-confirmation.time-size>6*3600000)continue;
+    const start=confirmation.time+size;
+    const low=long?p.l:-top,high=long?top:-p.l;
+    const subsequent=bars.filter(x=>x.time>=start);
+    if(subsequent.some(x=>long?x.close<low:x.close>high))continue;
+    const touches=subsequent.filter(x=>x.low<=high&&x.high>=low);
+    if(touches.length&&end-(touches[0].time+m5Step)>60*60000)continue;
+    const m5=evaluateM5(bars,{low,high,start,side});
+    if(m5.state==="invalid"||m5.state==="missing")continue;
+    const distance=Math.max(low-price,price-high,0);
+    const inside=price>=low&&price<=high;
+    if(!touches.length&&(long?price<low:price>high))continue;
+    const state=m5.state==="confirmed"&&end-m5.at<=15*60000?"confirmed":
+     m5.state==="waiting"?"waiting":inside?"inside":touches.length?"touched":near>0&&distance<=near?"near":"away";
+    checks.push({state,side,low,high,min,start,distance,price,at:end,trigger:m5.trigger,stop:m5.stop,confirmedAt:m5.at});
+   }
+  }
+ }
+ const priority={confirmed:0,waiting:1,inside:2,near:3,touched:4,away:5};
+ checks.sort((a,b)=>priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
+ return checks[0]??{state:"none",price,at:end};
+}
+function mountAutoTriggerZones(section,host){
+ const el=document.createElement("section");el.className="scan-fold";el.id="scanAutoM5";el.setAttribute("aria-label","Automatische Triggerzonen");
+ el.innerHTML='<h3>Triggerzonen · automatisch</h3><div id="scanAutoRows"></div>'+
+  '<details class="scanAutoMethod"><summary>Wie wird geprüft?</summary><p class="scanMicro">Maximal eine Reaktionszone je Markt aus abgeschlossenen M15-/M30-Kerzen mit deutlichem Strukturbruch. Nähe heißt: im Umkreis von ungefähr zwei typischen M5-Spannen, höchstens 0,3 % vom letzten M5-Schluss. Das ist keine Vorhersage. Eine Bestätigung braucht zusätzlich einen Sweep und den M5-Schluss über bzw. unter dem Zwischenkurs. Kein Signal aus dem Orderbuch und keine Order.</p></details>';
+ section.querySelector(".scan-hero").after(el);
+ const grid=el.querySelector("#scanAutoRows");
+ const labels={outside:"Zone noch nicht erreicht",near:"Triggerzone in Reichweite",inside:"Zone erreicht · Bestätigung fehlt",
+  touched:"Zone wurde erreicht · kein aktueller Trigger",waiting:"Sweep erkannt · M5-Bestätigung fehlt",
+  confirmed:"M5-Trigger bestätigt",away:"Zone noch entfernt",none:"Keine klare Triggerzone",missing:"Aktuelle M5-Daten fehlen"};
+ const fmt=x=>Number(x).toLocaleString("de-DE",{maximumFractionDigits:8});
+ const rows=m5Markets.map(([id,name])=>{
+  const row=document.createElement("article");
+  row.className="scanAutoRow";row.dataset.market=id;
+  const title=document.createElement("strong"),status=document.createElement("span"),info=document.createElement("small");
+  title.textContent=name;status.textContent="Wird geprüft …";status.className="scanAutoStatus";info.className="scanMicro";
+  row.append(title,status,info);grid.append(row);return {id,row,status,info};
+ });
+ function render(x,r){
+  x.row.dataset.state=r.state;x.status.textContent=labels[r.state];
+  if(!r.at){x.info.textContent="Keine Zone oder Bestätigung aus unvollständigen Daten.";return}
+  const stand="M5-Schluss: "+when(r.at)+" Uhr · "+fmt(r.price)+" USDT";
+  if(!r.low){x.info.textContent=stand;return}
+  const range=(r.side==="long"?"Long":"Short")+" · M"+r.min+" · "+fmt(r.low)+" bis "+fmt(r.high)+" USDT";
+  const distance=r.distance>0?" · Abstand "+fmt(r.distance)+" USDT":" · in der Zone";
+  const trigger=r.state==="waiting"||r.state==="confirmed"?
+    " · M5-Schluss "+(r.side==="long"?"über ":"unter ")+fmt(r.trigger)+" USDT"+(r.confirmedAt?" um "+when(r.confirmedAt)+" Uhr":"")+
+    " · hinfällig bei M5-Schluss "+(r.side==="long"?"unter ":"über ")+fmt(r.stop)+" USDT":"";
+  x.info.textContent=range+distance+trigger+" · "+stand;
+ }
+ let busy=false,lastRun=0;
+ async function refreshAuto(force=false){
+  if(busy||document.hidden||host.hidden||(!force&&Date.now()-lastRun<60000))return;
+  busy=true;lastRun=Date.now();
+  // Fetch in two small lanes so the scanner doesn't fire a burst at BingX.
+  let index=0;
+  async function lane(){
+   while(index<rows.length){
+    const row=rows[index++];
+    try{
+     const payload=await json(liveUrl+"?m5="+encodeURIComponent(row.id),11000);
+     render(row,autoTriggerZone(validatedM5(payload,row.id).bars));
+    }catch{render(row,{state:"missing"})}
+   }
+  }
+  try{await Promise.all([lane(),lane()])}finally{busy=false}
+ }
+ setInterval(()=>refreshAuto(),60000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAuto()});
+ return refreshAuto;
+}
+
 function mountM5(section){
  const el=document.createElement("details");el.className="scan-fold";el.id="scanM5";
- el.innerHTML='<summary>M5-Trigger prüfen</summary><p class="scanMicro">Wähle einen BingX-Markt und trage deine Zone ein. Die Zeiteinheit der Zone ist frei. Geprüft werden nur abgeschlossene 5-Minuten-Kerzen, ab der nächsten vollen Kerze nach dem Speichern.</p>'+
+ el.innerHTML='<summary>Eigene Zone prüfen (optional)</summary><p class="scanMicro">Wähle einen BingX-Markt und trage deine Zone ein. Die Zeiteinheit der Zone ist frei. Geprüft werden nur abgeschlossene 5-Minuten-Kerzen, ab der nächsten vollen Kerze nach dem Speichern.</p>'+
  '<form class="scanM5Form"><label>Markt <select name="symbol" aria-label="M5-Markt"></select></label>'+
  '<label>Richtung <select name="side"><option value="long">Long</option><option value="short">Short</option></select></label>'+
  '<label>Zone von (USDT) <input name="low" inputmode="decimal" required maxlength="20" placeholder="z. B. 124,50"></label>'+
@@ -314,12 +424,7 @@ function mountM5(section){
   try{
    const data=await json(liveUrl+"?m5="+encodeURIComponent(symbol),11000);
    if(requestId!==nonce)return;
-   const now=Date.now(),bars=data?.bars, expected=Math.floor((now-10000)/m5Step)*m5Step;
-   if(data?.status!=="ok"||data.symbol!==symbol||data.analysis_mode!=="closed_candles_only"||data.timeframe!=="5m"||
-     !isFresh(data.generated_at,60000)||!Array.isArray(bars)||bars.length<12||bars.length>105||
-     bars.at(-1)?.time+m5Step!==expected||bars.some((b,i)=>!Number.isSafeInteger(b?.time)||b.time%m5Step!==0||
-      ![b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)||b.low>Math.min(b.open,b.close)||
-      b.high<Math.max(b.open,b.close)||(i>0&&b.time-bars[i-1].time!==m5Step)))throw Error("M5");
+   const {bars,expected}=validatedM5(data,symbol);
    const result=evaluateM5(bars,p),cmp=p.side==="long"?"über ":"unter ";
    const invalidCmp=p.side==="long"?"unter ":"über ";
    const labels={
@@ -410,6 +515,13 @@ function ready(){
  #marketScanner .scanM5Form select,#marketScanner .scanM5Form input{display:block;width:100%;min-width:0;box-sizing:border-box;font:inherit;min-height:44px}
  #marketScanner .scanM5Buttons{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
  #marketScanner .scanM5Buttons button{min-height:44px}
+ #scanAutoM5{padding-block:12px}
+ #scanAutoM5 h3{margin:0 0 7px;font-size:16px}
+ #scanAutoM5 .scanAutoRow{display:grid;grid-template-columns:1fr;gap:3px;padding:8px 0;border-top:1px solid #344763;overflow-wrap:anywhere}
+ #scanAutoM5 .scanAutoStatus{font-size:13px;font-weight:650;color:#c6d6ee}
+ #scanAutoM5 .scanAutoRow[data-state="near"] .scanAutoStatus,#scanAutoM5 .scanAutoRow[data-state="waiting"] .scanAutoStatus{color:#f6bf66}
+ #scanAutoM5 .scanAutoRow[data-state="confirmed"] .scanAutoStatus{color:#7eeac7}
+ #scanAutoM5 .scanAutoMethod>summary{min-height:44px}
  #marketScanner .scan-sources{font-size:11px;color:#a8bcd5}
  @media(max-width:660px){#marketScanner .scanGrid{grid-template-columns:1fr}#marketScanner .scannerHeat{grid-template-columns:repeat(3,minmax(0,1fr))}}
  @media(max-width:360px){#marketScanner .scan-hero{padding:12px}#marketScanner .scan-hero .btn{font-size:11px;padding-inline:7px}}
@@ -418,7 +530,7 @@ function ready(){
  const section=document.createElement("section");section.id="marketScanner";
  section.innerHTML='<header class="scan-hero"><div class="scan-header"><div><span class="scan-eyebrow">BingX Perpetuals</span><h2 class="researchTitle">Markt-Scanner</h2></div><button class="btn primary" id="scanRefresh" type="button">↻ Live prüfen</button></div>'+
  '<p class="scan-status" id="scanStatus" role="status">Marktdaten werden überprüft …</p>'+
- '<p class="scan-prep">Keine belastbare Intraday-Zone aus dem Feed.</p></header>'+
+ '<p class="scan-prep">Triggerzonen werden automatisch aus Kerzen geprüft.</p></header>'+
  '<p class="scan-risk" id="scanEvents">US-Termine werden geladen …</p>'+
  '<div id="scanGrid" class="scanGrid"></div>'+
  '<details class="scan-fold" id="scanTradFi"><summary>Watchlist · Indizes, Aktien, Rohstoffe</summary><p class="scanMicro">BingX-Perpetuals, keine Aktien oder CME-Futures. Nur Kurse, kein Scanner-Ranking.</p><div class="watchExtra" id="scanTradFiRows"></div></details>'+
@@ -426,6 +538,7 @@ function ready(){
  '<details class="scan-fold"><summary>Makro &amp; Fed · Bitcoin-Kontext</summary><div id="scannerMacro"><p class="scanMicro">Quellen werden geladen …</p></div></details>'+
  '<p class="scan-sources">Trendhinweis aus H1/H4. Kein Handelssignal und keine Aussage zu Markt-Balance.</p>';
  host.insertBefore(section,host.querySelector("#legacyManualSetup")||null);
+ const refreshAuto=mountAutoTriggerZones(section,host);
  mountM5(section);
  let refreshing=false,previousMarkets=[];
  let bulletin=null;
@@ -595,7 +708,7 @@ function ready(){
    }
   }finally{refreshing=false;button.disabled=false;button.textContent="↻ Live prüfen";}
  }
- document.getElementById("scanRefresh").addEventListener("click",refresh);
+ document.getElementById("scanRefresh").addEventListener("click",()=>{refresh();refreshAuto(true)});
  document.getElementById("scannerHeat").addEventListener("click",event=>{
   const sym=event.target.closest("[data-heat-symbol]")?.dataset.heatSymbol;
   if(!sym)return;
@@ -605,9 +718,11 @@ function ready(){
  });
  document.getElementById("labTab-setups")?.addEventListener("click",()=>{
   if(!previousMarkets.length)refresh();
+  refreshAuto();
  });
  setInterval(()=>{if(!document.hidden&&!host.hidden)refresh()},15*60000);
  refresh();
+ refreshAuto();
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ready);else ready();
 })();
