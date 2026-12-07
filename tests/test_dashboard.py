@@ -274,6 +274,8 @@ class Dashboard(unittest.TestCase):
         from datetime import datetime, timezone
         from urllib.parse import parse_qs,urlsplit
         from playwright.sync_api import expect
+        dashboard_url=self.page.url
+        self.page.goto('about:blank')
         now=datetime(2026,12,7,13,35,20,tzinfo=timezone.utc)
         self.page.clock.set_fixed_time(now)
         t=int(now.timestamp()*1000)
@@ -299,7 +301,7 @@ class Dashboard(unittest.TestCase):
             route.fulfill(json={"status":"ok","symbol":symbol,"timeframe":"5m","analysis_mode":"closed_candles_only",
                                 "generated_at":now.isoformat(),"bars":series(300000,64,0),"htf":{"h1":h1,"h4":h4}})
         self.page.route("**/live-market?m5=*",respond)
-        self.page.reload()
+        self.page.goto(dashboard_url)
         def badge(sym):
             return self.page.locator(f'.scanCard[data-symbol="{sym}"] .scanBias')
         expect(badge("BTC-USDT")).to_have_text("↑ Long-Bias · H4/H1")
