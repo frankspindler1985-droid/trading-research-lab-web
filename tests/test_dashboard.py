@@ -388,10 +388,80 @@ class Dashboard(unittest.TestCase):
         self.assertEqual(ticker.locator('.tickerGroup').last.get_attribute('aria-hidden'),'true')
         self.assertEqual(self.errors,[])
 
+    def test_default_learning_mix_changes_interaction_and_works_offline(self):
+        from datetime import datetime, timezone
+        from playwright.sync_api import expect
+        self.page.set_viewport_size({'width':320,'height':840})
+        self.page.clock.set_fixed_time(datetime(2026,12,6,23,55,tzinfo=timezone.utc))
+        self.page.reload()
+        self.page.get_by_role('tab',name='◇ Lernen').click()
+        self.mix=self.page.get_by_role('region',name='Übungsmix')
+        self.page.context.set_offline(True)
+        expect(self.mix).to_be_visible()
+        expect(self.page.locator('#learnExercises')).to_be_hidden()
+        expect(self.mix.get_by_text('Übungsmix · 07.12.2026')).to_be_visible()
+        expect(self.mix.locator('#learnMixResult')).to_be_hidden()
+        expect(self.mix.get_by_role('img')).to_have_accessible_name(re.compile(r'Schluss .+ Marke: '))
+        self.mix.locator('svg [data-mix-mark="1"] rect').last.click()
+        expect(self.mix.locator('#learnMixResult')).to_be_visible()
+
+        ids=[]
+        for i in range(10):
+            ids.append(self.mix.get_attribute('data-exercise'))
+            self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
+            if ids[-1]=='risk':
+                prompt=self.mix.locator('p').first.inner_text()
+                entry,stop,point_value,cost,budget=map(int,re.findall(r'\d+',prompt)[:5])
+                max_contracts=budget//((entry-stop)*point_value+cost)
+                self.mix.get_by_label('Ganze Kontrakte').fill(str(max_contracts))
+                self.mix.get_by_role('button',name='Prüfen').click()
+                expect(self.mix.locator('#learnMixResult')).to_contain_text('Richtig')
+                expect(self.mix.locator('#learnMixResult')).to_contain_text('je Kontrakt')
+            elif ids[-1]=='flow':
+                self.mix.locator('[data-mix-action="step"]').first.click()
+                expect(self.mix.locator('.learnMixOrder > li')).to_have_count(1)
+                self.mix.get_by_role('button',name='Reihenfolge zurücksetzen').click()
+                expect(self.mix.locator('.learnMixOrder > li')).to_have_count(0)
+                for step in (0,1,2):
+                    self.mix.locator(f'[data-mix-action="step"][data-mix-value="{step}"]').click()
+                expect(self.mix.locator('#learnMixResult')).to_contain_text('Richtig')
+            elif ids[-1]=='orders':
+                block=self.mix.inner_text()
+                self.assertNotRegex(block,r'\b(?:M5|H1|H4)\b')
+                expect(self.mix.locator('[data-mix-action="choose"]')).to_have_count(3)
+            elif ids[-1]=='gap':
+                expect(self.mix.locator('svg [data-mix-mark]')).to_have_count(3)
+            self.mix.get_by_role('button',name='Neu starten' if i==9 else 'Nächste Übung').click()
+        self.assertEqual(len(set(ids)),10)
+        expect(self.mix.get_by_text('Übung 1 / 10',exact=True)).to_be_visible()
+        expect(self.mix.locator('#learnMixResult')).to_be_hidden()
+        self.page.get_by_role('button',name='Chart-Training',exact=True).click()
+        expect(self.mix).to_be_hidden()
+        expect(self.page.locator('#learnExercises').get_by_text('Einstieg im M5:',exact=True)).to_be_visible()
+        self.assertEqual(self.errors,[])
+
+    def test_learning_mix_berlin_rollover_on_active_panel(self):
+        from datetime import datetime, timezone
+        from playwright.sync_api import expect
+        self.mix=self.page.get_by_role('region',name='Übungsmix')
+        self.page.clock.set_fixed_time(datetime(2026,12,7,22,55,tzinfo=timezone.utc))
+        self.page.reload()
+        self.page.get_by_role('tab',name='◇ Lernen').click()
+        expect(self.mix.get_by_text('Übungsmix · 07.12.2026')).to_be_visible()
+        initial=self.mix.get_by_role('img').get_attribute('aria-label')
+        self.mix.get_by_role('button',name='Nächste Übung').click()
+        self.page.clock.set_fixed_time(datetime(2026,12,7,23,5,tzinfo=timezone.utc))
+        self.mix.get_by_role('button',name='Nächste Übung').click()
+        expect(self.mix.get_by_text('Übungsmix · 08.12.2026')).to_be_visible()
+        expect(self.mix.get_by_text('Übung 1 / 10',exact=True)).to_be_visible()
+        self.assertNotEqual(initial,self.mix.get_by_role('img').get_attribute('aria-label'))
+        self.assertEqual(self.errors,[])
+
     def test_learning_tab_reveals_explanations_only_after_choice(self):
         from playwright.sync_api import expect
         self.page.set_viewport_size({'width':320,'height':800})
         self.page.get_by_role('tab',name='◇ Lernen').click()
+        self.page.get_by_role('button',name='Chart-Training',exact=True).click()
         view=self.page.locator('#labView-lernen')
         view.get_by_role('button',name='Archiv öffnen').click()
         expect(view.get_by_role('img')).to_be_visible()
@@ -423,6 +493,7 @@ class Dashboard(unittest.TestCase):
             self.page.clock.set_fixed_time(instant)
             self.page.reload()
             self.page.get_by_role('tab',name='◇ Lernen').click()
+            self.page.get_by_role('button',name='Chart-Training',exact=True).click()
             view=self.page.locator('#labView-lernen')
             expect(view.get_by_text('Tagestraining · '+display_date)).to_be_visible()
             cases={}
@@ -433,7 +504,7 @@ class Dashboard(unittest.TestCase):
                 chart=view.locator('#learnExercises .learnChart').inner_html()
                 prompt=view.locator('#learnExercises .learnChart + p').inner_text()
                 self.assertIn('Einstieg im M5:',prompt)
-                expect(view.get_by_text(re.compile(r'^Alarm im H[14]:$'))).to_be_visible()
+                expect(view.get_by_text(re.compile(r'^Alarm im (?:H[14]|M15|M30|D1):$'))).to_be_visible()
                 view.get_by_role('button',name='Abwarten',exact=True).click()
                 expect(view.locator('#learnResult')).to_be_visible()
                 cases[title]=(chart,prompt,view.locator('#learnResult').inner_text())
@@ -470,7 +541,7 @@ class Dashboard(unittest.TestCase):
             keys.append(tuple(c['answer'] for c in cases))
             topics.append(frozenset(c['title'] for c in cases))
             for c in cases:
-                self.assertIn(c['alarmTf'], {'H1','H4'})
+                self.assertIn(c['alarmTf'], {'H1','H4','M15','M30','D1'})
                 self.assertIn(' · M5', c['market'])
                 self.assertIn('Punkten', c['entryRule'])
                 self.assertIn('M5-Kerze', c['invalidationRule'])
@@ -528,6 +599,7 @@ class Dashboard(unittest.TestCase):
         self.page.set_viewport_size({'width':320,'height':800})
         self.page.context.set_offline(True)
         self.page.get_by_role('tab',name='◇ Lernen').click()
+        self.page.get_by_role('button',name='Chart-Training',exact=True).click()
         view=self.page.locator('#labView-lernen')
         practice=view.locator('#learnExercises')
         expect(practice.get_by_text('Fall 1 / 10')).to_be_visible()
@@ -558,6 +630,7 @@ class Dashboard(unittest.TestCase):
             'date':'2020-01-01','items':[{'label':'Brent','text':'Ölbericht im Fokus.',
             'source_name':'EIA','source_url':'https://www.eia.gov/petroleum/supply/weekly/'}]}))
         self.page.get_by_role('tab',name='◇ Lernen').click()
+        self.page.get_by_role('button',name='Chart-Training',exact=True).click()
         view=self.page.locator('#labView-lernen')
         expect(view.get_by_role('img')).to_be_visible()
         view.get_by_role('button',name='Marktbriefing').click()
