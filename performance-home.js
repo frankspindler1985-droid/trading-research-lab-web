@@ -225,14 +225,35 @@ async function json(url,timeout=14000){
  if(!response.ok)throw Error("HTTP "+response.status);
  return response.json();
 }
-function describeTrend(m){
- const h=m.h4,o=m.h1;
- const validBars=isFresh(m.closed_h1_at,110*60000)&&isFresh(m.closed_h4_at,350*60000);
- const complete=validBars&&h&&o&&[h.ema20,h.ema50,h.rsi14,o.ema20,o.ema50,o.rsi14,m.price].every(Number.isFinite);
- if(!complete)return {tone:"none",label:"Trenddaten fehlen"};
- const bull=h.ema20>h.ema50&&o.ema20>o.ema50&&m.price>h.ema20&&h.rsi14>51&&o.rsi14>50;
- const bear=h.ema20<h.ema50&&o.ema20<o.ema50&&m.price<h.ema20&&h.rsi14<49&&o.rsi14<50;
- return bull?{tone:"long",label:"Aufwärtstrend"}:bear?{tone:"short",label:"Abwärtstrend"}:{tone:"none",label:"Richtung nicht bestätigt"};
+function frameStructure(bars){
+ if(!bars)return "missing";
+ const seq=bars.slice(-30),highs=[],lows=[];
+ for(let i=1;i<seq.length-1;i++){
+  const a=seq[i-1],b=seq[i],c=seq[i+1];
+  if(b.high>a.high&&b.high>c.high)highs.push({p:b.high,i});
+  if(b.low<a.low&&b.low<c.low)lows.push({p:b.low,i});
+ }
+ if(highs.length<2||lows.length<2)return "unclear";
+ const [h0,h1]=highs.slice(-2),[l0,l1]=lows.slice(-2),last=seq.at(-1).close;
+ // Disregard tiny changes and wicks through a level without a closing break.
+ const typical=seq.slice(-20).map(b=>b.high-b.low).sort((a,b)=>a-b)[10];
+ if(!(typical>0))return "unclear";
+ const tolerance=typical*.15;
+ if(h1.p>h0.p+tolerance&&l1.p>l0.p+tolerance&&last>=l1.p)return "long";
+ if(h1.p<h0.p-tolerance&&l1.p<l0.p-tolerance&&last<=h1.p)return "short";
+ const top=Math.max(h0.p,h1.p),bottom=Math.min(l0.p,l1.p);
+ const first=Math.min(h0.i,l0.i),recent=Math.min(h1.i,l1.i);
+ if(Math.abs(h1.p-h0.p)<=typical*.5&&Math.abs(l1.p-l0.p)<=typical*.5&&
+  top-bottom>typical&&recent>=seq.length-12&&seq.slice(first).every(b=>b.close>=bottom&&b.close<=top))return "range";
+ return "unclear";
+}
+function marketBias(frames){
+ const h4=frameStructure(frames.h4),h1=frameStructure(frames.h1);
+ const labels={long:"↑ Long-Bias",short:"↓ Short-Bias",range:"↔ Konsolidierung",unclear:"Keine klare Richtung",missing:"Strukturdaten fehlen"};
+ const both=h4!=="missing"&&h1!=="missing",frame=both?"H4/H1":h4!=="missing"?"H4":h1!=="missing"?"H1":"";
+ const tone=both?(h4===h1?h4:"unclear"):frame==="H4"?h4:frame==="H1"?h1:"missing";
+ const note=both&&h4!==h1?"H4/H1 nicht einig":frame;
+ return {tone,label:labels[tone]+(note?" · "+note:"")};
 }
 const pct24=value=>Number.isFinite(value)?(value>0?"+":"")+nf(value)+" %":"–";
 const m5Step=300000;
@@ -452,7 +473,14 @@ function mountAutoTriggerZones(section,host){
   box.textContent="Orderblock wird geprüft …";
   return [id,box];
  }));
+ const badges=new Map(watchlist.map(([symbol])=>{
+  const badge=document.createElement("span");
+  badge.className="scanBias";badge.textContent="Marktstruktur wird geprüft …";
+  return [symbol,badge];
+ }));
  function render(symbol,r,bars=[],frames={}){
+  const badge=badges.get(symbol),bias=marketBias(frames);
+  badge.className="scanBias "+bias.tone;badge.textContent=bias.label;
   const box=rows.get(symbol),expanded=box.querySelector("details")?.open;box.dataset.state=r.state;
   const status=document.createElement("strong");status.textContent=labels[r.state];
   box.replaceChildren(status);
@@ -507,6 +535,8 @@ function mountAutoTriggerZones(section,host){
   for(const node of section.querySelectorAll(".scanCard[data-symbol]")){
    const box=rows.get(node.dataset.symbol);
    if(box&&box.parentElement!==node)node.append(box);
+   const badge=badges.get(node.dataset.symbol),slot=node.querySelector(".scan-market-bias");
+   if(slot&&badge&&badge.parentElement!==slot)slot.append(badge);
   }
  }
  let busy=false,lastRun=0;
@@ -514,21 +544,51 @@ function mountAutoTriggerZones(section,host){
   if(busy||document.hidden||host.hidden||(!force&&Date.now()-lastRun<60000))return;
   busy=true;lastRun=Date.now();
   const ids=[...rows.keys()];
-  let index=0;
-  async function lane(){
-   while(index<ids.length){
-    const symbol=ids[index++];
-    try{
-     const payload=await json(liveUrl+"?m5="+encodeURIComponent(symbol)+"&htf=1",11000);
-     if(payload?.status!=="ok"||payload.symbol!==symbol||payload.analysis_mode!=="closed_candles_only"||
-      payload.timeframe!=="5m"||!isFresh(payload.generated_at,60000))throw Error("Kerzen");
-     let bars=[];try{bars=validatedM5(payload,symbol).bars}catch{}
-     const frames=Object.fromEntries(zoneFrames.map(([min,key])=>[key,validatedZoneBars(payload.htf?.[key],min)]));
-     render(symbol,autoOrderBlock(bars,frames),bars,frames);
-    }catch{render(symbol,{state:"missing"})}
-   }
+  const pulls=new Map();
+  async function load(symbol){
+   try{
+    const p=await json(liveUrl+"?m5="+encodeURIComponent(symbol)+"&htf=1",11000);
+    if(p?.status==="ok"&&p.symbol===symbol&&p.analysis_mode==="closed_candles_only"&&
+     p.timeframe==="5m"&&isFresh(p.generated_at,60000))return p;
+   }catch{}
+   return null;
   }
-  try{await Promise.all([lane(),lane()])}finally{busy=false}
+  function show(symbol,items){
+   let bars=[];
+   const frames={};
+   for(const p of items){
+    if(!p)continue;
+    try{bars=validatedM5(p,symbol).bars}catch{}
+    for(const [min,key] of zoneFrames){
+     const valid=validatedZoneBars(p.htf?.[key],min);
+     if(valid)frames[key]=valid;
+    }
+   }
+   render(symbol,autoOrderBlock(bars,frames),bars,frames);
+   return bars.length>0&&!!frames.h1&&!!frames.h4;
+  }
+  async function run(list,again=false){
+   let index=0;
+   const missing=new Set();
+   async function lane(){
+    while(index<list.length&&!document.hidden&&!host.hidden){
+     const symbol=list[index++],p=await load(symbol);
+     const items=again?[pulls.get(symbol),p]:[p];
+     if(!again)pulls.set(symbol,p);
+     if(!show(symbol,items))missing.add(symbol);
+    }
+   }
+   await Promise.all([lane(),lane()]);
+   return [...missing];
+  }
+  try{
+   const missing=await run(ids);
+   if(missing.length&&!document.hidden&&!host.hidden){
+    await new Promise(resolve=>setTimeout(resolve,1500));
+    // Retry only affected markets. Each timeframe must still be fresh at render time.
+    await run(missing,true);
+   }
+  }finally{busy=false}
  }
  setInterval(()=>refreshAuto(),60000);
  document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshAuto()});
@@ -632,6 +692,7 @@ function ready(){
  #marketScanner .scan-split{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
  #marketScanner .scanBias{display:inline-flex;font-size:11px;font-weight:700;padding:4px 7px;line-height:1.2;border:1px solid #4a6080;border-radius:20px;color:#c6d6ee}
  #marketScanner .scanBias.long{color:#7eeac7;border-color:#2b7e67}
+ #marketScanner .scanBias.range{color:#f4c878;border-color:#795c35}
  #marketScanner .scanBias.short{color:#ff9daf;border-color:#8b4552}
  #marketScanner .scan-chart,#marketScanner .scan-fold summary{display:inline-flex;align-items:center;min-height:44px}
  #marketScanner .scan-chart{padding:0 5px;color:#a9cbff;font-size:12px;white-space:nowrap}
@@ -691,7 +752,7 @@ function ready(){
  '<div id="scanGrid" class="scanGrid"></div>'+
  '<details class="scan-fold" id="scanMarketDetails"><summary>24-Stunden-Bewegung · Heatmap</summary><div class="scannerHeat" id="scannerHeat"><span class="scanMicro">Lade Kurse …</span></div></details>'+
  '<details class="scan-fold"><summary>Makro &amp; Fed · Bitcoin-Kontext</summary><div id="scannerMacro"><p class="scanMicro">Quellen werden geladen …</p></div></details>'+
- '<p class="scan-sources">Trendhinweis aus H1/H4. Kein Handelssignal und keine Aussage zu Markt-Balance.</p>';
+ '<p class="scan-sources">Marktrichtung aus geschlossenen H4-/H1-Kerzen. Konsolidierung nur bei erkennbarer Handelsspanne. M5 prüft die Reaktion, nicht die Marktrichtung.</p>';
  host.insertBefore(section,host.querySelector("#legacyManualSetup")||null);
  const {place:placeZones,refreshAuto}=mountAutoTriggerZones(section,host);
  mountM5(section);
@@ -806,11 +867,11 @@ function ready(){
    if(m&&marketBySymbol.has(m.symbol)&&Number.isFinite(m.price)&&m.price>0)matched.set(m.symbol,m);
   }
   document.getElementById("scanGrid").innerHTML=watchlist.map(([symbol,name,slug])=>{
-   const m=matched.get(symbol), trend=m&&!slug?describeTrend(m):null, rvol=m?.h4?.rvol;
+   const m=matched.get(symbol), rvol=m?.h4?.rvol;
    const volText=Number.isFinite(rvol)&&rvol>0?' · RVOL '+nf(rvol,2)+'×':'';
    const quote=m?formatPrice(m.price)+' <span class="scanMicro">USDT</span>':'<span class="scanMicro">Kein bestätigter Kurs</span>';
    return '<article class="scanCard" data-symbol="'+esc(symbol)+'" tabindex="-1"><div class="scan-header"><div><h3>'+esc(name)+'</h3><span class="scanMicro">'+esc(slug||symbol)+'</span></div><div class="scan-amount">'+quote+'</div></div>'+
-    '<div class="scan-split"><div>'+(trend?'<span class="scanBias '+trend.tone+'">'+esc(trend.label)+'</span>':'')+
+    '<div class="scan-split"><div><div class="scan-market-bias"></div>'+
     (m?'<div class="scanMicro">24 h '+esc(pct24(m.change24h))+esc(volText)+'</div>':'')+'</div>'+
     '<a class="scan-chart" target="_blank" rel="noopener noreferrer" href="https://bingx.com/en/perpetual/'+encodeURIComponent(slug||symbol)+'">Chart öffnen ↗</a></div></article>';
   }).join('');
