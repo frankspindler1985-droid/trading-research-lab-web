@@ -278,6 +278,37 @@ class Dashboard(unittest.TestCase):
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
 
+    def test_h1_contact_precedes_new_m5_fvg_confirmation(self):
+        from datetime import datetime, timezone
+        from playwright.sync_api import expect
+        now = datetime(2026, 12, 7, 11, 50, 20, tzinfo=timezone.utc)
+        self.page.clock.set_fixed_time(now)
+        end = int(now.timestamp()*1000)//300000*300000
+        def frame(step):
+            at = end//step*step
+            result=[{"time":at-(60-i)*step,"open":100.3,"high":100.8,"low":100.1,"close":100.4} for i in range(60)]
+            if step==3600000:
+                result[-5]["high"]=100.9
+                for b,(o,h,l,c) in zip(result[-3:],[(100.05,100.05,99.7,100),(100.4,101.4,100.25,101.15),(101.15,101.25,100.12,100.2)]):
+                    b.update(open=o,high=h,low=l,close=c)
+            return result
+        bars=[{"time":end-(72-i)*300000,"open":100.3,"high":100.8,"low":100.16,"close":100.4} for i in range(72)]
+        bars[-7].update(low=100.025)
+        bars[-5].update(high=100.9)
+        for b,(o,h,l,c) in zip(bars[-3:],[(100.05,100.05,99.7,100),(100.4,101.4,100.25,101.15),(101.15,101.25,100.12,100.2)]):
+            b.update(open=o,high=h,low=l,close=c)
+        payload={"status":"ok","symbol":"BTC-USDT","timeframe":"5m","analysis_mode":"closed_candles_only",
+                 "generated_at":now.isoformat(),"bars":bars,"htf":{"h1":frame(3600000),"h4":frame(14400000)}}
+        self.page.route("**/live-market?m5=BTC-USDT&*",lambda route:route.fulfill(json=payload))
+        self.page.reload()
+        btc=self.page.locator('.scanCard[data-symbol="BTC-USDT"]')
+        expect(btc.locator('[data-m5-confirmation="confirmed"]')).to_contain_text("M5 bestätigt · neuer Orderblock mit FVG")
+        expect(btc.locator('[data-m5-confirmation="confirmed"] time')).to_have_attribute("datetime","2026-12-07T11:50:00.000Z")
+        btc.get_by_role("button",name="Reaktion ansehen").click()
+        expect(btc.get_by_text("┄ Neues M5-FVG",exact=True)).to_be_visible()
+        expect(btc.locator('.zonePreview circle')).to_have_count(1)
+        self.assertEqual(self.errors,[])
+
     def test_scanner_price_structure_on_all_markets_and_targeted_retry(self):
         from collections import Counter
         from datetime import datetime, timezone

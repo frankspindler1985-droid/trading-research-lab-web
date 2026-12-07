@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../performance-home.js',import.meta.url),'utf8');
 const core=src.slice(src.indexOf('const m5Step=300000;'),src.indexOf('const zoneHasTrigger='));
-const api=await import('data:text/javascript;base64,'+Buffer.from(core+'\nexport {impulseFvg,retestStage,evaluateM5Structure};').toString('base64'));
+const api=await import('data:text/javascript;base64,'+Buffer.from(core+'\nexport {impulseFvg,retestStage,evaluateM5Structure,confirmNewM5};').toString('base64'));
 const H=3600000, M=300000, t=Date.parse('2026-12-07T12:00:00Z');
 const bar=(time,low,high,close)=>({time,open:close,close,low,high});
 test('FVG needs both verified wicks and the middle candle must belong to that same impulse',()=>{
@@ -59,4 +59,20 @@ test('archived Brent M5 structure still detects a reaction independent of HTF qu
  const bars=source.bars.filter(x=>x.time+M<=close);
  const r=api.evaluateM5Structure(bars,{low:91.2,high:91.79,start:Date.parse('2026-12-07T01:00:00Z'),side:'long'});
  assert.equal(r.at,close);assert.equal(r.trigger,91.9);
+});
+
+test('new same-direction M5 block confirms after H1 contact without a second retest',()=>{
+ const rows=Array.from({length:20},(_,i)=>({time:t+i*M,open:100.3,high:100.8,low:100.1,close:100.4}));
+ rows.at(-5).high=100.9;
+ const values=[[100.05,100.05,99.7,100],[100.4,101.4,100.25,101.15],[101.15,101.25,100.12,100.2]];
+ values.forEach(([open,high,low,close],i)=>Object.assign(rows.at(-3+i),{open,high,low,close}));
+ const after=rows.at(-3).time,end=rows.at(-1).time+M;
+ const c=api.confirmNewM5(rows,'long',after,end);
+ assert.equal(c.phase,'confirmed');
+ assert.equal(c.start,end);
+ assert.equal(c.origin,after);
+ assert.equal(api.confirmNewM5(rows,'long',after+M,end),null);
+ assert.equal(api.confirmNewM5(rows,'short',after,end),null);
+ assert.equal(api.confirmNewM5(rows.slice(0,-1),'long',after,end-M),null);
+ assert.equal(api.confirmNewM5(replace(rows,-1,{low:100.05}),'long',after,end),null);
 });
