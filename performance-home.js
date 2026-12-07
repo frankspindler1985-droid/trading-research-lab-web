@@ -709,14 +709,30 @@ function ready(){
  #marketScanner .researchTitle{font-size:clamp(23px,5vw,32px);line-height:1.13;margin:3px 0 0}
  #marketScanner .scan-hero{padding:16px;border:1px solid #405876;border-radius:16px;background:linear-gradient(125deg,#17263e,#10203a);margin:0 0 12px}
  #marketScanner .scan-status{margin:10px 0 0;color:#d2e0f3;font-size:12px}
- #marketScanner .scanBriefing{padding:10px 12px;margin:0 0 12px;border:1px solid #405876;border-radius:10px;background:#17263a}
- #marketScanner .scanBriefing h3{margin:0 0 3px;font-size:15px}
- #marketScanner .brief-status{margin:0 0 5px}
- #marketScanner .brief-list{list-style:none;padding:0;margin:0;display:grid;gap:6px}
- #marketScanner .brief-item{padding:6px 0 0;border-top:1px solid #344763;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
- #marketScanner .brief-item p{margin:3px 0}
- #marketScanner .brief-item a{color:#bedbff;text-decoration:underline}
- #marketScanner .brief-more summary{cursor:pointer;padding:7px 0;color:#bedbff;font-size:12px}
+ #marketScanner .scanBriefing{padding:14px 12px;margin:0 0 12px;border:1px solid #405876;border-radius:16px;background:linear-gradient(145deg,#192b43,#142238);min-width:0}
+ #marketScanner .scanBriefing>h3{margin:0 0 4px;font-size:19px;letter-spacing:-.02em}
+ #marketScanner .brief-status{margin:0 0 12px}
+ #marketScanner .brief-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #marketScanner .brief-item{--brief-accent:#a8c9ff;--brief-media:#233957;padding:12px;border:1px solid #405470;border-radius:12px;background:#172439;font-size:13px;line-height:1.55;min-width:0;overflow-wrap:anywhere}
+ #marketScanner .brief-item[data-category="crypto"]{--brief-accent:#ffd78c;--brief-media:#4b352d}
+ #marketScanner .brief-item[data-category="equities"]{--brief-accent:#9dd6ff;--brief-media:#203d60}
+ #marketScanner .brief-item[data-category="oil"]{--brief-accent:#a8ebd1;--brief-media:#20413f}
+ #marketScanner .brief-item[data-category="macro"]{--brief-accent:#dac0ff;--brief-media:#3c335c}
+ #marketScanner .brief-item[data-category="outlook"]{--brief-accent:#8ce4ef;--brief-media:#213d55}
+ #marketScanner .brief-head{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:10px;margin-bottom:8px}
+ #marketScanner .brief-thumb{width:56px;height:53px;display:grid;place-items:center;border:1px solid #586782;border-radius:10px;background:linear-gradient(140deg,var(--brief-media),#18263d);color:var(--brief-accent)}
+ #marketScanner .brief-thumb svg{width:34px;height:34px}
+ #marketScanner .brief-meta{color:var(--brief-accent);font-size:10px;font-weight:750;letter-spacing:.075em;text-transform:uppercase;display:block}
+ #marketScanner .brief-head h4{margin:2px 0;color:#f2f7ff;font-size:15px;line-height:1.27}
+ #marketScanner .brief-metric{color:var(--brief-accent);font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+ #marketScanner .brief-item p{margin:0 0 8px;color:#dfebff}
+ #marketScanner .brief-impact{border-left:2px solid var(--brief-accent);padding:6px 8px;background:#22334b;border-radius:0 7px 7px 0}
+ #marketScanner .brief-impact b{display:block;color:var(--brief-accent);font-size:11px;margin-bottom:2px}
+ #marketScanner .brief-sources{display:flex;gap:3px 12px;flex-wrap:wrap}
+ #marketScanner .brief-item a{display:inline-flex;align-items:center;min-height:32px;color:#bedbff;text-decoration:underline;font-size:11px}
+ #marketScanner .brief-more{margin-top:8px}
+ #marketScanner .brief-more summary{cursor:pointer;padding:9px 0;color:#bedbff;font-size:12px;min-height:36px}
+ @media(max-width:680px){#marketScanner .brief-list{grid-template-columns:minmax(0,1fr)}}
  #marketScanner .zoneOrigin{font-size:11px;line-height:1.4;padding-right:3px}
  #marketScanner .zoneSwitch{flex:0 0 auto;min-height:40px}
  #marketScanner .scan-risk{padding:10px 12px;margin:0 0 12px;border:1px solid #4d5670;border-left:3px solid #8da7cf;border-radius:9px;background:#1a2539;color:#e2ecfe;font-size:13px;line-height:1.45}
@@ -777,6 +793,33 @@ function ready(){
   if(url.protocol!=="https:"||url.username||url.password)return null;
   const a=document.createElement("a");a.href=url.href;a.target="_blank";a.rel="noopener noreferrer";return a;
  }
+ // Small original topic illustrations; no images, tracking or remote media.
+ const briefArt={
+  crypto:["Krypto","M16 5v22M11 7h8a3.5 3.5 0 0 1 0 7H11m1-7v17m-1-10h9a4 4 0 0 1 0 8h-9M20 5v3m0 14v4"],
+  equities:["US-Aktien","M5 26h23M7 22v-6h4v6m4 0V12h4v10m4 0V8h4v14M6 13l6-3 5 1 8-6"],
+  oil:["Öl","M16 4c3 6 8 10 8 15a8 8 0 0 1-16 0c0-5 5-9 8-15zm-4 16c0 2 2 4 4 4"],
+  macro:["Makro","M4 13l12-7 12 7H4Zm2 13h20M8 15v8m5-8v8m6-8v8m5-8v8"],
+  outlook:["Ausblick","M6 16h10m0 0 5-6h6m-11 6 5 6h6m-3-15 3 3-3 3m0 6 3 3-3 3"],
+  market:["Markt","M5 26V6m0 20h22M8 22l6-8 4 3 7-10"]
+ };
+ function briefCategory(item){
+  if(typeof item.category==="string"&&Object.hasOwn(briefArt,item.category))return item.category;
+  const title=item.label.toLowerCase();
+  if(/kursausblick|szenari/.test(title))return "outlook";
+  if(/brent|erdöl|ölmarkt|ölpreis/.test(title))return "oil";
+  if(/us-aktien|nasdaq|s&p|nvidia|microsoft/.test(title))return "equities";
+  if(/\bfed\b|inflation|zins|arbeitsmarkt/.test(title))return "macro";
+  if(/krypto|bitcoin|solana|ethereum|\bxrp\b/.test(title))return "crypto";
+  return "market";
+ }
+ function briefThumb(category){
+  const wrapper=document.createElement("span");wrapper.className="brief-thumb";wrapper.setAttribute("aria-hidden","true");
+  const ns="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 32 32");svg.setAttribute("focusable","false");
+  const path=document.createElementNS(ns,"path");path.setAttribute("d",briefArt[category][1]);path.setAttribute("fill","none");
+  path.setAttribute("stroke","currentColor");path.setAttribute("stroke-width","1.65");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");
+  svg.append(path);wrapper.append(svg);return wrapper;
+ }
  function renderBriefing(available=true){
   const today=briefingToday();lastBriefingDay=today;
   const box=section.querySelector("#scanBriefing"),status=box.querySelector("[role=status]");
@@ -785,9 +828,32 @@ function ready(){
   for(const item of briefingItems()){
    const source=sourceLink(item);
    if(!source||typeof item.label!=="string"||!item.label.trim()||item.label.length>90||typeof item.text!=="string"||!item.text.trim()||item.text.length>400)continue;
-   const li=document.createElement("li"),label=document.createElement("strong"),body=document.createElement("p");
-   li.className="brief-item";label.textContent=item.label;body.textContent=item.text;source.textContent=item.source_name+" ↗";
-   li.append(label,body,source);rows.push(li);
+   const li=document.createElement("li"),label=document.createElement("h4"),body=document.createElement("p");
+   const head=document.createElement("div"),title=document.createElement("div"),meta=document.createElement("span");
+   const category=briefCategory(item);
+   li.className="brief-item";li.dataset.category=category;
+   head.className="brief-head"; meta.className="brief-meta";
+   meta.textContent=briefArt[category][0]+(item.story_type==="fact_check"?" · Faktencheck":"");
+   label.textContent=item.label;title.append(meta,label);
+   if(typeof item.metric==="string"&&item.metric.trim()&&item.metric.length<=44){
+    const metric=document.createElement("span");metric.className="brief-metric";metric.textContent=item.metric;title.append(metric);
+   }
+   head.append(briefThumb(category),title);
+   body.textContent=item.text;li.append(head,body);
+   if(typeof item.impact==="string"&&item.impact.trim()&&item.impact.length<=260){
+    const impact=document.createElement("p"),lead=document.createElement("b");
+    impact.className="brief-impact";lead.textContent=category==="outlook"?"Worauf es ankommt":"Für den Markt";
+    impact.append(lead,document.createTextNode(item.impact));li.append(impact);
+   }
+   const sources=document.createElement("div");sources.className="brief-sources";
+   source.textContent=item.source_name+" ↗";sources.append(source);
+   const seen=new Set([source.href]);
+   for(const related of (Array.isArray(item.related_sources)?item.related_sources.slice(0,2):[])){
+    const link=sourceLink(related);
+    if(!link||seen.has(link.href))continue;
+    seen.add(link.href);link.textContent=related.source_name+" ↗";sources.append(link);
+   }
+   li.append(sources);rows.push(li);
   }
   first.replaceChildren(...rows.slice(0,2));moreList.replaceChildren(...rows.slice(2));
   more.hidden=rows.length<=2;

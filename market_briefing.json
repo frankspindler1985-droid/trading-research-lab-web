@@ -1,44 +1,92 @@
 {
   "date": "2026-12-07",
-  "updated_at": "2026-12-07T16:23:21.927Z",
+  "updated_at": "2026-12-07T17:09:04.740978+00:00",
   "items": [
     {
       "label": "Krypto · Erholung ist nicht breit",
-      "text": "BingX-Perpetuals, 17:21 MEZ, Veränderung in 24 Stunden: BTC bei 47.770 USDT (+2,42 %), ETH +1,17 % und XRP +1,52 %. SOL (−2,41 %), HYPE (−4,98 %) und ZEC (−8,63 %) geben nach. Der Bitcoin-Anstieg allein zeigt also noch keine breite Erholung der Watchlist.",
+      "text": "BingX-Perpetuals, 18:08 MEZ: BTC 47.516 USDT (+1,95 % in 24 h), ETH +0,13 %, XRP +0,96 %. SOL −3,49 %, HYPE −5,88 %, ZEC −11,44 %.",
       "source_name": "BingX · Marktfeed",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market"
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market",
+      "category": "crypto",
+      "metric": "BTC +1,95 %",
+      "impact": "Die Erholung trägt nicht die ganze Watchlist. Blockmetric meldet für BTC auf Binance um 07:18 MEZ eine Short-Liquidation im Gegenwert von rund 3 Mio. USD. Das ist ein gemeldeter Einzelwert, kein Gesamtmarktwert.",
+      "related_sources": [
+        {
+          "source_name": "Blockmetric · gemeldete BTC-Liquidationen",
+          "source_url": "https://blockmetric.io/coins/BTC/liquidations"
+        }
+      ]
     },
     {
       "label": "US-Aktien · Tech bleibt unter Druck",
-      "text": "Nasdaq meldet für den 7.12. beim Nasdaq‑100 26.474 Punkte (−1,57 % gegenüber dem vorherigen Schluss), ohne Uhrzeit. Der letzte hier verifizierte S&P‑500-Schluss ist vom Freitag (7.297 Punkte; −1,47 %). Das zeigt keinen marktbreiten Montagstrend, aber die Technologiewerte liefern bislang kein klares Gegenstück zur Bitcoin-Erholung.",
+      "text": "Nasdaq meldet für den 7.12. beim Nasdaq‑100 26.474 Punkte (−1,57 % zum vorherigen Schluss), ohne Uhrzeit. Der letzte hier verifizierte S&P‑500-Schluss ist vom Freitag (7.297 Punkte; −1,47 %).",
       "source_name": "Nasdaq · Indexstand",
-      "source_url": "https://indexes.nasdaqomx.com/Index/Overview/NDX"
+      "source_url": "https://indexes.nasdaqomx.com/Index/Overview/NDX",
+      "category": "equities",
+      "metric": "Nasdaq-100 −1,57 %",
+      "impact": "Die verfügbaren Indexstände stützen die Bitcoin-Erholung nicht. Sie reichen aber nicht aus, um den gesamten US-Handel vom Montag einzuordnen.",
+      "related_sources": [
+        {
+          "source_name": "EIA · S&P-500-Freitagsschluss",
+          "source_url": "https://www.eia.gov/todayinenergy/prices.php"
+        }
+      ]
     },
     {
       "label": "Brent · Terminmarkt und Angebot",
-      "text": "Der ICE-Brent-Future für Februar lag um 14:28 MEZ bei 92,18 USD je Fass (+0,60 % laut Börse; verzögert, kein Spotpreis). Die EIA legt am Dienstag ihren neuen Energieausblick vor. Wichtig ist, ob sich die Annahmen zu Angebot oder Lagerbeständen ändern; der Kursanstieg allein beweist keinen Lieferausfall.",
+      "text": "Der ICE-Brent-Future für Februar lag um 14:28 MEZ bei 92,18 USD je Fass (+0,60 % laut Börse; verzögert, kein Spotpreis). Die EIA legt am Dienstag ihren neuen Energieausblick vor.",
       "source_name": "ICE · Brent-Futures",
-      "source_url": "https://www.ice.com/products/219/Brent-Crude-Futures/data?marketId=222470"
+      "source_url": "https://www.ice.com/products/219/Brent-Crude-Futures/data?marketId=222470",
+      "category": "oil",
+      "metric": "Brent-Future 92,18 USD",
+      "impact": "Für Öl zählt, ob sich die Annahmen zu Angebot oder Lagerbeständen ändern. Der Preisanstieg allein belegt keinen Lieferausfall.",
+      "related_sources": [
+        {
+          "source_name": "EIA · Veröffentlichungstermin",
+          "source_url": "https://www.eia.gov/outlooks/steo/release_schedule.php"
+        }
+      ]
     },
     {
-      "label": "Kursausblick · Zwei Bitcoin-Szenarien",
-      "text": "Geschlossene BingX-Stundenkerzen bis 17 Uhr MEZ: heutiges Hoch rund 48.730, Tief 45.760 USDT. Ein Stundenschluss über dem Hoch und mitziehende Altcoins würden die Erholung stützen. Unter dem Tief wäre neuer Verkaufsdruck plausibler. Dazwischen sehe ich keinen bestätigten Ausbruch.",
-      "source_name": "BingX · BTC/USDT-Stundenkerzen",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1"
+      "label": "Quantenangst: Ist Bitcoin geknackt?",
+      "category": "crypto",
+      "story_type": "fact_check",
+      "metric": "Kein bestätigter Bitcoin-Angriff",
+      "text": "CoinDesk berichtete am Montag über den Bitcoin-Rückprall und die Debatte um Verschlüsselungsrisiken. OpenAI und Anthropic erklärten am 5.12., die gemeldeten Schwächen stellten keine unmittelbare Gefahr für die Öffentlichkeit dar.",
+      "impact": "Die Debatte kann Stimmung und Volatilität beeinflussen. Sie belegt weder einen erfolgreichen Angriff auf Bitcoin noch, dass die Meldung den Kursrutsch verursacht hat.",
+      "source_name": "CoinDesk · Marktbericht vom 7.12.",
+      "source_url": "https://www.coindesk.com/markets/2026/12/07/bitcoin-bounces-after-hitting-two-year-low-as-ai-firms-play-down-encryption-threat",
+      "related_sources": [
+        {
+          "source_name": "OpenAI und Anthropic · Originalstellungnahme",
+          "source_url": "https://openai.com/index/joint-statement-recent-advances-cryptography/"
+        }
+      ]
     }
   ],
   "extra_items": [
     {
       "label": "Fed und Inflation · Zwei getrennte Termine",
-      "text": "Am Mittwoch (9.12.) kommen der Fed-Entscheid und die neuen Projektionen um 20:00 MEZ, die Pressekonferenz folgt um 20:30 Uhr. Am Donnerstag um 14:30 MEZ folgen die November-Verbraucherpreise. Für Aktien und Krypto zählt die Abweichung von den Erwartungen, nicht nur der Zinsbeschluss.",
+      "text": "Am Mittwoch (9.12.) kommen der Fed-Entscheid und die neuen Projektionen um 20:00 MEZ; um 20:30 Uhr ist Pressekonferenz. Am Donnerstag um 14:30 MEZ folgen die November-Verbraucherpreise.",
       "source_name": "Federal Reserve · Dezemberkalender",
-      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
+      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm",
+      "category": "macro",
+      "metric": "Mi. 20:00 · Fed",
+      "impact": "Zwei getrennte Termine. Für Aktien und Krypto zählt, wie stark Zinsausblick oder Inflation von den Erwartungen abweichen.",
+      "related_sources": [
+        {
+          "source_name": "BLS · Inflationskalender",
+          "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm"
+        }
+      ]
     },
     {
-      "label": "Solana · Sicherheitsupgrade geplant",
-      "text": "Die Solana Foundation hat am 3.12. das Ziel bekräftigt, bis Ende März 2027 Vermögenswerte auf dem Hauptnetz mit quantensicherer Kryptografie schützen zu können. Relevant für Wallets und Börsen, aber noch kein bereits aktiviertes Upgrade und keine Erklärung für den heutigen SOL-Kurs.",
-      "source_name": "Solana Foundation · Mitteilung",
-      "source_url": "https://solana.com/news/solana-is-going-post-quantum"
+      "label": "Kursausblick · Zwei Bitcoin-Szenarien",
+      "text": "Beobachtungsmarken aus geschlossenen BingX-Stundenkerzen bis 17 Uhr MEZ: Bitcoin-Tageshoch rund 48.730, Tief 45.760 USDT.",
+      "source_name": "BingX · BTC/USDT-Stundenkerzen",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
+      "category": "outlook",
+      "impact": "Ein H1-Schluss über dem Hoch mit Stärke auch bei Altcoins würde die Erholung stützen. Unter dem Tief wäre neuer Verkaufsdruck plausibler. Dazwischen ist kein Ausbruch bestätigt."
     }
   ]
 }

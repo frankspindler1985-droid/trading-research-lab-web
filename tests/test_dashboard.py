@@ -792,10 +792,18 @@ class Dashboard(unittest.TestCase):
         from datetime import datetime, timezone
         from playwright.sync_api import expect
         self.page.clock.set_fixed_time(datetime(2026,12,7,22,55,tzinfo=timezone.utc))
+        self.page.set_viewport_size({"width":320,"height":800})
         requests=[]
         rows=[{'label':f'Thema {i}', 'text':f'Belegter Fakt {i}.',
                'source_name':'Testquelle','source_url':'https://example.org/source'}
               for i in range(1,7)]
+        rows[0].update(category='crypto',metric='BTC +2 %',story_type='fact_check',
+                       impact='Ein Kursanstieg allein ist kein bestätigter Markttrend.',
+                       related_sources=[
+                           {'source_name':'Originalbericht','source_url':'https://example.net/report'},
+                           {'source_name':'Ungültig','source_url':'javascript:alert(1)'},
+                       ])
+        rows[1].update(category='constructor',metric='Hinweis',impact='<b>Nicht als HTML rendern</b>')
         payload={'date':'2026-12-07','updated_at':'2026-12-07T21:30:00Z',
                  'items':rows[:4],'extra_items':rows[4:]}
         failing=False
@@ -809,6 +817,17 @@ class Dashboard(unittest.TestCase):
         expect(brief).to_be_visible()
         expect(brief.locator('.brief-item')).to_have_count(6)
         expect(brief.locator('.brief-item:visible')).to_have_count(2)
+        expect(brief.locator('.brief-thumb svg').first).to_be_visible()
+        expect(brief.locator('.brief-item').first).to_have_attribute('data-category','crypto')
+        expect(brief.locator('.brief-item').nth(1)).to_have_attribute('data-category','market')
+        expect(brief.get_by_text('Krypto · Faktencheck')).to_be_visible()
+        expect(brief.get_by_text('BTC +2 %')).to_be_visible()
+        expect(brief.get_by_text('Für den Markt').first).to_be_visible()
+        expect(brief.get_by_text('Ein Kursanstieg allein ist kein bestätigter Markttrend.')).to_be_visible()
+        expect(brief.get_by_text('<b>Nicht als HTML rendern</b>',exact=False)).to_be_visible()
+        expect(brief.get_by_role('link',name='Originalbericht ↗')).to_have_attribute('href','https://example.net/report')
+        expect(brief.get_by_role('link',name='Ungültig ↗')).to_have_count(0)
+        self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
         expect(brief.locator('[role=status]')).to_have_text('07.12.2026 · 22:30 Uhr')
         brief.get_by_text('Weitere Meldungen (4)').click()
         expect(brief.get_by_text('Belegter Fakt 6.')).to_be_visible()
