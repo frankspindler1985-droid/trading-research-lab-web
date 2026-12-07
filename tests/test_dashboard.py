@@ -269,6 +269,53 @@ class Dashboard(unittest.TestCase):
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))
         self.assertEqual(self.errors,[])
 
+    def test_scanner_price_structure_on_all_markets_and_targeted_retry(self):
+        from collections import Counter
+        from datetime import datetime, timezone
+        from urllib.parse import parse_qs,urlsplit
+        from playwright.sync_api import expect
+        dashboard_url=self.page.url
+        self.page.goto('about:blank')
+        now=datetime(2026,12,7,13,35,20,tzinfo=timezone.utc)
+        self.page.clock.set_fixed_time(now)
+        t=int(now.timestamp()*1000)
+        calls=Counter()
+        def series(step,count,drift):
+            end=t//step*step
+            seq=[100,103,105,103,100,98,96,98]
+            out=[]
+            for i in range(count):
+                c=seq[i%8]+drift*(i//8)
+                out.append({"time":end-(count-i)*step,"open":c,"high":c+1,"low":c-1,"close":c})
+            return out
+        def respond(route):
+            symbol=parse_qs(urlsplit(route.request.url).query)["m5"][0]
+            calls[symbol]+=1
+            h1=series(3600000,64,-2 if symbol in ("SOL-USDT","XRP-USDT") else 2 if symbol=="BTC-USDT" else 0)
+            h4=series(14400000,64,-2 if symbol=="SOL-USDT" else 2 if symbol in ("BTC-USDT","XRP-USDT") else 0)
+            # Two complementary responses for the same candle closes.
+            if symbol=="BTC-USDT":
+                if calls[symbol]==1:h4=None
+                else:h1=None
+            if symbol=="ADA-USDT":h4=None
+            route.fulfill(json={"status":"ok","symbol":symbol,"timeframe":"5m","analysis_mode":"closed_candles_only",
+                                "generated_at":now.isoformat(),"bars":series(300000,64,0),"htf":{"h1":h1,"h4":h4}})
+        self.page.route("**/live-market?m5=*",respond)
+        self.page.goto(dashboard_url)
+        def badge(sym):
+            return self.page.locator(f'.scanCard[data-symbol="{sym}"] .scanBias')
+        expect(badge("BTC-USDT")).to_have_text("↑ Long-Bias · H4/H1")
+        expect(badge("SOL-USDT")).to_have_text("↓ Short-Bias · H4/H1")
+        expect(badge("XRP-USDT")).to_have_text("Keine klare Richtung · H4/H1 nicht einig")
+        expect(badge("NCCO1OILBRENT2USD-USDT")).to_have_text("↔ Konsolidierung · H4/H1")
+        expect(badge("ADA-USDT")).to_have_text("↔ Konsolidierung · H1")
+        self.page.wait_for_function("document.querySelector('[data-symbol=ADA-USDT] .scanZone').textContent.includes('H4-Daten fehlen')")
+        self.assertEqual(calls["BTC-USDT"],2)
+        self.assertEqual(calls["ADA-USDT"],2)
+        self.assertEqual(calls["SOL-USDT"],1)
+        self.assertEqual(calls["NCCO1OILBRENT2USD-USDT"],1)
+        self.assertEqual(self.errors,[])
+
     def test_brent_m5_structure_break_displays_confirmed_time_and_mark(self):
         from datetime import datetime, timezone
         from playwright.sync_api import expect
@@ -310,9 +357,9 @@ class Dashboard(unittest.TestCase):
         box.get_by_label("Zone bis (USDT)").fill("5510")
         box.get_by_role("button",name="Zone aktivieren").click()
         expect(box.get_by_role("status")).to_contain_text("Daten fehlen")
-        self.assertEqual(len(urls),1)
-        self.assertIn("m5=NCSISP5002USD-USDT",urls[0])
-        self.assertNotIn("5500",urls[0])
+        requests=[u for u in urls if "m5=NCSISP5002USD-USDT" in u]
+        self.assertTrue(requests)
+        self.assertTrue(all("5500" not in u for u in requests))
         market.select_option("HYPE-USDT")
         expect(box.get_by_role("status")).to_contain_text("Noch keine aktive Zone")
         market.select_option("NCSISP5002USD-USDT")
@@ -357,12 +404,12 @@ class Dashboard(unittest.TestCase):
         cards=self.page.locator('#scanGrid .scanCard[data-symbol]')
         self.assertEqual(cards.evaluate_all("(cards) => cards.map(c => c.dataset.symbol)"),
                          ['BTC-USDT','SOL-USDT','HYPE-USDT','ETH-USDT','XRP-USDT','ADA-USDT','ZEC-USDT','BNB-USDT','NCSISP5002USD-USDT','NCSINASDAQ1002USD-USDT','NCSKNVDA2USD-USDT','NCSKMSFT2USD-USDT','NCCO1OILBRENT2USD-USDT'])
-        for sym in ['BTC-USDT','ZEC-USDT']:
+        from playwright.sync_api import expect
+        for sym in ['BTC-USDT','ZEC-USDT','SOL-USDT']:
             card=self.page.locator(f'#scanGrid [data-symbol="{sym}"]')
-            self.assertIn('Aufwärtstrend',card.inner_text())
+            expect(card.locator('.scanBias')).to_have_text('Strukturdaten fehlen')
         sol_card=self.page.locator('#scanGrid [data-symbol="SOL-USDT"]')
-        self.assertIn('Richtung nicht bestätigt',sol_card.inner_text())
-        self.assertNotRegex(sol_card.inner_text(),r'(?i)balance|seitwärts')
+        self.assertNotRegex(sol_card.inner_text(),r'(?i)balance|seitwärts|konsolidierung')
         self.page.locator("#scanMarketDetails > summary").click()
         heat=self.page.locator('#scannerHeat')
         self.assertEqual(heat.locator('.heatCell').count(),3)
