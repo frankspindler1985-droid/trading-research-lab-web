@@ -1,28 +1,37 @@
 {
-  "date": "2026-12-07",
-  "updated_at": "2026-12-07T18:57:47.513Z",
+  "date": "2026-12-08",
+  "updated_at": "2026-12-08T06:56:37.899Z",
   "items": [
     {
-      "label": "Krypto · Erholung ist nicht breit",
-      "text": "BingX-Perpetuals, 18:08 MEZ: BTC 47.516 USDT (+1,95 % in 24 h), ETH +0,13 %, XRP +0,96 %. SOL −3,49 %, HYPE −5,88 %, ZEC −11,44 %.",
-      "source_name": "BingX · Marktfeed",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market",
+      "label": "Krypto · BTC erholt sich vom Nachttief",
       "category": "crypto",
-      "metric": "BTC +1,95 %",
-      "impact": "Die Erholung trägt nicht die ganze Watchlist. Blockmetric meldet für BTC auf Binance um 07:18 MEZ eine Short-Liquidation im Gegenwert von rund 3 Mio. USD. Das ist ein gemeldeter Einzelwert, kein Gesamtmarktwert.",
+      "metric": "BTC −1,49 % in 24 h",
+      "text": "BingX-Perpetuals, Abruf 07:56 MEZ: BTC 47.559 USDT (−1,49 % in 24 h), ETH −2,67 %, SOL −3,04 %, HYPE −5,28 %. XRP lag mit +0,27 % leicht im Plus.",
+      "impact": "Bitcoin hat sich vom Nachttief gelöst, aber ETH und SOL verlieren über 24 Stunden mehr als BTC. Eine Erholung über mehrere große Coins ist noch nicht erkennbar.",
+      "source_name": "BingX · Marktfeed",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market"
+    },
+    {
+      "label": "US-Aktien · Tech verliert stärker",
+      "category": "equities",
+      "metric": "Nasdaq-100 −1,64 %",
+      "text": "US-Kassaschluss am 7.12. um 22:00 MEZ: S&P 500 bei 7.222,54 Punkten (−1,02 %), Nasdaq-100 bei 26.454,18 (−1,64 %), jeweils gegenüber Freitagsschluss.",
+      "impact": "Die Verluste waren im Nasdaq-100 größer als im breiten S&P 500. Das ist der letzte US-Kassaschluss, kein Kurs der BingX-Kontrakte oder der heutigen US-Sitzung.",
+      "source_name": "FRED · S&P Dow Jones Indices",
+      "source_url": "https://fred.stlouisfed.org/series/SP500",
       "related_sources": [
         {
-          "source_name": "Blockmetric · gemeldete BTC-Liquidationen",
-          "source_url": "https://blockmetric.io/coins/BTC/liquidations"
+          "source_name": "FRED · Nasdaq-100",
+          "source_url": "https://fred.stlouisfed.org/series/NASDAQ100"
         }
       ]
     },
     {
-      "label": "Brent · Deutlich unter dem Nachmittag",
-      "text": "Der BingX-Brent-Kontrakt schloss die Stunde um 19:00 MEZ bei 90,24 USDT, nach 92,03 USDT um 15:00 MEZ (−1,95 %). Das sind zwei Stundenschlüsse desselben Kontrakts, kein ICE- oder Spotpreis.",
-      "impact": "Die Bewegung zeigt schwächere Notierungen, aber keine Ursache. Der EIA-Ausblick am Dienstag liefert neue Anhaltspunkte zu Angebot und Lagerbeständen.",
-      "metric": "Brent seit 15 Uhr −1,95 %",
+      "label": "Brent · Neuer EIA-Ausblick steht an",
       "category": "oil",
+      "metric": "EIA heute ab ca. 18:00 MEZ",
+      "text": "Der BingX-Brent-Kontrakt schloss die Stunde am 8.12. um 07:00 MEZ bei 89,18 USDT, nach 90,24 USDT gestern um 19:00 MEZ (−1,17 %). Der EIA-Energieausblick wird heute normalerweise zwischen 18:00 und 18:15 MEZ veröffentlicht.",
+      "impact": "Wichtig sind Änderungen beim erwarteten Angebot und bei den weltweiten Lagerbeständen. Der Kursvergleich allein erklärt den Rückgang nicht; er ist kein Brent-Spotpreis.",
       "source_name": "BingX · Brent-Stundenkerzen",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1",
       "related_sources": [
@@ -33,64 +42,45 @@
       ]
     },
     {
-      "label": "US-Aktien · Tech bleibt unter Druck",
-      "text": "Nasdaq meldet für den 7.12. beim Nasdaq‑100 26.474 Punkte (−1,57 % zum vorherigen Schluss), ohne Uhrzeit. Der letzte hier verifizierte S&P‑500-Schluss ist vom Freitag (7.297 Punkte; −1,47 %).",
-      "source_name": "Nasdaq · Indexstand",
-      "source_url": "https://indexes.nasdaqomx.com/Index/Overview/NDX",
-      "category": "equities",
-      "metric": "Nasdaq-100 −1,57 %",
-      "impact": "Die verfügbaren Indexstände stützen die Bitcoin-Erholung nicht. Sie reichen aber nicht aus, um den gesamten US-Handel vom Montag einzuordnen.",
+      "label": "US-Makro · Fed-Sitzung beginnt",
+      "category": "macro",
+      "metric": "Zinsentscheid Mi. 20:00 MEZ",
+      "text": "Die Fed tagt am 8. und 9.12. Der Zinsentscheid ist am Mittwoch um 20:00 MEZ angesetzt, die Pressekonferenz um 20:30. Die US-Verbraucherpreise für November folgen am Donnerstag um 14:30 MEZ.",
+      "impact": "Neben dem Zinsentscheid zählt, was die Fed zum weiteren Zinskurs sagt. Die Inflationszahlen am Folgetag können die Zinserwartungen erneut verändern.",
+      "source_name": "Federal Reserve · Dezemberkalender",
+      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm",
       "related_sources": [
         {
-          "source_name": "EIA · S&P-500-Freitagsschluss",
-          "source_url": "https://www.eia.gov/todayinenergy/prices.php"
-        }
-      ]
-    },
-    {
-      "label": "Quantenangst: Ist Bitcoin geknackt?",
-      "category": "crypto",
-      "story_type": "fact_check",
-      "metric": "Kein bestätigter Bitcoin-Angriff",
-      "text": "CoinDesk berichtete am Montag über den Bitcoin-Rückprall und die Debatte um Verschlüsselungsrisiken. OpenAI und Anthropic erklärten am 5.12., die gemeldeten Schwächen stellten keine unmittelbare Gefahr für die Öffentlichkeit dar.",
-      "impact": "Die Debatte kann Stimmung und Volatilität beeinflussen. Sie belegt weder einen erfolgreichen Angriff auf Bitcoin noch, dass die Meldung den Kursrutsch verursacht hat.",
-      "source_name": "CoinDesk · Marktbericht vom 7.12.",
-      "source_url": "https://www.coindesk.com/markets/2026/12/07/bitcoin-bounces-after-hitting-two-year-low-as-ai-firms-play-down-encryption-threat",
-      "related_sources": [
-        {
-          "source_name": "OpenAI und Anthropic · Originalstellungnahme",
-          "source_url": "https://openai.com/index/joint-statement-recent-advances-cryptography/"
+          "source_name": "BLS · Verbraucherpreise",
+          "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm"
         }
       ]
     }
   ],
   "extra_items": [
     {
-      "label": "US-Inflation · Haushalte erwarten weniger",
-      "text": "New York Fed, November-Umfrage (veröffentlicht am 7.12. um 17:00 MEZ): Die erwartete Inflation für die nächsten zwölf Monate sank von 3,9 auf 3,5 %. Der Wert für fünf Jahre blieb bei 3,0 %.",
-      "impact": "Kurzfristig rechnen Haushalte mit weniger Preisdruck. Das ersetzt keine gemessene Inflation: Fed-Entscheid am Mittwoch um 20:00 MEZ, Pressekonferenz 20:30, Verbraucherpreise am Donnerstag um 14:30.",
-      "metric": "Einjahreserwartung 3,5 %",
-      "category": "macro",
-      "source_name": "New York Fed · November-Umfrage",
-      "source_url": "https://www.newyorkfed.org/newsevents/news/research/2026/20261207",
+      "label": "XRP · Quantensicherheit im Testnetz",
+      "category": "crypto",
+      "metric": "Testnetz, kein Mainnet-Update",
+      "text": "Die XRP Ledger Foundation dokumentiert Tests quantenresistenter Signaturen auf ihrem AlphaNet-Testnetz. CoinDesk berichtete darüber am 7.12.; der Test ist kein Update des öffentlichen XRP-Hauptnetzes.",
+      "impact": "Relevant für die technische Entwicklung von XRP, aber kein Beleg dafür, dass Bitcoin geknackt wurde oder dass der Test eine Kursbewegung verursacht hat.",
+      "source_name": "XRP Ledger Foundation · AlphaNet-Test",
+      "source_url": "https://pages.xrpl.foundation/quantum-migration/",
       "related_sources": [
         {
-          "source_name": "Federal Reserve · Sitzungskalender",
-          "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
-        },
-        {
-          "source_name": "BLS · Inflationskalender",
-          "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm"
+          "source_name": "CoinDesk · Originalbericht",
+          "source_url": "https://www.coindesk.com/tech/2026/12/07/xrp-ledger-tests-quantum-safe-security-without-restarting-its-network"
         }
       ]
     },
     {
-      "label": "Kursausblick · Zwei Bitcoin-Szenarien",
-      "text": "Beobachtungsmarken aus geschlossenen BingX-Stundenkerzen bis 19:00 MEZ: Das Bitcoin-Tageshoch liegt bei rund 48.730, das Tief bei rund 45.760 USDT.",
-      "source_name": "BingX · BTC/USDT-Stundenkerzen",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
+      "label": "Bitcoin · Zwei Szenarien zur Nachtspanne",
       "category": "outlook",
-      "impact": "Ein H1-Schluss über dem Hoch mit Stärke auch bei Altcoins würde die Erholung stützen. Unter dem Tief wäre neuer Verkaufsdruck plausibler. Dazwischen ist kein Ausbruch bestätigt."
+      "metric": "46.535–48.056 USDT",
+      "text": "Aus geschlossenen BingX-Stundenkerzen seit Mitternacht bis 07:00 MEZ am 8.12.: Tief rund 46.535 USDT, Hoch 48.056 USDT. Der letzte Stundenschluss lag bei 47.529,5 USDT.",
+      "impact": "Einschätzung: Ein Stundenschluss über 48.056 USDT, begleitet von stärkeren ETH- und SOL-Kursen, würde die Erholung stützen. Unter 46.535 USDT würde weiterer Verkaufsdruck plausibler. Dazwischen bleibt die Nachtspanne intakt.",
+      "source_name": "BingX · BTC/USDT-Stundenkerzen",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1"
     }
   ]
 }
