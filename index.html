@@ -411,7 +411,7 @@ showUpdateState();
 #labView-lernen .learnLessonSource a{color:#bedbff;font-size:13px;text-decoration:underline}
 
 
-main[data-lab-view='setups'] #labCryptoTicker,main[data-lab-view='setups']>.footer{display:none}
+main[data-lab-view='setups'] #labCryptoTicker,main[data-lab-view='setups']>.footer,main[data-lab-view='briefing']>.footer{display:none}
 </style>
 <script id="labTabScript">
 (function(){
@@ -421,6 +421,7 @@ if(!main||document.getElementById('labTabNavigation'))return;
 const nav=document.createElement('nav');nav.id='labTabNavigation';nav.setAttribute('role','tablist');nav.setAttribute('aria-label','Hauptnavigation');
 const defs=[
  ['setups','◈ Markt-Scanner','BingX Perpetual Research'],
+ ['briefing','Marktbriefing','Marktnachrichten und Einordnung'],
  ['calendar','▦ Kalender','US-Wirtschaftstermine'],
  ['lernen','◇ Lernen','Kurze Übungen für zwischendurch'],
  ['performance','▤ Performance','P&L aus Importen'],
@@ -1030,6 +1031,7 @@ const calendar=makeView('calendar','Wirtschaftskalender','');
 const performance=makeView('performance','Performance','');
 
 const setups=makeView('setups','Markt-Scanner','');
+makeView('briefing','Marktbriefing','');
 const learning=makeView('lernen','Lernen','Zehn Aufgaben für Fortgeschrittene. Dein M5-Chart-Training bleibt separat.');
 const chartTraining=element('div');
 chartTraining.append(element('p','learnNote','Die Zone kann aus unterschiedlichen Zeiteinheiten kommen. In diesen Übungen entscheidest du über den Einstieg im M5.'));

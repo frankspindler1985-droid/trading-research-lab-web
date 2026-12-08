@@ -611,6 +611,11 @@ function mountAutoTriggerZones(section,host){
   opening.dateTime=new Date(r.origin).toISOString();
   opening.textContent=blockOpening.format(r.origin)+" Uhr";
   origin.append((r.side==="long"?"Long":"Short")+"-Orderblock · Kerzenöffnung ",opening);
+  const frameBadge=document.createElement("span");frameBadge.className="zoneFrame";
+  frameBadge.textContent=frame;
+  frameBadge.title=(r.min/60)+"-Stunden-Orderblock";
+  frameBadge.setAttribute("aria-label",frameBadge.title);
+  origin.append(" ",frameBadge);
   const header=document.createElement("div");header.className="zoneChartHeader";
   const switcher=document.createElement("button");
   switcher.type="button";switcher.className="zoneSwitch";
@@ -709,31 +714,32 @@ function ready(){
  #marketScanner .researchTitle{font-size:clamp(23px,5vw,32px);line-height:1.13;margin:3px 0 0}
  #marketScanner .scan-hero{padding:16px;border:1px solid #405876;border-radius:16px;background:linear-gradient(125deg,#17263e,#10203a);margin:0 0 12px}
  #marketScanner .scan-status{margin:10px 0 0;color:#d2e0f3;font-size:12px}
- #marketScanner .scanBriefing{padding:14px 12px;margin:0 0 12px;border:1px solid #405876;border-radius:16px;background:linear-gradient(145deg,#192b43,#142238);min-width:0}
- #marketScanner .scanBriefing>h3{margin:0 0 4px;font-size:19px;letter-spacing:-.02em}
- #marketScanner .brief-status{margin:0 0 12px}
- #marketScanner .brief-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- #marketScanner .brief-item{--brief-accent:#a8c9ff;--brief-media:#233957;padding:12px;border:1px solid #405470;border-radius:12px;background:#172439;font-size:13px;line-height:1.55;min-width:0;overflow-wrap:anywhere}
- #marketScanner .brief-item[data-category="crypto"]{--brief-accent:#ffd78c;--brief-media:#4b352d}
- #marketScanner .brief-item[data-category="equities"]{--brief-accent:#9dd6ff;--brief-media:#203d60}
- #marketScanner .brief-item[data-category="oil"]{--brief-accent:#a8ebd1;--brief-media:#20413f}
- #marketScanner .brief-item[data-category="macro"]{--brief-accent:#dac0ff;--brief-media:#3c335c}
- #marketScanner .brief-item[data-category="outlook"]{--brief-accent:#8ce4ef;--brief-media:#213d55}
- #marketScanner .brief-head{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:10px;margin-bottom:8px}
- #marketScanner .brief-thumb{width:56px;height:53px;display:grid;place-items:center;border:1px solid #586782;border-radius:10px;background:linear-gradient(140deg,var(--brief-media),#18263d);color:var(--brief-accent)}
- #marketScanner .brief-thumb svg{width:34px;height:34px}
- #marketScanner .brief-meta{color:var(--brief-accent);font-size:10px;font-weight:750;letter-spacing:.075em;text-transform:uppercase;display:block}
- #marketScanner .brief-head h4{margin:2px 0;color:#f2f7ff;font-size:15px;line-height:1.27}
- #marketScanner .brief-metric{color:var(--brief-accent);font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
- #marketScanner .brief-item p{margin:0 0 8px;color:#dfebff}
- #marketScanner .brief-impact{border-left:2px solid var(--brief-accent);padding:6px 8px;background:#22334b;border-radius:0 7px 7px 0}
- #marketScanner .brief-impact b{display:block;color:var(--brief-accent);font-size:11px;margin-bottom:2px}
- #marketScanner .brief-sources{display:flex;gap:3px 12px;flex-wrap:wrap}
- #marketScanner .brief-item a{display:inline-flex;align-items:center;min-height:32px;color:#bedbff;text-decoration:underline;font-size:11px}
- #marketScanner .brief-more{margin-top:8px}
- #marketScanner .brief-more summary{cursor:pointer;padding:9px 0;color:#bedbff;font-size:12px;min-height:36px}
- @media(max-width:680px){#marketScanner .brief-list{grid-template-columns:minmax(0,1fr)}}
+ #labView-briefing>.labSectionHead{display:none}
+ #scanBriefing{padding:14px 12px;margin:0 0 12px;border:1px solid #405876;border-radius:16px;background:linear-gradient(145deg,#192b43,#142238);min-width:0}
+ #scanBriefing .brief-hero{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap}
+ #scanBriefing h2{margin:0 0 4px;font-size:clamp(20px,5vw,26px);letter-spacing:-.02em}
+ #scanBriefing #briefingRefresh{font-size:12px;min-height:44px;white-space:nowrap}
+ #scanBriefing .brief-status{margin:0 0 12px;color:#bacce3;font-size:12px}
+ #scanBriefing .brief-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ #scanBriefing .brief-item{--brief-accent:#a8c9ff;--brief-media:#233957;padding:12px;border:1px solid #405470;border-radius:12px;background:#172439;font-size:13px;line-height:1.55;min-width:0;overflow-wrap:anywhere}
+ #scanBriefing .brief-item[data-category="crypto"]{--brief-accent:#ffd78c;--brief-media:#4b352d}
+ #scanBriefing .brief-item[data-category="equities"]{--brief-accent:#9dd6ff;--brief-media:#203d60}
+ #scanBriefing .brief-item[data-category="oil"]{--brief-accent:#a8ebd1;--brief-media:#20413f}
+ #scanBriefing .brief-item[data-category="macro"]{--brief-accent:#dac0ff;--brief-media:#3c335c}
+ #scanBriefing .brief-item[data-category="outlook"]{--brief-accent:#8ce4ef;--brief-media:#213d55}
+ #scanBriefing .brief-head{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:10px;margin-bottom:8px}
+ #scanBriefing .brief-thumb{width:56px;height:53px;display:grid;place-items:center;border:1px solid #586782;border-radius:10px;background:linear-gradient(140deg,var(--brief-media),#18263d);color:var(--brief-accent)}
+ #scanBriefing .brief-thumb svg{width:34px;height:34px}
+ #scanBriefing .brief-meta{color:var(--brief-accent);font-size:10px;font-weight:750;letter-spacing:.075em;text-transform:uppercase;display:block}
+ #scanBriefing .brief-head h4{margin:2px 0;color:#f2f7ff;font-size:15px;line-height:1.27}
+ #scanBriefing .brief-metric{color:var(--brief-accent);font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+ #scanBriefing .brief-item p{margin:0 0 8px;color:#dfebff}
+ #scanBriefing .brief-impact{border-left:2px solid var(--brief-accent);padding:6px 8px;background:#22334b;border-radius:0 7px 7px 0}
+ #scanBriefing .brief-impact b{display:block;color:var(--brief-accent);font-size:11px;margin-bottom:2px}
+ #scanBriefing .brief-sources{display:flex;gap:3px 12px;flex-wrap:wrap}
+ #scanBriefing .brief-item a{display:inline-flex;align-items:center;min-height:32px;color:#bedbff;text-decoration:underline;font-size:11px}
  #marketScanner .zoneOrigin{font-size:11px;line-height:1.4;padding-right:3px}
+ #marketScanner .zoneFrame{display:inline-block;margin-left:3px;padding:1px 5px;border:1px solid #536a8d;border-radius:6px;color:#dbe9ff;background:#21334c;font-weight:700;white-space:nowrap;line-height:1.2}
  #marketScanner .zoneSwitch{flex:0 0 auto;min-height:40px}
  #marketScanner .scan-risk{padding:10px 12px;margin:0 0 12px;border:1px solid #4d5670;border-left:3px solid #8da7cf;border-radius:9px;background:#1a2539;color:#e2ecfe;font-size:13px;line-height:1.45}
  #marketScanner .scan-risk.alert{border-left-color:#f6bf66;background:#342b20}
@@ -741,6 +747,9 @@ function ready(){
  #marketScanner .scanCard{border-radius:12px;padding:12px;background:#141e31;border:1px solid #344763;min-width:0;scroll-margin-top:125px}
  #marketScanner .scanCard:focus{outline:2px solid #70a5ff;outline-offset:1px}
  #marketScanner .scanCard h3{margin:0;font-size:15px;line-height:1.3}
+ #marketScanner .scanIdentity{display:flex;align-items:center;gap:8px;min-width:0}
+ #marketScanner .scanIdentity>div{min-width:0;overflow-wrap:anywhere}
+ #marketScanner .scanCoinIcon{display:block;width:24px;height:24px;flex:none;object-fit:contain}
  #marketScanner .scan-amount{text-align:right;font-size:18px;font-weight:720;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
  #marketScanner .scan-split{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
  #marketScanner .scanBias{display:inline-flex;font-size:11px;font-weight:700;padding:4px 7px;line-height:1.2;border:1px solid #4a6080;border-radius:20px;color:#c6d6ee}
@@ -768,15 +777,23 @@ function ready(){
  const section=document.createElement("section");section.id="marketScanner";
  section.innerHTML='<header class="scan-hero"><div class="scan-header"><div><span class="scan-eyebrow">BingX Perpetuals</span><h2 class="researchTitle">Markt-Scanner</h2></div><button class="btn primary" id="scanRefresh" type="button">↻ Live prüfen</button></div>'+
  '<p class="scan-status" id="scanStatus" role="status">Marktdaten werden überprüft …</p>'+
- '</header><section class="scanBriefing" id="scanBriefing" aria-labelledby="scanBriefTitle">'+
- '<h3 id="scanBriefTitle">Marktbriefing</h3><p class="scanMicro brief-status" role="status">Marktbriefing wird geladen …</p>'+
- '<ul class="brief-list"></ul><details class="brief-more" hidden><summary>Weitere Meldungen</summary><ul class="brief-list"></ul></details></section>'+
- '<p class="scan-risk" id="scanEvents">US-Termine werden geladen …</p>'+
+ '</header><p class="scan-risk" id="scanEvents">US-Termine werden geladen …</p>'+
  '<div id="scanGrid" class="scanGrid"></div>';
  host.insertBefore(section,host.querySelector("#legacyManualSetup")||null);
+ const briefingHost=document.getElementById("labView-briefing");
+ let briefingBox=null;
+ if(briefingHost){
+  briefingBox=document.createElement("section");briefingBox.className="scanBriefing";briefingBox.id="scanBriefing";
+  briefingBox.setAttribute("aria-labelledby","scanBriefTitle");
+  briefingBox.innerHTML='<header class="brief-hero"><div><h2 id="scanBriefTitle">Marktbriefing</h2>'+
+   '<p class="brief-status" role="status">Marktbriefing wird geladen …</p></div>'+
+   '<button class="btn" id="briefingRefresh" type="button">↻ Aktualisieren</button></header>'+
+   '<ul class="brief-list"></ul>';
+  briefingHost.append(briefingBox);
+ }
  const {place:placeZones,refreshAuto}=mountAutoTriggerZones(section,host);
  let refreshing=false,previousMarkets=[],pendingFocus=null;
- let bulletin=null,lastRequest=0,lastBriefingDay=null;
+ let bulletin=null,lastRequest=0,lastBriefingDay=null,lastBriefingRequest=0,briefingPending=null;
  const berlinDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Berlin",year:"numeric",month:"2-digit",day:"2-digit"});
  const bulletinCodes=new Map([
   ...watch.map(s=>[s,s.split("-")[0]]),
@@ -822,8 +839,9 @@ function ready(){
  }
  function renderBriefing(available=true){
   const today=briefingToday();lastBriefingDay=today;
-  const box=section.querySelector("#scanBriefing"),status=box.querySelector("[role=status]");
-  const first=box.querySelector(".brief-list"), more=box.querySelector("details"),moreList=more.querySelector("ul");
+  if(!briefingBox)return;
+  const box=briefingBox,status=box.querySelector("[role=status]");
+  const list=box.querySelector(".brief-list");
   const rows=[];
   for(const item of briefingItems()){
    const source=sourceLink(item);
@@ -855,9 +873,7 @@ function ready(){
    }
    li.append(sources);rows.push(li);
   }
-  first.replaceChildren(...rows.slice(0,2));moreList.replaceChildren(...rows.slice(2));
-  more.hidden=rows.length<=2;
-  more.querySelector("summary").textContent="Weitere Meldungen ("+Math.max(0,rows.length-2)+")";
+  list.replaceChildren(...rows);
   if(!rows.length){status.textContent="Für heute liegt noch kein Marktbriefing vor.";return;}
   const updated=Date.parse(bulletin.updated_at),human=today.split("-").reverse().join(".");
   const clock=Number.isFinite(updated)&&updated<=Date.now()&&berlinDate.format(new Date(updated))===today?
@@ -910,7 +926,9 @@ function ready(){
    const m=matched.get(symbol), rvol=m?.h4?.rvol;
    const volText=Number.isFinite(rvol)&&rvol>0?' · RVOL '+nf(rvol,2)+'×':'';
    const quote=m?formatPrice(m.price)+' <span class="scanMicro">USDT</span>':'<span class="scanMicro">Kein bestätigter Kurs</span>';
-   return '<article class="scanCard" data-symbol="'+esc(symbol)+'" tabindex="-1"><div class="scan-header"><div><h3>'+esc(name)+'</h3><span class="scanMicro">'+esc(slug||symbol)+'</span></div><div class="scan-amount">'+quote+'</div></div>'+
+   const logo=window.TradingLabLive?.coinLogoSrc?.(symbol);
+   const icon=logo?'<img class="scanCoinIcon" alt="" width="24" height="24" src="'+esc(logo)+'">':"";
+   return '<article class="scanCard" data-symbol="'+esc(symbol)+'" tabindex="-1"><div class="scan-header"><div class="scanIdentity">'+icon+'<div><h3>'+esc(name)+'</h3><span class="scanMicro">'+esc(slug||symbol)+'</span></div></div><div class="scan-amount">'+quote+'</div></div>'+
     '<div class="scan-split"><div><div class="scan-market-bias"></div>'+
     (m?'<div class="scanMicro">24 h '+esc(pct24(m.change24h))+esc(volText)+'</div>':'')+'</div>'+
     '<a class="scan-chart" target="_blank" rel="noopener noreferrer" href="https://bingx.com/en/perpetual/'+encodeURIComponent(slug||symbol)+'">Chart öffnen ↗</a></div></article>';
@@ -936,14 +954,12 @@ function ready(){
    // Publish a clearly labelled, fresh-enough CI snapshot first. It is never
    // called live and cannot silently replace a later verified live request.
    const livePending=json(liveUrl,48000).then(data=>({data})).catch(error=>({error}));
-   const [events,prepared,brief]=await Promise.all([
+   const [events,prepared]=await Promise.all([
     json(endpoint+"us_events.json").catch(()=>null),
     json(endpoint+"market_snapshot.json").catch(()=>null),
-    json(endpoint+"market_briefing.json").catch(()=>null)
+    refreshBriefing()
    ]);
-   const freshBrief=brief?.date===briefingToday()&&Array.isArray(brief.items)&&brief.items.length>0;
-   if(freshBrief)bulletin=brief;
-   renderBriefing(freshBrief);renderBulletins();renderContext(events);
+   renderContext(events);
    if(prepared?.status==="ok"&&prepared.analysis_mode==="closed_candles_only"&&isFresh(prepared.generated_at,35*60000)&&Array.isArray(prepared.markets)){
     render(prepared,false);cached=true;
    }
@@ -963,11 +979,32 @@ function ready(){
    if(pendingFocus){const symbol=pendingFocus;pendingFocus=null;focusMarketCard(symbol);}
   }
  }
+ function refreshBriefing(){
+  if(briefingPending)return briefingPending;
+  lastBriefingRequest=Date.now();
+  const button=briefingBox?.querySelector("#briefingRefresh");
+  if(button)button.disabled=true;
+  briefingPending=json(endpoint+"market_briefing.json").catch(()=>null).then(brief=>{
+   const freshBrief=brief?.date===briefingToday()&&Array.isArray(brief.items)&&brief.items.length>0;
+   if(freshBrief)bulletin=brief;
+   renderBriefing(freshBrief);renderBulletins();
+  }).finally(()=>{
+   if(button)button.disabled=false;
+   briefingPending=null;
+  });
+  return briefingPending;
+ }
+ briefingBox?.querySelector("#briefingRefresh")?.addEventListener("click",refreshBriefing);
+ document.getElementById("labTab-briefing")?.addEventListener("click",()=>refreshVisible());
  document.getElementById("scanRefresh").addEventListener("click",()=>{refresh();refreshAuto(true)});
  function refreshVisible(retry=false){
-  if(document.hidden||host.hidden)return;
+  if(document.hidden||(host.hidden&&(!briefingHost||briefingHost.hidden)))return;
   const newDay=lastBriefingDay!==null&&lastBriefingDay!==briefingToday();
   if(newDay){renderBriefing(false);renderBulletins();}
+  if(host.hidden){
+   if(newDay||Date.now()-lastBriefingRequest>=15*60000)refreshBriefing();
+   return;
+  }
   if(newDay||(retry&&!previousMarkets.length)||Date.now()-lastRequest>=15*60000)refresh();
  }
  function focusMarketCard(symbol){
