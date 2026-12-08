@@ -267,7 +267,10 @@ class Dashboard(unittest.TestCase):
         expect(btc.locator('.zoneOrigin')).to_contain_text("Long-Orderblock · Kerzenöffnung")
         expect(btc.locator('.zoneOrigin time')).to_have_attribute("datetime","2026-12-06T20:00:00.000Z")
         expect(btc.locator('.zoneOrigin time')).to_have_text(re.compile(r"06\.12\.2026,?\s+21:00 Uhr"))
-        self.assertNotRegex(btc.inner_text(),r"99,7 bis 100,05|Details zum Orderblock|\b(?:H1|H4|M5)\b")
+        expect(btc.locator('.zoneOrigin .zoneFrame')).to_have_text('H4')
+        expect(btc.locator('.zoneFrame')).to_have_count(1)
+        expect(btc.locator('.zoneFrame')).to_have_attribute('aria-label','4-Stunden-Orderblock')
+        self.assertNotRegex(btc.inner_text(),r"99,7 bis 100,05|Details zum Orderblock|\b(?:H1|M5)\b")
         expect(btc.locator('.scan-amount')).to_contain_text("100,00 USDT")
         expect(box.locator("#scanAutoM5")).to_have_count(0)
         expect(box.locator('#scanGrid [data-symbol="NCSISP5002USD-USDT"] .scanZone')).to_contain_text("Kein klarer Orderblock")
@@ -302,6 +305,8 @@ class Dashboard(unittest.TestCase):
         self.page.route("**/live-market?m5=BTC-USDT&*",lambda route:route.fulfill(json=payload))
         self.page.reload()
         btc=self.page.locator('.scanCard[data-symbol="BTC-USDT"]')
+        expect(btc.locator('.zoneFrame')).to_have_text('H1')
+        expect(btc.locator('.zoneFrame')).to_have_attribute('aria-label','1-Stunden-Orderblock')
         expect(btc.locator('[data-m5-confirmation="confirmed"]')).to_contain_text("M5 bestätigt · neuer Orderblock mit FVG")
         expect(btc.locator('[data-m5-confirmation="confirmed"] time')).to_have_attribute("datetime","2026-12-07T11:50:00.000Z")
         btc.get_by_role("button",name="Reaktion ansehen").click()
@@ -719,6 +724,23 @@ class Dashboard(unittest.TestCase):
         self.assertGreaterEqual(len(by_topic),14)
         self.assertGreaterEqual(sum(len(v)==3 for v in by_topic.values()),4)
 
+    def test_scanner_coin_logos_match_ticker_and_load_locally(self):
+        from playwright.sync_api import expect
+        self.page.set_viewport_size({'width':320,'height':800})
+        scanner=self.page.locator('#marketScanner')
+        expect(scanner.locator('img.scanCoinIcon')).to_have_count(8)
+        expect(scanner.locator('.scanCard[data-symbol="NCCO1OILBRENT2USD-USDT"] img')).to_have_count(0)
+        for ticker in ('BTC','SOL','HYPE','ETH','XRP','ADA','ZEC','BNB'):
+            card=scanner.locator(f'.scanCard[data-symbol="{ticker}-USDT"]')
+            logo=card.locator('img.scanCoinIcon')
+            shared=self.page.locator(f'#labCryptoTicker .tickerCoin[data-symbol="{ticker}-USDT"] img').first
+            self.assertTrue(logo.get_attribute('src').startswith('data:image/png;base64,'))
+            self.assertEqual(logo.get_attribute('src'),shared.get_attribute('src'))
+            self.assertTrue(logo.evaluate('node=>node.complete&&node.naturalWidth>0'))
+            expect(card.get_by_text(f'{ticker}-USDT',exact=True)).to_be_visible()
+        self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
+        self.assertEqual(self.errors,[])
+
     def test_scanner_marks_only_recent_sourced_market_news(self):
         from datetime import datetime, timedelta
         from zoneinfo import ZoneInfo
@@ -788,7 +810,7 @@ class Dashboard(unittest.TestCase):
         expect(practice.get_by_text('Einstieg im M5:',exact=True)).to_be_visible()
         self.assertEqual(self.errors,[])
 
-    def test_briefing_before_scanner_cards_only_accepts_current_berlin_day(self):
+    def test_briefing_has_own_tab_and_only_accepts_current_berlin_day(self):
         from datetime import datetime, timezone
         from playwright.sync_api import expect
         self.page.clock.set_fixed_time(datetime(2026,12,7,22,55,tzinfo=timezone.utc))
@@ -814,9 +836,17 @@ class Dashboard(unittest.TestCase):
         self.page.route('**/market_briefing.json*',respond)
         self.page.reload()
         brief=self.page.get_by_role('region',name='Marktbriefing')
+        expect(brief).to_be_hidden()
+        tab=self.page.get_by_role('tab',name='Marktbriefing')
+        expect(tab).to_be_visible()
+        expect(tab).to_have_attribute('aria-controls','labView-briefing')
+        expect(self.page.locator('#marketScanner #scanBriefing')).to_have_count(0)
+        tab.click()
+        expect(tab).to_have_attribute('aria-selected','true')
         expect(brief).to_be_visible()
+        expect(self.page.locator('#marketScanner')).to_be_hidden()
         expect(brief.locator('.brief-item')).to_have_count(6)
-        expect(brief.locator('.brief-item:visible')).to_have_count(2)
+        expect(brief.locator('.brief-item:visible')).to_have_count(6)
         expect(brief.locator('.brief-thumb svg').first).to_be_visible()
         expect(brief.locator('.brief-item').first).to_have_attribute('data-category','crypto')
         expect(brief.locator('.brief-item').nth(1)).to_have_attribute('data-category','market')
@@ -829,26 +859,33 @@ class Dashboard(unittest.TestCase):
         expect(brief.get_by_role('link',name='Ungültig ↗')).to_have_count(0)
         self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
         expect(brief.locator('[role=status]')).to_have_text('07.12.2026 · 22:30 Uhr')
-        brief.get_by_text('Weitere Meldungen (4)').click()
+        expect(brief.locator('details')).to_have_count(0)
+        expect(brief.get_by_text('Weitere Meldungen',exact=False)).to_have_count(0)
+        for width in (320,1150):
+            self.page.set_viewport_size({'width':width,'height':800})
+            cards=brief.locator('.brief-item')
+            extents=cards.evaluate_all('cards=>cards.map(n=>{const r=n.getBoundingClientRect();return [r.top,r.bottom]})')
+            self.assertTrue(all(b[0]>=a[1] for a,b in zip(extents,extents[1:])))
+            self.assertTrue(self.page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'))
+        self.page.set_viewport_size({'width':320,'height':800})
         expect(brief.get_by_text('Belegter Fakt 6.')).to_be_visible()
         expect(brief.get_by_role('link').first).to_have_attribute('rel','noopener noreferrer')
-        self.assertTrue(self.page.evaluate(
-            "Boolean(document.querySelector('#scanBriefing').compareDocumentPosition(document.querySelector('#scanGrid')) & Node.DOCUMENT_POSITION_FOLLOWING)"))
-        expect(self.page.locator('#scanRefresh')).to_be_enabled()
+        expect(self.page.locator('#labView-briefing #scanBriefing')).to_have_count(1)
+        expect(self.page.locator('#briefingRefresh')).to_be_enabled()
         self.assertEqual(len(requests),1)
         self.page.get_by_role('tab',name='◇ Lernen').click()
         learn=self.page.locator('#labView-lernen')
         expect(learn.get_by_role('button',name='Marktbriefing')).to_have_count(0)
         expect(brief).to_be_hidden()
         self.assertEqual(len(requests),1)
-        self.page.get_by_role('tab',name='Markt-Scanner',exact=False).click()
-        expect(self.page.locator('#scanRefresh')).to_be_enabled()
+        tab.click()
+        expect(self.page.locator('#briefingRefresh')).to_be_enabled()
         failing=True
-        self.page.locator('#scanRefresh').click()
+        self.page.locator('#briefingRefresh').click()
         expect(brief.locator('[role=status]')).to_contain_text('Letzter Abruf fehlgeschlagen')
         expect(brief.locator('.brief-item')).to_have_count(6)
         failing=False
-        expect(self.page.locator('#scanRefresh')).to_be_enabled()
+        expect(self.page.locator('#briefingRefresh')).to_be_enabled()
         self.page.clock.set_fixed_time(datetime(2026,12,7,23,5,tzinfo=timezone.utc))
         self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         expect(brief.locator('.brief-item')).to_have_count(0)
