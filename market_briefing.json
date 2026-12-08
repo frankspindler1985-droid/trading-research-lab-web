@@ -1,6 +1,6 @@
 {
   "date": "2026-12-08",
-  "updated_at": "2026-12-08T08:17:37.854Z",
+  "updated_at": "2026-12-08T14:56:35.537Z",
   "items": [
     {
       "label": "Heute zählt, ob die Erholung trägt",
@@ -72,6 +72,16 @@
     }
   ],
   "extra_items": [
+    {
+      "label": "US-Produktivität stärker, Arbeitskosten je Einheit niedriger",
+      "category": "macro",
+      "stance": "offen",
+      "text": "Die US-Statistikbehörde hat die Produktivität außerhalb der Landwirtschaft stärker nach oben revidiert. Die Arbeitskosten je produzierter Einheit sanken gegenüber dem Vorquartal deutlicher als zunächst gemeldet. In der Industrie allein stiegen diese Kosten dagegen.",
+      "impact": "Niedrigere Arbeitskosten je Einheit können den Preisdruck dämpfen. Die Zahlen betreffen aber das vergangene Quartal, und die Industrie fällt aus dem Muster. Die Revision nimmt weder den Zinsentscheid noch die neuen Inflationszahlen vorweg.",
+      "watch": "Wenn die US-Anleiherenditen nach der Veröffentlichung nachgeben und Technologiewerte das nach dem regulären Börsenstart mittragen, würde das die Erholung stützen. Bleiben die Renditen hoch, hat die Revision das Tagesbild für Aktien und Krypto bisher nicht gedreht.",
+      "source_name": "US-Statistikbehörde · Revidierter Produktivitätsbericht",
+      "source_url": "https://www.bls.gov/news.release/prod2.nr0.htm"
+    },
     {
       "label": "Fed: Heute beginnt die Sitzung, morgen kommt der Entscheid",
       "category": "macro",
