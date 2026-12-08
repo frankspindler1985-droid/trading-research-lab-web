@@ -821,6 +821,8 @@ class Dashboard(unittest.TestCase):
               for i in range(1,7)]
         rows[0].update(category='crypto',metric='BTC +2 %',story_type='fact_check',
                        impact='Ein Kursanstieg allein ist kein bestätigter Markttrend.',
+                       watch='Achte darauf, ob Ether und Solana mitziehen. Wenn nicht, bleibt die Erholung fragil.',
+                       stance='fragil',
                        related_sources=[
                            {'source_name':'Originalbericht','source_url':'https://example.net/report'},
                            {'source_name':'Ungültig','source_url':'javascript:alert(1)'},
@@ -851,8 +853,11 @@ class Dashboard(unittest.TestCase):
         expect(brief.locator('.brief-item').first).to_have_attribute('data-category','crypto')
         expect(brief.locator('.brief-item').nth(1)).to_have_attribute('data-category','market')
         expect(brief.get_by_text('Krypto · Faktencheck')).to_be_visible()
-        expect(brief.get_by_text('BTC +2 %')).to_be_visible()
-        expect(brief.get_by_text('Für den Markt').first).to_be_visible()
+        expect(brief.get_by_text('BTC +2 %')).to_have_count(0)
+        expect(brief.locator('.brief-stance').first).to_have_text('Erholung fragil')
+        expect(brief.get_by_text('Achte darauf, ob Ether und Solana mitziehen. Wenn nicht, bleibt die Erholung fragil.')).to_be_visible()
+        expect(self.page.locator('#labCryptoTicker')).to_be_hidden()
+        expect(brief.get_by_text('So ordne ich das ein').first).to_be_visible()
         expect(brief.get_by_text('Ein Kursanstieg allein ist kein bestätigter Markttrend.')).to_be_visible()
         expect(brief.get_by_text('<b>Nicht als HTML rendern</b>',exact=False)).to_be_visible()
         expect(brief.get_by_role('link',name='Originalbericht ↗')).to_have_attribute('href','https://example.net/report')
