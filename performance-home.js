@@ -721,7 +721,9 @@ function ready(){
  #scanBriefing #briefingRefresh{font-size:12px;min-height:44px;white-space:nowrap}
  #scanBriefing .brief-status{margin:0 0 12px;color:#bacce3;font-size:12px}
  #scanBriefing .brief-list{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
- #scanBriefing .brief-item{--brief-accent:#a8c9ff;--brief-media:#233957;padding:12px;border:1px solid #405470;border-radius:12px;background:#172439;font-size:13px;line-height:1.55;min-width:0;overflow-wrap:anywhere}
+ #scanBriefing .brief-item{--brief-accent:#a8c9ff;--brief-media:#233957;padding:clamp(13px,3vw,20px);border:1px solid #405470;border-radius:12px;background:#172439;font-size:14px;line-height:1.6;min-width:0;overflow-wrap:anywhere}
+ #scanBriefing .brief-item[data-category="outlook"]{border-color:#5689a3;background:radial-gradient(ellipse at 0% 0%,#285169 0%,#1a344b 41%,#172439 80%)}
+ #scanBriefing .brief-item[data-category="outlook"] .brief-head h4{font-size:clamp(18px,4vw,25px);max-width:35ch}
  #scanBriefing .brief-item[data-category="crypto"]{--brief-accent:#ffd78c;--brief-media:#4b352d}
  #scanBriefing .brief-item[data-category="equities"]{--brief-accent:#9dd6ff;--brief-media:#203d60}
  #scanBriefing .brief-item[data-category="oil"]{--brief-accent:#a8ebd1;--brief-media:#20413f}
@@ -732,7 +734,12 @@ function ready(){
  #scanBriefing .brief-thumb svg{width:34px;height:34px}
  #scanBriefing .brief-meta{color:var(--brief-accent);font-size:10px;font-weight:750;letter-spacing:.075em;text-transform:uppercase;display:block}
  #scanBriefing .brief-head h4{margin:2px 0;color:#f2f7ff;font-size:15px;line-height:1.27}
- #scanBriefing .brief-metric{color:var(--brief-accent);font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+ #scanBriefing .brief-stance{display:inline-flex;align-items:center;margin-top:3px;padding:1px 8px;border:1px solid currentColor;border-radius:20px;color:var(--brief-accent);font-size:11px;line-height:1.65;font-weight:700}
+ #scanBriefing .brief-head h4{font-size:clamp(16px,3.8vw,20px);line-height:1.27}
+ #scanBriefing .brief-watch{border:1px solid #415d7c;border-radius:8px;padding:8px 10px;background:#192e45}
+ #scanBriefing .brief-watch b{display:block;color:#a8ccff;font-size:11px;margin-bottom:2px;letter-spacing:.045em}
+ #scanBriefing .brief-item .brief-copy{margin:11px 0 9px}
+ #scanBriefing .brief-item .brief-sources{margin-top:7px}
  #scanBriefing .brief-item p{margin:0 0 8px;color:#dfebff}
  #scanBriefing .brief-impact{border-left:2px solid var(--brief-accent);padding:6px 8px;background:#22334b;border-radius:0 7px 7px 0}
  #scanBriefing .brief-impact b{display:block;color:var(--brief-accent);font-size:11px;margin-bottom:2px}
@@ -837,6 +844,10 @@ function ready(){
   path.setAttribute("stroke","currentColor");path.setAttribute("stroke-width","1.65");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");
   svg.append(path);wrapper.append(svg);return wrapper;
  }
+ const briefStances=Object.freeze({
+  vorsichtig:"Vorsichtiger Grundton",fragil:"Erholung fragil",offen:"Richtung offen",
+  termine:"Termine im Fokus",stabilisiert:"Leichte Stabilisierung"
+ });
  function renderBriefing(available=true){
   const today=briefingToday();lastBriefingDay=today;
   if(!briefingBox)return;
@@ -853,15 +864,20 @@ function ready(){
    head.className="brief-head"; meta.className="brief-meta";
    meta.textContent=briefArt[category][0]+(item.story_type==="fact_check"?" · Faktencheck":"");
    label.textContent=item.label;title.append(meta,label);
-   if(typeof item.metric==="string"&&item.metric.trim()&&item.metric.length<=44){
-    const metric=document.createElement("span");metric.className="brief-metric";metric.textContent=item.metric;title.append(metric);
+   if(typeof item.stance==="string"&&Object.hasOwn(briefStances,item.stance)){
+    const stance=document.createElement("span");stance.className="brief-stance";stance.textContent=briefStances[item.stance];title.append(stance);
    }
    head.append(briefThumb(category),title);
-   body.textContent=item.text;li.append(head,body);
+   body.className="brief-copy";body.textContent=item.text;li.append(head,body);
    if(typeof item.impact==="string"&&item.impact.trim()&&item.impact.length<=260){
     const impact=document.createElement("p"),lead=document.createElement("b");
-    impact.className="brief-impact";lead.textContent=category==="outlook"?"Worauf es ankommt":"Für den Markt";
+    impact.className="brief-impact";lead.textContent="So ordne ich das ein";
     impact.append(lead,document.createTextNode(item.impact));li.append(impact);
+   }
+   if(typeof item.watch==="string"&&item.watch.trim()&&item.watch.length<=420){
+    const watchToday=document.createElement("p"),lead=document.createElement("b");
+    watchToday.className="brief-watch";lead.textContent="Worauf ich heute achte";
+    watchToday.append(lead,document.createTextNode(item.watch));li.append(watchToday);
    }
    const sources=document.createElement("div");sources.className="brief-sources";
    source.textContent=item.source_name+" ↗";sources.append(source);

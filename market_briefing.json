@@ -1,86 +1,92 @@
 {
   "date": "2026-12-08",
-  "updated_at": "2026-12-08T06:56:37.899Z",
+  "updated_at": "2026-12-08T08:17:37.854Z",
   "items": [
     {
-      "label": "Krypto · BTC erholt sich vom Nachttief",
+      "label": "Heute zählt, ob die Erholung trägt",
+      "category": "outlook",
+      "stance": "vorsichtig",
+      "text": "Bitcoin hat sich vom Nachttief gelöst, doch Ether und Solana bleiben deutlich schwächer. Auch am US-Aktienmarkt fehlt noch die Bestätigung aus dem regulären Handel. Gleichzeitig beginnt die Fed-Sitzung, der Entscheid fällt aber erst morgen.",
+      "impact": "Mein Tagesbild ist deshalb eher vorsichtig als klar abwärtsgerichtet. Die Erholung kann sich ausweiten, wenn mehr Märkte mitziehen. Werden die frühen Anstiege wieder abverkauft, wäre eine Fortsetzung des Drucks plausibler.",
+      "watch": "Bestätigen US-Technologiewerte den frühen Erholungsversuch nach Börsenstart, und ziehen Ether und Solana mit? Wenn nicht, bleibt ein grüner Bitcoin-Chart ein schwaches Signal für den Gesamtmarkt.",
+      "source_name": "BingX · Marktbewegung",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market",
+      "related_sources": [
+        {
+          "source_name": "Fed · Sitzungskalender",
+          "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
+        }
+      ]
+    },
+    {
+      "label": "Bitcoin stabilisiert sich, Altcoins hinken hinterher",
       "category": "crypto",
-      "metric": "BTC −1,49 % in 24 h",
-      "text": "BingX-Perpetuals, Abruf 07:56 MEZ: BTC 47.559 USDT (−1,49 % in 24 h), ETH −2,67 %, SOL −3,04 %, HYPE −5,28 %. XRP lag mit +0,27 % leicht im Plus.",
-      "impact": "Bitcoin hat sich vom Nachttief gelöst, aber ETH und SOL verlieren über 24 Stunden mehr als BTC. Eine Erholung über mehrere große Coins ist noch nicht erkennbar.",
-      "source_name": "BingX · Marktfeed",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market"
+      "stance": "fragil",
+      "text": "Bei Bitcoin haben sich die geschlossenen Stundenkerzen vom Nachttief nach oben gearbeitet. Ether und Solana stehen im Vergleich zum Vortag weiter stärker unter Druck; auch Hyperliquid und Zcash zeigen keine breite Entlastung.",
+      "impact": "Solange vor allem Bitcoin hält, spricht das eher für eine Stabilisierung als für eine bestätigte Trendwende im Kryptomarkt. Ein stärkerer Bitcoin allein verbessert das Bild für die Altcoins noch nicht.",
+      "watch": "Ein Stundenschluss über dem bisherigen Tageshoch wäre überzeugender, wenn Ether und Solana gleichzeitig Stärke zeigen. Rutscht Bitcoin zurück unter das Nachttief, wäre die Erholung fürs Erste widerlegt. Dazwischen bleibt die Richtung offen.",
+      "source_name": "BingX · Bitcoin-Stundenkerzen",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
+      "related_sources": [
+        {
+          "source_name": "BingX · Vergleich der Coins",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market"
+        }
+      ]
     },
     {
-      "label": "US-Aktien · Tech verliert stärker",
+      "label": "US-Aktien: Erst der Börsenstart liefert die Bestätigung",
       "category": "equities",
-      "metric": "Nasdaq-100 −1,64 %",
-      "text": "US-Kassaschluss am 7.12. um 22:00 MEZ: S&P 500 bei 7.222,54 Punkten (−1,02 %), Nasdaq-100 bei 26.454,18 (−1,64 %), jeweils gegenüber Freitagsschluss.",
-      "impact": "Die Verluste waren im Nasdaq-100 größer als im breiten S&P 500. Das ist der letzte US-Kassaschluss, kein Kurs der BingX-Kontrakte oder der heutigen US-Sitzung.",
-      "source_name": "FRED · S&P Dow Jones Indices",
-      "source_url": "https://fred.stlouisfed.org/series/SP500",
+      "stance": "offen",
+      "text": "Am letzten US-Börsentag fiel der technologielastige Nasdaq stärker als der breite US-Markt. Heute Morgen hat sich der BingX-Kontrakt auf den breiten US-Index von den tieferen Ständen erholt. Der reguläre US-Handel hat noch nicht begonnen.",
+      "impact": "Vor der US-Eröffnung ist das ein Erholungsversuch im Kontrakt, keine bestätigte Trendwende bei den Aktien. Wenn Tech beim Handelsstart weiter zurückbleibt, kann die frühe Stärke im breiteren Markt schnell wieder nachlassen.",
+      "watch": "Hält der Markt die erste Rücksetzerphase nach der US-Eröffnung, und zieht der Nasdaq mit? Dann bekommt die Erholung mehr Gewicht. Werden die frühen Gewinne sofort abgegeben, bleibt der Abwärtsdruck im Vordergrund.",
+      "source_name": "Nasdaq · letzter Börsenschluss über FRED",
+      "source_url": "https://fred.stlouisfed.org/series/NASDAQ100",
       "related_sources": [
         {
-          "source_name": "FRED · Nasdaq-100",
-          "source_url": "https://fred.stlouisfed.org/series/NASDAQ100"
+          "source_name": "Breiter US-Aktienindex · FRED",
+          "source_url": "https://fred.stlouisfed.org/series/SP500"
+        },
+        {
+          "source_name": "BingX · US-Indexkontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1"
         }
       ]
     },
     {
-      "label": "Brent · Neuer EIA-Ausblick steht an",
+      "label": "Brent: Der Energiebericht ist heute der wichtigere Impuls",
       "category": "oil",
-      "metric": "EIA heute ab ca. 18:00 MEZ",
-      "text": "Der BingX-Brent-Kontrakt schloss die Stunde am 8.12. um 07:00 MEZ bei 89,18 USDT, nach 90,24 USDT gestern um 19:00 MEZ (−1,17 %). Der EIA-Energieausblick wird heute normalerweise zwischen 18:00 und 18:15 MEZ veröffentlicht.",
-      "impact": "Wichtig sind Änderungen beim erwarteten Angebot und bei den weltweiten Lagerbeständen. Der Kursvergleich allein erklärt den Rückgang nicht; er ist kein Brent-Spotpreis.",
-      "source_name": "BingX · Brent-Stundenkerzen",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1",
+      "stance": "termine",
+      "text": "Der bei BingX gehandelte Brent-Kontrakt hat einen Teil seiner frühen Verluste aufgeholt, liegt im Tagesvergleich aber noch im Minus. Der neue Energieausblick der US-Energiebehörde steht heute Abend an und ist noch nicht veröffentlicht.",
+      "impact": "Für die Richtung zählen Änderungen beim erwarteten Angebot und bei den weltweiten Lagern. Knappere Versorgung als bisher erwartet könnte Öl stützen; mehr verfügbares Angebot oder wachsende Lager könnten Druck machen.",
+      "watch": "Vergleiche den neuen Ausblick mit dem vorherigen und achte darauf, ob der Kurs die erste Reaktion hält. Eine kurze Bewegung in beide Richtungen direkt nach der Veröffentlichung sagt weniger aus als der anschließende Verlauf.",
+      "source_name": "EIA · Veröffentlichungstermin",
+      "source_url": "https://www.eia.gov/outlooks/steo/release_schedule.php",
       "related_sources": [
         {
-          "source_name": "EIA · Veröffentlichungstermin",
-          "source_url": "https://www.eia.gov/outlooks/steo/release_schedule.php"
-        }
-      ]
-    },
-    {
-      "label": "US-Makro · Fed-Sitzung beginnt",
-      "category": "macro",
-      "metric": "Zinsentscheid Mi. 20:00 MEZ",
-      "text": "Die Fed tagt am 8. und 9.12. Der Zinsentscheid ist am Mittwoch um 20:00 MEZ angesetzt, die Pressekonferenz um 20:30. Die US-Verbraucherpreise für November folgen am Donnerstag um 14:30 MEZ.",
-      "impact": "Neben dem Zinsentscheid zählt, was die Fed zum weiteren Zinskurs sagt. Die Inflationszahlen am Folgetag können die Zinserwartungen erneut verändern.",
-      "source_name": "Federal Reserve · Dezemberkalender",
-      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm",
-      "related_sources": [
-        {
-          "source_name": "BLS · Verbraucherpreise",
-          "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm"
+          "source_name": "BingX · Brent-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1"
         }
       ]
     }
   ],
   "extra_items": [
     {
-      "label": "XRP · Quantensicherheit im Testnetz",
-      "category": "crypto",
-      "metric": "Testnetz, kein Mainnet-Update",
-      "text": "Die XRP Ledger Foundation dokumentiert Tests quantenresistenter Signaturen auf ihrem AlphaNet-Testnetz. CoinDesk berichtete darüber am 7.12.; der Test ist kein Update des öffentlichen XRP-Hauptnetzes.",
-      "impact": "Relevant für die technische Entwicklung von XRP, aber kein Beleg dafür, dass Bitcoin geknackt wurde oder dass der Test eine Kursbewegung verursacht hat.",
-      "source_name": "XRP Ledger Foundation · AlphaNet-Test",
-      "source_url": "https://pages.xrpl.foundation/quantum-migration/",
+      "label": "Fed: Heute beginnt die Sitzung, morgen kommt der Entscheid",
+      "category": "macro",
+      "stance": "termine",
+      "text": "Die Fed beginnt heute mit ihrer Sitzung. Der Zinsentscheid und die Pressekonferenz sind morgen Abend angesetzt. Die US-Verbraucherpreise folgen am Donnerstag. Das sind anstehende Ereignisse, keine bereits veröffentlichten Ergebnisse.",
+      "impact": "Entscheidend ist nicht nur der Zinsbeschluss, sondern auch, was die Fed über ihren weiteren Kurs sagt. Ein unerwartet strenger Ton könnte Tech und Krypto belasten; ein gelassenerer Ausblick könnte eine Erholung unterstützen.",
+      "watch": "Heute trenne ich beobachtete Marktbewegungen von Spekulationen über die Fed. Erst wenn etwas tatsächlich veröffentlicht ist, lässt sich beurteilen, ob es die Zinserwartungen und damit das Tagesbild verändert.",
+      "source_name": "Federal Reserve · Sitzung und Pressekonferenz",
+      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm",
       "related_sources": [
         {
-          "source_name": "CoinDesk · Originalbericht",
-          "source_url": "https://www.coindesk.com/tech/2026/12/07/xrp-ledger-tests-quantum-safe-security-without-restarting-its-network"
+          "source_name": "US-Statistikbehörde · Verbraucherpreise",
+          "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm"
         }
       ]
-    },
-    {
-      "label": "Bitcoin · Zwei Szenarien zur Nachtspanne",
-      "category": "outlook",
-      "metric": "46.535–48.056 USDT",
-      "text": "Aus geschlossenen BingX-Stundenkerzen seit Mitternacht bis 07:00 MEZ am 8.12.: Tief rund 46.535 USDT, Hoch 48.056 USDT. Der letzte Stundenschluss lag bei 47.529,5 USDT.",
-      "impact": "Einschätzung: Ein Stundenschluss über 48.056 USDT, begleitet von stärkeren ETH- und SOL-Kursen, würde die Erholung stützen. Unter 46.535 USDT würde weiterer Verkaufsdruck plausibler. Dazwischen bleibt die Nachtspanne intakt.",
-      "source_name": "BingX · BTC/USDT-Stundenkerzen",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1"
     }
   ]
 }
