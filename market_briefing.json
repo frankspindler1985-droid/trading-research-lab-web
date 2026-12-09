@@ -1,100 +1,94 @@
 {
-  "date": "2026-12-08",
-  "updated_at": "2026-12-08T18:57:54.981Z",
+  "date": "2026-12-09",
+  "updated_at": "2026-12-09T07:05:51.850Z",
   "items": [
     {
-      "label": "Die Erholung läuft, aber der Fed-Entscheid steht noch aus",
+      "label": "Vor der Fed: Bitcoin erholt sich, US-Tech bleibt schwach",
       "category": "outlook",
       "stance": "vorsichtig",
-      "text": "Bitcoin fiel am Nachmittag unter sein Nachttief und drehte danach wieder nach oben. Auch die BingX-Kontrakte auf S&P 500 und Nasdaq 100 erholten sich von ihren Nachmittagstiefs. Der Fed-Entscheid steht erst morgen an.",
-      "impact": "Nach dem Rücksetzer ist die Gegenbewegung nicht mehr auf Bitcoin beschränkt. Für eine Trendwende reicht das aber noch nicht: Entscheidend ist, ob der Markt die Erholung über mehrere Stunden verteidigt.",
-      "watch": "Ein Stundenschluss von Bitcoin über dem Mittagshoch, begleitet von Stärke bei Ether und den US-Indexkontrakten, würde die Erholung stützen. Fällt Bitcoin per Stundenschluss unter das Nachmittagstief, wäre das ein Zeichen für erneuten Druck.",
+      "text": "Bitcoin hat den nächtlichen Rücksetzer bis zum Stundenschluss um 08:00 Uhr deutscher Zeit weitgehend aufgeholt. Ether, Solana und die BingX-Kontrakte auf die großen US-Indizes lagen noch unter ihrem Mitternachtsstand. Der Fed-Entscheid folgt am Abend.",
+      "impact": "Die Erholung trägt bisher vor allem Bitcoin. Solange die anderen Coins und US-Tech nicht mitziehen, ist das für mich eher eine Gegenbewegung als ein breiter Richtungswechsel.",
+      "watch": "Ein Bitcoin-Stundenschluss über dem Nachthoch wäre überzeugender, wenn Ether und Solana gleichzeitig ihr frühes Hoch zurückholen. Ein Stundenschluss unter dem Nachttief würde dagegen für erneuten Druck sprechen.",
       "source_name": "BingX · Bitcoin-Stundenkerzen",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
       "related_sources": [
         {
-          "source_name": "Fed · Sitzungskalender",
+          "source_name": "BingX · Ether-Stundenkerzen",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=ETH-USDT&htf=1"
+        },
+        {
+          "source_name": "Federal Reserve · Sitzung und Pressekonferenz",
           "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
         }
       ]
     },
     {
-      "label": "Krypto: Solana und Zcash holen auf, Ether bleibt zurück",
+      "label": "Krypto: Solana hält sich besser als Ether",
       "category": "crypto",
       "stance": "fragil",
-      "text": "Bitcoin hat sich nach seinem neuen Nachmittagstief erholt. Im späten BingX-Vergleich lagen Solana, Hyperliquid und Zcash im rollierenden Tagesvergleich im Plus, nachdem sie morgens noch im Minus standen. Ether blieb im Minus.",
-      "impact": "Die Gegenbewegung ist breiter als am Morgen. Dass Ether weiter zurückbleibt, spricht aber dagegen, schon von einer einheitlichen Trendwende im Kryptomarkt auszugehen.",
-      "watch": "Hält Solana seine relative Stärke, auch wenn Bitcoin kurz zurücksetzt? Wenn Ether zusätzlich aufholt, hätte die Erholung mehr Rückhalt. Drehen die stärkeren Coins gleichzeitig wieder nach unten, spricht das eher für eine kurze Gegenbewegung.",
-      "source_name": "BingX · Bitcoin-Stundenkerzen",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
+      "text": "Solana und Ether fielen in der Nacht zeitgleich zurück. Beide erholten sich zunächst von ihren Tiefs, doch Ether gab mehr von dieser Erholung wieder ab und lag um 08:00 Uhr auch stärker unter seinem Mitternachtsstand als Solana.",
+      "impact": "Solana hält sich im direkten Vergleich besser, ist aber noch nicht zurück auf dem Niveau vor dem Rücksetzer. Das ist relative Stärke, kein eigenständiges Aufwärtssignal.",
+      "watch": "Entscheidend ist, ob der nächste Anlauf bei beiden Coins über das Hoch der ersten Erholung nach dem Nachttief führt. Bleibt Ether darunter, fehlt der Bewegung weiter Breite.",
+      "source_name": "BingX · Solana-Stundenkerzen",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=SOL-USDT&htf=1",
       "related_sources": [
         {
-          "source_name": "BingX · Vergleich der Coins",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market"
+          "source_name": "BingX · Ether-Stundenkerzen",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=ETH-USDT&htf=1"
         }
       ]
     },
     {
-      "label": "US-Indexkontrakte erholen sich nach dem Rücksetzer",
+      "label": "US-Indizes: Nasdaq-Kontrakt hinkt dem S&P 500 hinterher",
       "category": "equities",
-      "stance": "offen",
-      "text": "Der frühe Anstieg hielt zunächst nicht: Die BingX-Kontrakte auf den S&P 500 und den Nasdaq 100 fielen am Nachmittag zurück und erholten sich dann bis zum Stundenschluss um 19:00 Uhr deutscher Zeit. Das sind Kontrakte, keine Kurse der Kassaindizes.",
-      "impact": "Dass beide Kontrakte wieder steigen, gibt der Erholung mehr Gewicht. Beide lagen zum beobachteten Stundenschluss aber noch unter ihren Tageshochs.",
-      "watch": "Wenn S&P-500- und Nasdaq-100-Kontrakt ihre jeweiligen Tageshochs per Stundenschluss überwinden, stützt das die Erholung. Ein Bruch der Nachmittagstiefs in beiden Reihen würde den Eindruck umkehren.",
-      "source_name": "BingX · S&P-500-Kontrakt",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1",
+      "stance": "vorsichtig",
+      "text": "Die BingX-Kontrakte auf den S&P 500 und den Nasdaq 100 gaben seit Mitternacht nach. Der Nasdaq-100-Kontrakt verlor stärker, und beide lagen um 08:00 Uhr nahe ihren Nachttiefs. Das sind die handelbaren BingX-Kontrakte, nicht die US-Kassaindizes.",
+      "impact": "Ein stärkerer Rücksetzer bei US-Tech passt zu einem vorsichtigen Marktbild. Vor der US-Kassaeröffnung zeigt er aber nicht, wie breit US-Aktien tatsächlich unter Druck stehen.",
+      "watch": "Nach der US-Eröffnung ist die gemeinsame Reaktion wichtiger als ein kurzer Ausschlag: Holen beide ihre Zwischenhochs nach Mitternacht zurück, wäre das ein Zeichen für Stabilisierung. Neue Tiefs in beiden Reihen sprächen dagegen.",
+      "source_name": "BingX · Nasdaq-100-Kontrakt",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1",
       "related_sources": [
         {
-          "source_name": "BingX · Nasdaq-100-Kontrakt",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1"
+          "source_name": "BingX · S&P-500-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1"
         }
       ]
     },
     {
-      "label": "Brent: US-Energiebehörde senkt ihren Preisausblick",
+      "label": "Brent: Früher Anstieg verpufft vor den US-Lagerdaten",
       "category": "oil",
-      "stance": "offen",
-      "text": "Die US-Energiebehörde EIA erwartet für Dezember einen niedrigeren Brent-Spotpreis als in ihrer November-Prognose. Auch den Ausblick für das kommende Jahr senkt sie leicht. Die weltweiten Lager sollen weiter wachsen, aber im ersten Halbjahr etwas langsamer als zuletzt angenommen.",
-      "impact": "Der erwartete Lageraufbau kann Brent mittelfristig belasten. Störungen bei den Lieferungen aus dem Nahen Osten bleiben ein Gegenrisiko. Das ist ein Ausblick für den Spotmarkt, keine Aussage zum aktuellen BingX-Kurs.",
-      "watch": "Der separate US-Wochenlagerbericht folgt morgen um 16:30 Uhr deutscher Zeit. Ein überraschend großer Lageraufbau könnte Brent belasten; ein stärkerer Abbau als erwartet könnte Öl stützen.",
-      "source_name": "EIA · Dezember-Ausblick für den globalen Ölmarkt",
-      "source_url": "https://www.eia.gov/outlooks/steo/report/global_oil.php",
+      "stance": "termine",
+      "text": "Der Brent-Kontrakt auf BingX gab seinen frühen Anstieg wieder ab und schloss um 08:00 Uhr nahe seinem bisherigen Tagestief. Um 16:30 Uhr deutscher Zeit folgen die US-Wochenlagerdaten. Ergebnisse liegen noch nicht vor.",
+      "impact": "Die EIA erwartet in ihrem Dezember-Ausblick weiter wachsende weltweite Lager, aber einen langsameren Aufbau als zuletzt angenommen. Das ist ein längerfristiges Szenario, keine Erklärung für den heutigen Kursrücksetzer.",
+      "watch": "Ein unerwarteter Abbau der US-Rohölvorräte könnte Brent stützen. Ob der Markt das aufgreift, zeigt sich daran, ob der Kontrakt sein frühes Hoch zurückerobert. Ein Lageraufbau und neue Tiefs würden eher für Druck sprechen.",
+      "source_name": "BingX · Brent-Kontrakt",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1",
       "related_sources": [
-        {
-          "source_name": "EIA · Vergleich zur November-Prognose",
-          "source_url": "https://www.eia.gov/outlooks/steo/pdf/compare.pdf"
-        },
         {
           "source_name": "EIA · Termin der US-Wochenlagerdaten",
           "source_url": "https://www.eia.gov/petroleum/supply/weekly/schedule.php"
+        },
+        {
+          "source_name": "EIA · Vergleich zur November-Prognose",
+          "source_url": "https://www.eia.gov/outlooks/steo/pdf/compare.pdf"
         }
       ]
     }
   ],
   "extra_items": [
     {
-      "label": "US-Produktivität stärker, Arbeitskosten je Einheit niedriger",
-      "category": "macro",
-      "stance": "offen",
-      "text": "Die US-Statistikbehörde hat die Produktivität außerhalb der Landwirtschaft stärker nach oben revidiert. Die Arbeitskosten je produzierter Einheit sanken gegenüber dem Vorquartal deutlicher als zunächst gemeldet. In der Industrie allein stiegen diese Kosten dagegen.",
-      "impact": "Niedrigere Arbeitskosten je Einheit können den Preisdruck dämpfen. Die Zahlen betreffen aber das vergangene Quartal, und die Industrie fällt aus dem Muster. Die Revision nimmt weder den Zinsentscheid noch die neuen Inflationszahlen vorweg.",
-      "watch": "Wenn die US-Anleiherenditen nachgeben und Technologiewerte zulegen, würde das die Erholung stützen. Bleiben die Renditen hoch, ist die Produktivitätsrevision für sich genommen kein überzeugendes Signal für Aktien oder Krypto.",
-      "source_name": "US-Statistikbehörde · Revidierter Produktivitätsbericht",
-      "source_url": "https://www.bls.gov/news.release/prod2.nr0.htm"
-    },
-    {
-      "label": "Fed: Heute beginnt die Sitzung, morgen kommt der Entscheid",
+      "label": "Fed heute Abend: Der Ausblick zählt ebenso wie der Zins",
       "category": "macro",
       "stance": "termine",
-      "text": "Die Fed beginnt heute mit ihrer Sitzung. Der Zinsentscheid und die Pressekonferenz sind morgen Abend angesetzt. Die US-Verbraucherpreise folgen am Donnerstag. Das sind anstehende Ereignisse, keine bereits veröffentlichten Ergebnisse.",
-      "impact": "Entscheidend ist nicht nur der Zinsbeschluss, sondern auch, was die Fed über ihren weiteren Kurs sagt. Ein unerwartet strenger Ton könnte Tech und Krypto belasten; ein gelassenerer Ausblick könnte eine Erholung unterstützen.",
-      "watch": "Heute trenne ich beobachtete Marktbewegungen von Spekulationen über die Fed. Erst wenn etwas tatsächlich veröffentlicht ist, lässt sich beurteilen, ob es die Zinserwartungen und damit das Tagesbild verändert.",
+      "text": "Die US-Notenbank veröffentlicht ihren Zinsentscheid um 20:00 Uhr deutscher Zeit. Die Pressekonferenz beginnt um 20:30 Uhr. Morgen um 14:30 Uhr folgen die US-Verbraucherpreise.",
+      "impact": "Ein strengerer Ausblick als erwartet kann die Renditen und den Dollar stützen und damit Tech und Krypto belasten. Eine weniger strenge Botschaft könnte den Druck mindern. Beides sind Szenarien, kein vorweggenommenes Ergebnis.",
+      "watch": "Die erste Kursbewegung nach dem Beschluss muss nicht halten. Aussagekräftiger ist, ob Dollar und US-Anleiherenditen auch nach der Pressekonferenz dieselbe Richtung zeigen und ob Aktien und Krypto entsprechend reagieren.",
       "source_name": "Federal Reserve · Sitzung und Pressekonferenz",
       "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm",
       "related_sources": [
         {
           "source_name": "US-Statistikbehörde · Verbraucherpreise",
-          "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm"
+          "source_url": "https://www.bls.gov/schedule/news_release/cpi.htm"
         }
       ]
     }
