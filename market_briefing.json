@@ -1,14 +1,14 @@
 {
   "date": "2026-12-09",
-  "updated_at": "2026-12-09T10:56:35.137Z",
+  "updated_at": "2026-12-09T14:58:17.640Z",
   "items": [
     {
-      "label": "Vor der Fed: Bitcoin über dem Nachthoch, US-Tech zieht nicht mit",
+      "label": "Vor der Fed: Die Erholung erreicht auch US-Tech",
       "category": "outlook",
-      "stance": "vorsichtig",
-      "text": "Bitcoin hat sein Nachthoch im Lauf des Vormittags übertroffen und schloss um 11:00 Uhr deutscher Zeit weiter darüber. Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 lagen dagegen weiterhin unter ihrem Mitternachtsstand.",
-      "impact": "Die Erholung bei Bitcoin hat sich gefestigt, aber nicht auf alle Märkte übertragen. Die Schwäche der Indexkontrakte macht einen allgemeinen Richtungswechsel vor der Fed weniger überzeugend.",
-      "watch": "Ein Stundenschluss über dem neuen Vormittagshoch wäre überzeugender, wenn Ether und Solana wieder über ihre Nachthochs schließen. Fällt Bitcoin per Stundenschluss unter sein altes Nachthoch zurück, spricht das gegen einen dauerhaften Ausbruch.",
+      "stance": "fragil",
+      "text": "Bitcoin notierte am Nachmittag deutlich über seinem Vormittagshoch. Ether und Solana zogen mit. Nach der US-Eröffnung lagen auch die BingX-Kontrakte auf S&P 500 und Nasdaq 100 wieder über ihrem Stand von Mitternacht (15:55 Uhr MEZ).",
+      "impact": "Anders als am Vormittag steigt nicht mehr nur Bitcoin. Die breitere Beteiligung macht die Erholung überzeugender, sagt aber noch nichts darüber aus, ob sie den Fed-Entscheid übersteht.",
+      "watch": "Ein Stundenschluss über dem Hoch vor der US-Eröffnung, bestätigt von Ether und Solana, würde die Erholung stützen. Fällt Bitcoin per Stundenschluss unter dieses Hoch zurück und geben die Indexkontrakte ihre Eröffnungsgewinne ab, spricht das gegen einen dauerhaften Ausbruch.",
       "source_name": "BingX · Bitcoin-Stundenkerzen",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
       "related_sources": [
@@ -23,12 +23,12 @@
       ]
     },
     {
-      "label": "Ether und Solana holen auf, geben einen Teil aber wieder ab",
+      "label": "Ether und Solana machen den Rücksetzer wett",
       "category": "crypto",
-      "stance": "fragil",
-      "text": "Ether und Solana schlossen zunächst beide über ihrem jeweiligen Nachthoch. Bis zum Stundenschluss um 11:00 Uhr deutscher Zeit fielen sie wieder unter diese Marken, lagen aber noch knapp über ihrem Mitternachtsstand.",
-      "impact": "Der Aufschwung war vorübergehend breiter als am frühen Morgen. Dass beide ihr altes Nachthoch wieder abgaben, mahnt aber zur Vorsicht, selbst wenn Bitcoin darüber bleibt.",
-      "watch": "Schließen beide wieder über ihrem jeweiligen Nachthoch, gewinnt die Erholung an Breite. Bleiben sie darunter, bleibt Bitcoin der stärkere Teil der Bewegung.",
+      "stance": "stabilisiert",
+      "text": "Ether und Solana lagen um 11:00 Uhr deutscher Zeit noch unter ihren Nachthochs. Seitdem haben beide diese Marken zurückerobert und übertrafen bis 15:55 Uhr auch ihre Vormittagshochs.",
+      "impact": "Dass beide mitziehen, ist ein deutlicher Unterschied zum Vormittag. Der gemeinsame Anstieg ist beobachtbar; ein konkreter Auslöser ist dadurch nicht belegt.",
+      "watch": "Halten Ether und Solana bei einem Rücksetzer über ihren Vormittagshochs, bleibt die Bewegung breiter aufgestellt. Fallen beide wieder darunter, fehlt Bitcoin ein Teil dieser Bestätigung.",
       "source_name": "BingX · Solana-Stundenkerzen",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=SOL-USDT&htf=1",
       "related_sources": [
@@ -39,12 +39,12 @@
       ]
     },
     {
-      "label": "US-Indizes: Nasdaq-Kontrakt hinkt dem S&P 500 hinterher",
+      "label": "US-Eröffnung: S&P 500 und Nasdaq drehen ins Plus",
       "category": "equities",
-      "stance": "vorsichtig",
-      "text": "Die BingX-Kontrakte auf den S&P 500 und den Nasdaq 100 gaben seit Mitternacht nach. Der Nasdaq-100-Kontrakt verlor stärker, und beide lagen um 08:00 Uhr nahe ihren Nachttiefs. Das sind die handelbaren BingX-Kontrakte, nicht die US-Kassaindizes.",
-      "impact": "Ein stärkerer Rücksetzer bei US-Tech passt zu einem vorsichtigen Marktbild. Vor der US-Kassaeröffnung zeigt er aber nicht, wie breit US-Aktien tatsächlich unter Druck stehen.",
-      "watch": "Nach der US-Eröffnung ist die gemeinsame Reaktion wichtiger als ein kurzer Ausschlag: Holen beide ihre Zwischenhochs nach Mitternacht zurück, wäre das ein Zeichen für Stabilisierung. Neue Tiefs in beiden Reihen sprächen dagegen.",
+      "stance": "offen",
+      "text": "Beide BingX-Indexkontrakte lagen nach ihrem schwachen Vormittag um 15:30 Uhr noch unter dem Berliner Mitternachtsstand. Um 15:55 Uhr lagen beide darüber. Das sind die handelbaren BingX-Kontrakte, nicht die US-Kassaindizes.",
+      "impact": "Der Umschwung ist in beiden Kontrakten sichtbar. Die erste halbe Stunde sagt vor dem Fed-Entscheid aber noch wenig darüber aus, ob die Erholung hält.",
+      "watch": "Bleiben beide Reihen über ihrem Stand vor der US-Eröffnung, wäre das ein Zeichen für Stabilisierung. Geben beide die Eröffnungsbewegung wieder ab, war der Anstieg bislang nur von kurzer Dauer.",
       "source_name": "BingX · Nasdaq-100-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1",
       "related_sources": [
@@ -55,12 +55,12 @@
       ]
     },
     {
-      "label": "Brent: Zweiter Anstieg scheitert vor den US-Lagerdaten",
+      "label": "Brent testet das Vormittagshoch vor den Lagerdaten",
       "category": "oil",
       "stance": "termine",
-      "text": "Der Brent-Kontrakt auf BingX stieg nach 08:00 Uhr zunächst über sein frühes Hoch, fiel aber wieder zurück und erreichte ein neues Tagestief. Um 16:30 Uhr deutscher Zeit folgen die US-Wochenlagerdaten. Ergebnisse liegen noch nicht vor.",
+      "text": "Der Brent-Kontrakt auf BingX erholte sich vom Mittagstief. Nach der US-Eröffnung stieg er kurz über das Vormittagshoch, lag um 15:55 Uhr aber wieder darunter. Der US-Wochenlagerbericht ist für 16:30 Uhr deutscher Zeit angesetzt. Ergebnisse liegen noch nicht vor.",
       "impact": "Die EIA erwartet in ihrem Dezember-Ausblick weiter wachsende weltweite Lager, aber einen langsameren Aufbau als zuletzt angenommen. Das ist ein längerfristiges Szenario, keine Erklärung für den heutigen Kursrücksetzer.",
-      "watch": "Ob der Lagerbericht Brent stützt, zeigt sich daran, ob der Kontrakt sein Vormittagshoch zurückerobert. Ein tieferer Stundenschluss nach dem Bericht spräche eher für anhaltenden Druck als für eine bloße kurze Reaktion.",
+      "watch": "Ein Stundenschluss über dem Vormittagshoch nach dem Bericht wäre aussagekräftiger als der kurze Anstieg davor. Ein Rückfall Richtung Mittagstief würde dem Erholungsszenario widersprechen.",
       "source_name": "BingX · Brent-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1",
       "related_sources": [
