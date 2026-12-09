@@ -1,20 +1,20 @@
 {
   "date": "2026-12-09",
-  "updated_at": "2026-12-09T07:05:51.850Z",
+  "updated_at": "2026-12-09T10:56:35.137Z",
   "items": [
     {
-      "label": "Vor der Fed: Bitcoin erholt sich, US-Tech bleibt schwach",
+      "label": "Vor der Fed: Bitcoin über dem Nachthoch, US-Tech zieht nicht mit",
       "category": "outlook",
       "stance": "vorsichtig",
-      "text": "Bitcoin hat den nächtlichen Rücksetzer bis zum Stundenschluss um 08:00 Uhr deutscher Zeit weitgehend aufgeholt. Ether, Solana und die BingX-Kontrakte auf die großen US-Indizes lagen noch unter ihrem Mitternachtsstand. Der Fed-Entscheid folgt am Abend.",
-      "impact": "Die Erholung trägt bisher vor allem Bitcoin. Solange die anderen Coins und US-Tech nicht mitziehen, ist das für mich eher eine Gegenbewegung als ein breiter Richtungswechsel.",
-      "watch": "Ein Bitcoin-Stundenschluss über dem Nachthoch wäre überzeugender, wenn Ether und Solana gleichzeitig ihr frühes Hoch zurückholen. Ein Stundenschluss unter dem Nachttief würde dagegen für erneuten Druck sprechen.",
+      "text": "Bitcoin hat sein Nachthoch im Lauf des Vormittags übertroffen und schloss um 11:00 Uhr deutscher Zeit weiter darüber. Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 lagen dagegen weiterhin unter ihrem Mitternachtsstand.",
+      "impact": "Die Erholung bei Bitcoin hat sich gefestigt, aber nicht auf alle Märkte übertragen. Die Schwäche der Indexkontrakte macht einen allgemeinen Richtungswechsel vor der Fed weniger überzeugend.",
+      "watch": "Ein Stundenschluss über dem neuen Vormittagshoch wäre überzeugender, wenn Ether und Solana wieder über ihre Nachthochs schließen. Fällt Bitcoin per Stundenschluss unter sein altes Nachthoch zurück, spricht das gegen einen dauerhaften Ausbruch.",
       "source_name": "BingX · Bitcoin-Stundenkerzen",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
       "related_sources": [
         {
-          "source_name": "BingX · Ether-Stundenkerzen",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=ETH-USDT&htf=1"
+          "source_name": "BingX · Nasdaq-100-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1"
         },
         {
           "source_name": "Federal Reserve · Sitzung und Pressekonferenz",
@@ -23,12 +23,12 @@
       ]
     },
     {
-      "label": "Krypto: Solana hält sich besser als Ether",
+      "label": "Ether und Solana holen auf, geben einen Teil aber wieder ab",
       "category": "crypto",
       "stance": "fragil",
-      "text": "Solana und Ether fielen in der Nacht zeitgleich zurück. Beide erholten sich zunächst von ihren Tiefs, doch Ether gab mehr von dieser Erholung wieder ab und lag um 08:00 Uhr auch stärker unter seinem Mitternachtsstand als Solana.",
-      "impact": "Solana hält sich im direkten Vergleich besser, ist aber noch nicht zurück auf dem Niveau vor dem Rücksetzer. Das ist relative Stärke, kein eigenständiges Aufwärtssignal.",
-      "watch": "Entscheidend ist, ob der nächste Anlauf bei beiden Coins über das Hoch der ersten Erholung nach dem Nachttief führt. Bleibt Ether darunter, fehlt der Bewegung weiter Breite.",
+      "text": "Ether und Solana schlossen zunächst beide über ihrem jeweiligen Nachthoch. Bis zum Stundenschluss um 11:00 Uhr deutscher Zeit fielen sie wieder unter diese Marken, lagen aber noch knapp über ihrem Mitternachtsstand.",
+      "impact": "Der Aufschwung war vorübergehend breiter als am frühen Morgen. Dass beide ihr altes Nachthoch wieder abgaben, mahnt aber zur Vorsicht, selbst wenn Bitcoin darüber bleibt.",
+      "watch": "Schließen beide wieder über ihrem jeweiligen Nachthoch, gewinnt die Erholung an Breite. Bleiben sie darunter, bleibt Bitcoin der stärkere Teil der Bewegung.",
       "source_name": "BingX · Solana-Stundenkerzen",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=SOL-USDT&htf=1",
       "related_sources": [
@@ -55,12 +55,12 @@
       ]
     },
     {
-      "label": "Brent: Früher Anstieg verpufft vor den US-Lagerdaten",
+      "label": "Brent: Zweiter Anstieg scheitert vor den US-Lagerdaten",
       "category": "oil",
       "stance": "termine",
-      "text": "Der Brent-Kontrakt auf BingX gab seinen frühen Anstieg wieder ab und schloss um 08:00 Uhr nahe seinem bisherigen Tagestief. Um 16:30 Uhr deutscher Zeit folgen die US-Wochenlagerdaten. Ergebnisse liegen noch nicht vor.",
+      "text": "Der Brent-Kontrakt auf BingX stieg nach 08:00 Uhr zunächst über sein frühes Hoch, fiel aber wieder zurück und erreichte ein neues Tagestief. Um 16:30 Uhr deutscher Zeit folgen die US-Wochenlagerdaten. Ergebnisse liegen noch nicht vor.",
       "impact": "Die EIA erwartet in ihrem Dezember-Ausblick weiter wachsende weltweite Lager, aber einen langsameren Aufbau als zuletzt angenommen. Das ist ein längerfristiges Szenario, keine Erklärung für den heutigen Kursrücksetzer.",
-      "watch": "Ein unerwarteter Abbau der US-Rohölvorräte könnte Brent stützen. Ob der Markt das aufgreift, zeigt sich daran, ob der Kontrakt sein frühes Hoch zurückerobert. Ein Lageraufbau und neue Tiefs würden eher für Druck sprechen.",
+      "watch": "Ob der Lagerbericht Brent stützt, zeigt sich daran, ob der Kontrakt sein Vormittagshoch zurückerobert. Ein tieferer Stundenschluss nach dem Bericht spräche eher für anhaltenden Druck als für eine bloße kurze Reaktion.",
       "source_name": "BingX · Brent-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1",
       "related_sources": [
