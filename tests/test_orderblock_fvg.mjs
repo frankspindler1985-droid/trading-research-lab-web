@@ -146,3 +146,33 @@ test('after contact the M5 block may form entirely above a Long zone or below a 
  const noTouch=bars.map((b,i)=>i===bars.length-7?{...b,low:100.10}:b);
  assert.notEqual(api.autoOrderBlock(noTouch,{h1:h}).confirmation?.phase,'confirmed');
 });
+
+test('BTC confirmation within 60 minutes remains current through its own window, then historical',()=>{
+ const fixture=JSON.parse(readFileSync(new URL('./fixtures/btc_long_dec10.json',import.meta.url),'utf8'));
+ const time=s=>Date.parse('2026-12-10T'+s+':00+01:00');
+ const scan=(s,adjust=x=>x)=>{
+  const at=time(s), frame=(rows,size)=>rows.filter(x=>x.time+size<=at);
+  const bars=adjust(frame(fixture.m5,M));
+  return api.autoOrderBlock(bars,{h1:frame(fixture.h1,H),h4:frame(fixture.h4,4*H)});
+ };
+ assert.notEqual(scan('10:40').confirmation?.phase,'confirmed');
+ assert.equal(scan('10:45').confirmation?.start,time('10:45'));
+ assert.equal(scan('10:55').confirmation?.phase,'confirmed');
+ const past=scan('11:10').confirmation;
+ assert.equal(past?.phase,'past');
+ assert.equal(past?.start,time('10:45'));
+ assert.equal(past?.contact,time('09:50'));
+ // A subsequent close through the M5 anchor must not leave the entry active.
+ const invalid=scan('10:55',bars=>bars.map(x=>x.time===time('10:50')?{...x,low:47520,close:47530}:x));
+ assert.notEqual(invalid.confirmation?.phase,'confirmed');
+});
+
+test('confirmation deadline measures the confirmation candle, not when the app is opened',()=>{
+ const rows=Array.from({length:28},(_,i)=>({time:t+i*M,open:100.3,high:100.8,low:100.1,close:100.4}));
+ const end=t+25*M;
+ rows[20].high=100.9;
+ const values=[[100.05,100.05,99.7,100],[100.4,101.4,100.25,101.15],[101.15,101.25,100.12,100.2]];
+ values.forEach(([open,high,low,close],i)=>Object.assign(rows[22+i],{open,high,low,close}));
+ assert.equal(api.confirmNewM5(rows,'long',end-60*60000,end+M)?.phase,'confirmed');
+ assert.equal(api.confirmNewM5(rows,'long',end-60*60000-M,end+M),null);
+});

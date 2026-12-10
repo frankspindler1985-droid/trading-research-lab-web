@@ -343,6 +343,35 @@ class Dashboard(unittest.TestCase):
         btc.get_by_role("button", name="Reaktion ansehen").click()
         expect(btc.get_by_text("┄ Neues M5-FVG",exact=True)).to_be_visible()
 
+    def test_btc_long_confirmed_then_shown_as_historical_not_waiting(self):
+        from datetime import datetime
+        from playwright.sync_api import expect
+        fixture = json.loads((Path(__file__).parent / "fixtures/btc_long_dec10.json").read_text())
+        dashboard_url = self.page.url
+        def at(hour):
+            now = datetime.fromisoformat("2026-12-10T"+hour+":20+01:00")
+            t = int(now.timestamp()*1000)
+            def closed(key, step, limit):
+                end = (t-10000)//step*step
+                return [x for x in fixture[key] if x["time"]+step <= end][-limit:]
+            self.page.goto("about:blank")
+            self.page.clock.set_fixed_time(now)
+            self.page.unroute("**/live-market?m5=BTC-USDT&*")
+            self.page.route("**/live-market?m5=BTC-USDT&*",lambda route:route.fulfill(json={
+                "status":"ok","symbol":"BTC-USDT","timeframe":"5m","analysis_mode":"closed_candles_only",
+                "generated_at":now.isoformat(),"bars":closed("m5",300000,105),
+                "htf":{"h1":closed("h1",3600000,190),"h4":closed("h4",14400000,105)}}))
+            self.page.goto(dashboard_url)
+            return self.page.locator('.scanCard[data-symbol="BTC-USDT"]')
+        live = at("10:55")
+        expect(live.locator('[data-m5-confirmation="confirmed"]')).to_contain_text("Einstiegssignal Long")
+        past = at("11:10")
+        marker = past.locator('[data-m5-confirmation="past"]')
+        expect(marker).to_contain_text("bestätigt · nicht mehr frisch")
+        expect(marker.locator("time")).to_have_attribute("datetime","2026-12-10T09:45:00.000Z")
+        expect(past.get_by_text("Einstiegssignal Long",exact=False)).to_have_count(0)
+        expect(past.get_by_text("Warten auf neuen M5-Orderblock",exact=False)).to_have_count(0)
+
     def test_scanner_price_structure_on_all_markets_and_targeted_retry(self):
         from collections import Counter
         from datetime import datetime, timezone

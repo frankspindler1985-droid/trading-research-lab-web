@@ -191,7 +191,11 @@ assert.equal(mirrorBreak.at,brentEnd);
 const later=Array.from({length:5},(_,i)=>({time:brentEnd+i*step,open:92.1,high:92.2,low:92.05,close:92.1}));
 const pastReaction=vmContext.evaluateM5Structure([...atBrent,...later],brentPlan);
 assert.equal(pastReaction.at,brentEnd);
-assert.notEqual(vmContext.autoOrderBlock([...atBrent,...later],brent.htf).origin,Date.parse("2026-12-06T23:00:00Z"));
+// The synthetic follow-up candles close a real FVG at brentEnd + one
+// candle. At the end of the fixture it is historical, not a new entry.
+const laterReplay=vmContext.autoOrderBlock([...atBrent,...later],brent.htf);
+assert.equal(laterReplay.confirmation?.phase,"past");
+assert.equal(laterReplay.confirmation?.start,brentEnd+step);
 const broken=vmContext.evaluateM5Structure([...atBrent,{time:brentEnd,open:92.06,high:92.1,low:91.45,close:91.48}],brentPlan);
 assert.equal(broken,null);
 console.log("Recorded Brent: structure break 91.90 at 14:30 Berlin; no early, equal-close, invalidated, or mirrored false positive.");
