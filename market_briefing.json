@@ -1,50 +1,54 @@
 {
-  "date": "2026-12-09",
-  "updated_at": "2026-12-09T19:02:13.173Z",
+  "date": "2026-12-10",
+  "updated_at": "2026-12-10T06:57:41.237Z",
   "items": [
     {
-      "label": "Die Fed hebt an, der Zinsausblick steigt",
-      "category": "macro",
-      "stance": "vorsichtig",
-      "text": "Die US-Notenbank hat den Leitzins um einen Viertelpunkt angehoben. Sie verweist auf kräftiges Wachstum und weiter zu hohe Inflation. In der neuen Projektion liegt der mittlere erwartete Leitzins für Ende nächsten Jahres höher als im September.",
-      "impact": "Entscheidend ist nicht nur die Erhöhung heute. Der höhere Zinspfad kann die Bewertungen von Technologieaktien und die Risikobereitschaft bei Krypto belasten. Die Projektion ist keine Zusage.",
-      "watch": "Nach der Pressekonferenz um 20:30 Uhr deutscher Zeit kommt es darauf an, ob Dollar und US-Renditen den strengeren Ausblick bestätigen. Sinkende Renditen bei stabileren Aktien würden gegen anhaltenden Druck sprechen.",
-      "source_name": "Federal Reserve · Zinsbeschluss",
-      "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+      "label": "Tagesbild: Die Inflation ist der nächste Test",
+      "category": "market",
+      "stance": "termine",
+      "text": "Die US-Statistikbehörde veröffentlicht heute um 14:30 Uhr deutscher Zeit die Verbraucherpreise für November. Nach der gestrigen Zinserhöhung starten Bitcoin und die beiden US-Indexkontrakte auf BingX unter ihrem Berliner Mitternachtsstand in den Morgen.",
+      "impact": "Entscheidend ist nicht nur, ob die Inflation nachlässt, sondern ob sie stärker oder schwächer ausfällt als erwartet. Für eine belastbare Einordnung zählt auch die Reaktion der US-Anleiherenditen.",
+      "watch": "Ein milder Bericht und fallende Renditen könnten Tech und Krypto stützen. Überrascht der Preisdruck nach oben und steigen die Renditen, bleibt die Erholung anfällig. Ein kurzer Kurssprung allein bestätigt keine Richtung.",
+      "source_name": "BLS · Veröffentlichungstermin",
+      "source_url": "https://www.bls.gov/schedule/news_release/cpi.htm",
       "related_sources": [
         {
-          "source_name": "Federal Reserve · Projektionen im Vergleich",
-          "source_url": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm"
+          "source_name": "BingX · Bitcoin",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1"
+        },
+        {
+          "source_name": "BingX · Nasdaq 100",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1"
         }
       ]
     },
     {
-      "label": "Vor dem Entscheid: Bitcoin hält sich besser als Ether und Solana",
+      "label": "Krypto: Bitcoin liegt am Morgen näher am Nachttief",
       "category": "crypto",
       "stance": "fragil",
-      "text": "Kurz vor dem Fed-Entscheid stand Bitcoin weiter über seinem Stand kurz nach der US-Eröffnung. Ether und Solana hatten dagegen einen Teil ihrer Nachmittagsgewinne wieder abgegeben. Das ist der Stand vor der Entscheidung, keine Reaktion auf sie.",
-      "impact": "Die Erholung war am Nachmittag zunächst breit. Dass Ether und Solana später zurückfielen, macht einen erneuten Bitcoin-Anstieg ohne Bestätigung durch beide weniger überzeugend.",
-      "watch": "Schließen Bitcoin, Ether und Solana nach der Veröffentlichung wieder über ihren jeweiligen Nachmittagshochs, wäre die Erholung breiter abgestützt. Gibt Bitcoin seine Gewinne aus der US-Eröffnung ebenfalls ab, wäre die Erholung geschwächt.",
-      "source_name": "BingX · Bitcoin-Kerzen",
+      "text": "In den bis 07:00 Uhr deutscher Zeit abgeschlossenen BingX-Stundenkerzen lagen Bitcoin, Ether und Solana unter ihrem Berliner Mitternachtsstand. Bitcoin markierte in der letzten dieser Stunden ein neues Nachttief. Ether und Solana blieben über ihren früheren Nachttiefs.",
+      "impact": "Die drei Märkte stehen unter Druck, aber sie bestätigen nicht jeden neuen Tiefpunkt gemeinsam. Das spricht gegen die Annahme, dass eine Bewegung bei Bitcoin automatisch den ganzen Kryptomarkt erfasst.",
+      "watch": "Ein Stundenschluss über dem Zwischenhoch nach dem ersten Nachttief wäre bei Bitcoin ein erstes Erholungssignal. Breiter wäre es mit höheren Tiefs bei Ether und Solana. Fallen auch beide unter ihre Nachttiefs, bestätigt das den Abwärtsdruck.",
+      "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
       "related_sources": [
         {
-          "source_name": "BingX · Ether",
+          "source_name": "BingX · Ether-Perpetual",
           "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=ETH-USDT&htf=1"
         },
         {
-          "source_name": "BingX · Solana",
+          "source_name": "BingX · Solana-Perpetual",
           "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=SOL-USDT&htf=1"
         }
       ]
     },
     {
-      "label": "US-Indexkontrakte geben einen Teil der Erholung wieder ab",
+      "label": "US-Indizes: Die nächtliche Erholung hält nicht",
       "category": "equities",
-      "stance": "offen",
-      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 lagen kurz vor der Fed unter ihren Hochs aus der ersten Stunde nach US-Eröffnung. Der S&P-Kontrakt lag wieder nahe seinem Berliner Mitternachtsstand, der Nasdaq-Kontrakt noch darüber.",
-      "impact": "Die anfängliche Erholung hat bis zum Entscheid an Kraft verloren. Der Nasdaq hielt relativ mehr davon. Diese Werte betreffen BingX, nicht die Kassakurse der Indizes.",
-      "watch": "Ein Rücklauf über die ersten US-Stundenhochs in beiden Kontrakten würde die Erholung bestätigen. Fallen beide unter ihren Stand vor der Veröffentlichung, spricht das kurzfristig für mehr Druck.",
+      "stance": "fragil",
+      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 erholten sich nach der ersten Bewegung am Fed-Abend, gaben den Anstieg aber über Nacht wieder ab. Bis 07:00 Uhr deutscher Zeit hatten sich beide vom Nachttief gelöst, lagen aber unter ihrem Stand um Mitternacht.",
+      "impact": "Das ist eine Momentaufnahme der BingX-Kontrakte, keine Aussage über den heutigen Kassamarkt oder die CME-Futures. Wie breit US-Aktien mitziehen, zeigt sich erst nach der US-Eröffnung.",
+      "watch": "Halten sich beide Kontrakte nach den Inflationsdaten wieder über ihren Nachthochs, wäre die Erholung breiter abgestützt. Brechen beide unter ihre heutigen Nachttiefs, spricht das gegen eine tragfähige Erholung.",
       "source_name": "BingX · S&P-500-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1",
       "related_sources": [
@@ -55,12 +59,12 @@
       ]
     },
     {
-      "label": "US-Öllager steigen, Brent fällt unter sein Vormittagstief",
+      "label": "Brent: Erholung vom Nachttief trotz Lageraufbau",
       "category": "oil",
-      "stance": "vorsichtig",
-      "text": "Die EIA meldet für die vergangene Woche höhere US-Bestände bei Rohöl, Benzin und Destillaten. Die Rohölimporte stiegen ebenfalls. Der Brent-Kontrakt auf BingX fiel im weiteren Nachmittag unter sein Vormittagstief.",
-      "impact": "Der Lageraufbau ist ein Gegenwind-Signal, aber kein Beleg für schwache Nachfrage: Auch mehr Importe können die Vorräte erhöhen. Dass Brent gefallen ist, beweist nicht, dass der Bericht allein der Auslöser war.",
-      "watch": "Schließt Brent wieder über dem Vormittagstief, wäre das ein erstes Zeichen gegen einen nachhaltigen Bruch. Scheitert ein Rücklauf an dieser Marke, bleibt das tiefere Nachmittagsniveau relevant.",
+      "stance": "offen",
+      "text": "Der Brent-Kontrakt auf BingX fiel in der Nacht unter sein Tief vom gestrigen Abend und erholte sich danach. Der jüngste EIA-Wochenbericht zeigt höhere US-Lagerbestände bei Rohöl, Benzin und Destillaten. Auch die Rohölimporte stiegen.",
+      "impact": "Mehr Lagerbestand kann den Ölpreis belasten. Höhere Importe sind aber ein Grund, den Aufbau nicht einfach als Nachfrageschwäche zu lesen. Der Bericht belegt nicht, warum Brent nachts gefallen ist.",
+      "watch": "Ein Stundenschluss über dem Berliner Mitternachtshoch würde zeigen, dass Brent den Nachtrückgang weiter aufholt. Unter dem Nachttief wäre die Erholung dagegen hinfällig.",
       "source_name": "EIA · US-Wochenlagerbericht",
       "source_url": "https://www.eia.gov/petroleum/supply/weekly/",
       "related_sources": [
@@ -68,24 +72,25 @@
           "source_name": "BingX · Brent-Kontrakt",
           "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1"
         }
-      ],
-      "kind": "news",
-      "published_at": "2026-12-09T16:30:00+01:00",
-      "markets": [
-        "BRENT"
       ]
     }
   ],
   "extra_items": [
     {
-      "label": "Morgen stehen die US-Verbraucherpreise an",
+      "label": "Fed: Nicht nur der heutige Zins zählt",
       "category": "macro",
-      "stance": "termine",
-      "text": "Die US-Statistikbehörde veröffentlicht die Verbraucherpreise für November am Donnerstag um 14:30 Uhr deutscher Zeit. Das sind neue Ist-Daten und nicht dasselbe wie die heute veröffentlichte Inflationsprognose der Fed.",
-      "impact": "Aufmerksamkeit verdient, ob der Bericht die Sorge um hartnäckige Inflation stützt. Die heutige Fed-Entscheidung allein legt die Reaktion darauf nicht fest.",
-      "watch": "Fallen Preisdruck und Renditen nach der Veröffentlichung geringer aus als zuvor erwartet, können Tech und Krypto aufatmen. Steigen Renditen bei gleichzeitig schwachen Kursen, fehlt diese Bestätigung.",
-      "source_name": "BLS · Veröffentlichungstermin der Verbraucherpreise",
-      "source_url": "https://www.bls.gov/schedule/news_release/cpi.htm"
+      "stance": "vorsichtig",
+      "text": "Die Fed hat den Leitzins gestern angehoben und auf weiterhin erhöhte Inflation verwiesen. In den neuen Projektionen liegt der mittlere Leitzins für Ende nächsten Jahres höher als im September. Das ist eine Einschätzung der Notenbanker, kein angekündigter Zinsbeschluss.",
+      "impact": "Die Kombination aus höherem Zins und höherem projiziertem Zinspfad erschwert eine schnelle Neubewertung hin zu billigem Geld. Für Krypto und wachstumsstarke US-Aktien ist das ein möglicher Gegenwind, keine feste Kursrichtung.",
+      "watch": "Bleiben die Renditen trotz milderer Inflationsdaten hoch, dürfte die Zinssorge weiter eine Rolle spielen. Fallen sie und steigen Tech und Krypto gemeinsam, wäre das ein sichtbares Gegensignal.",
+      "source_name": "Federal Reserve · Zinsbeschluss",
+      "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+      "related_sources": [
+        {
+          "source_name": "Federal Reserve · Projektionen",
+          "source_url": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm"
+        }
+      ]
     }
   ]
 }
