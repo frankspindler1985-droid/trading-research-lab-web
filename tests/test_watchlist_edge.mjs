@@ -21,7 +21,7 @@ globalThis.fetch=async (input)=>{
    return Response.json({code:0,data:m5Broken?data.filter((_,i)=>i!==2):data});
   }
   const dur=u.searchParams.get("interval")==="1h"?3600000:14400000, t=Math.floor((now-10000)/dur)*dur;
-  data=Array.from({length:110},(_,i)=>({openTime:t-(i+1)*dur,open:100+i,high:101+i,low:99+i,close:100+i,volume:22,quoteAssetVolume:1000}));
+  data=Array.from({length:Number(u.searchParams.get("limit"))},(_,i)=>({openTime:t-(i+1)*dur,open:100+i,high:101+i,low:99+i,close:100+i,volume:22,quoteAssetVolume:1000}));
   if(h4Broken&&dur===14400000)data=data.filter((_,i)=>i!==2);
  }else if(u.pathname.endsWith("/depth")){
   data={T:now,bids:[],asks:[]};
@@ -69,6 +69,11 @@ assert.equal(ht.htf.h1.length,105);
 assert.equal(ht.htf.h1.at(-1).volume,22);
 assert.equal(ht.htf.h4.length,105);
 assert.equal(ht.htf.h4[1].time-ht.htf.h4[0].time,14400000);
+const extended=await (await serve(new Request("https://example.test/live-market?m5="+crypto[0]+"&htf=1&history=extended",{headers:{origin}}))).json();
+assert.equal(extended.htf.h1.length,190);
+assert.equal(extended.htf.h4.length,105);
+assert.equal(extended.bars.length,105);
+assert.equal((await (await m5(crypto[0],true)).json()).htf.h1.length,105);
 h4Broken=true;
 const partial=await (await m5(trad[0],true)).json();
 assert.equal(partial.htf.h4,null);
@@ -166,7 +171,11 @@ const brentEnd=Date.parse("2026-12-07T13:30:00Z");
 const beforeBrent=brent.bars.filter(x=>x.time+step<brentEnd),atBrent=brent.bars.filter(x=>x.time+step<=brentEnd);
 const brentPlan={low:91.2,high:91.79,start:Date.parse("2026-12-07T11:00:00Z"),side:"long"};
 const brentReplay=vmContext.autoOrderBlock(atBrent,brent.htf);
-assert.notEqual(brentReplay.origin,Date.parse("2026-12-06T23:00:00Z")); // Prior block lacked its own FVG.
+// A gap can form later in the same uninterrupted H1 impulse; the later
+// M5 structure break alone must still not be sold as a confirmed entry.
+assert.equal(brentReplay.origin,Date.parse("2026-12-06T23:00:00Z"));
+assert.deepEqual([brentReplay.fvg.low,brentReplay.fvg.high],[91.89,92.54]);
+assert.notEqual(brentReplay.confirmation?.phase,"confirmed");
 const brentReaction=vmContext.evaluateM5Structure(atBrent,brentPlan);
 assert.equal(brentReaction.trigger,91.90);
 assert.equal(brentReaction.stop,91.52);

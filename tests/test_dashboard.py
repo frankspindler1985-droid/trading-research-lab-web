@@ -314,6 +314,35 @@ class Dashboard(unittest.TestCase):
         expect(btc.locator('.zonePreview circle')).to_have_count(1)
         self.assertEqual(self.errors,[])
 
+    def test_real_btc_h4_closed_confirmation_shows_one_short_entry(self):
+        from datetime import datetime
+        from urllib.parse import parse_qs, urlsplit
+        from playwright.sync_api import expect
+        fixture = json.loads((Path(__file__).parent / "fixtures/btc_h1_h4_dec09.json").read_text())
+        now = datetime.fromisoformat("2026-12-09T20:10:20+01:00")
+        self.page.clock.set_fixed_time(now)
+        t = int(now.timestamp()*1000)
+        def closed(key, step, limit):
+            end = (t-10000)//step*step
+            return [x for x in fixture[key] if x["time"]+step <= end][-limit:]
+        def response(route):
+            self.assertEqual(parse_qs(urlsplit(route.request.url).query)["history"], ["extended"])
+            route.fulfill(json={"status":"ok","symbol":"BTC-USDT","timeframe":"5m",
+                                "analysis_mode":"closed_candles_only","generated_at":now.isoformat(),
+                                "bars":closed("m5",300000,105),
+                                "htf":{"h1":closed("h1",3600000,190),"h4":closed("h4",14400000,105)}})
+        self.page.route("**/live-market?m5=BTC-USDT&*", response)
+        self.page.reload()
+        btc = self.page.locator('.scanCard[data-symbol="BTC-USDT"]')
+        expect(btc.locator('.zoneFrame')).to_have_text("H4")
+        expect(btc.locator('.zoneOrigin time')).to_have_attribute("datetime","2026-12-04T12:00:00.000Z")
+        signal = btc.locator('[data-m5-confirmation="confirmed"]')
+        expect(signal).to_have_count(1)
+        expect(signal).to_contain_text("Einstiegssignal Short")
+        expect(signal.locator("time")).to_have_attribute("datetime","2026-12-09T19:10:00.000Z")
+        btc.get_by_role("button", name="Reaktion ansehen").click()
+        expect(btc.get_by_text("┄ Neues M5-FVG",exact=True)).to_be_visible()
+
     def test_scanner_price_structure_on_all_markets_and_targeted_retry(self):
         from collections import Counter
         from datetime import datetime, timezone
