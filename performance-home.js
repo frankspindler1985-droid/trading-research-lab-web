@@ -258,6 +258,7 @@ function marketBias(frames){
 }
 const pct24=value=>Number.isFinite(value)?(value>0?"+":"")+nf(value)+" %":"–";
 const m5Step=300000;
+const maxConfirmationDelay=60*60000, freshConfirmationAge=15*60000, recentConfirmationHistory=120*60000;
 function evaluateM5(bars,plan){
  const {low,high,start,side}=plan;
  const long=side==="long", sign=long?1:-1;
@@ -391,16 +392,16 @@ function directionalBars(grouped,long){
  return grouped.map(x=>({...x,o:x.open*sign,c:x.close*sign,h:long?x.high:-x.low,l:long?x.low:-x.high}));
 }
 function confirmNewM5(bars,side,after,end){
- if(!Number.isSafeInteger(after)||bars.length<12||end<after||end-after>60*60000||bars[0].time>after-4*m5Step)return null;
+ if(!Number.isSafeInteger(after)||bars.length<12||end<after||end-after>maxConfirmationDelay+recentConfirmationHistory||bars[0].time>after-4*m5Step)return null;
  const long=side==="long",seq=directionalBars(bars,long);
  for(let i=4;i<seq.length-1;i++){
   // The HTF touch is only known at the close of its M5 candle. Do not use
   // a preexisting/same-candle block as the user's 'new' confirmation.
   if(seq[i].time<after)continue;
   const x=shapedBlock(seq,i,m5Step,long);
-  if(!x||x.start>end)continue;
-  if(bars.some(b=>b.time>=x.start&&(long?b.close<x.low:b.close>x.high)))continue;
-  return {...x,side,phase:end-x.start<=15*60000?"confirmed":"past"};
+  if(!x||x.start>end||x.start-after>maxConfirmationDelay||end-x.start>recentConfirmationHistory)continue;
+  if(bars.some(b=>b.time>=x.start&&b.time+m5Step<=end&&(long?b.close<x.low:b.close>x.high)))continue;
+  return {...x,side,phase:end-x.start<=freshConfirmationAge?"confirmed":"past"};
  }
  return null;
 }
@@ -465,7 +466,7 @@ function observedReturns(bars,zone,activeAt,long,end){
  const returns=[];
  for(let i=1;i<bars.length;i++){
   const prev=bars[i-1], x=bars[i], close=x.time+m5Step;
-  if(x.time<activeAt||close>end||end-close>60*60000||x.time-prev.time!==m5Step)continue;
+  if(x.time<activeAt||close>end||end-close>maxConfirmationDelay+recentConfirmationHistory||x.time-prev.time!==m5Step)continue;
   const outside=long?prev.close>zone.high:prev.close<zone.low;
   if(outside&&returnRangeTouches(x,zone,long,false))returns.push(close);
  }
@@ -474,8 +475,9 @@ function observedReturns(bars,zone,activeAt,long,end){
 function chooseOrderBlock(checks,near){
  const priority={confirmed:0,structure:1,waiting:2,inside:3,near:4,structurePast:5,touched:6,away:7,historical:8};
  const retests={bothReached:0,blockReached:0,fvgReached:1,blockApproach:2,fvgApproach:2,watchFvg:3,watchBlock:3,unknown:4,historyPartial:4,used:5};
- const rank=x=>x.confirmation?.phase==="confirmed"?-2:
-  Number.isSafeInteger(x.retest?.recentBlock)&&x.at-x.retest.recentBlock<=15*60000?-1:(retests[x.retest?.phase]??retests.unknown);
+ const rank=x=>x.confirmation?.phase==="confirmed"?-3:
+  Number.isSafeInteger(x.retest?.recentBlock)&&x.at-x.retest.recentBlock<=freshConfirmationAge?-2:
+  x.confirmation?.phase==="past"?-1:(retests[x.retest?.phase]??retests.unknown);
  checks.sort((a,b)=>rank(a)-rank(b)||priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
  const first=checks[0];
  if(!first||!Number.isFinite(first.rvol)||!(near>0))return first;
@@ -522,7 +524,7 @@ function autoOrderBlock(bars,frames={}){
      m5.state==="waiting"?"waiting":inside?"inside":structure?"structurePast":latestTouch&&latestTouch.time>=m5Start?"touched":near>0&&distance<=near?"near":"away";
     const retest=retestStage(grouped,bars,{low,high},fvg,start,size,long,near,end);
     const contacts=hasM5?observedReturns(bars,{low,high},start,long,end):[];
-    retest.recentBlock=contacts[0]??null;
+    retest.recentBlock=contacts.find(at=>end-at<=maxConfirmationDelay)??null;
     let confirmation=null;
     for(const contact of contacts){
      const reaction=confirmNewM5(bars,side,contact,end);
@@ -610,16 +612,19 @@ function mountAutoTriggerZones(section,host){
   status.textContent=retestLabels[r.retest?.phase]??labels[r.state];
   box.replaceChildren(status);
   if(!r.low)return;
-  if(Number.isSafeInteger(r.retest.recentBlock)){
+  if(r.confirmation||Number.isSafeInteger(r.retest.recentBlock)){
    const phase=document.createElement("small");phase.className="zoneTriggerMark";
    phase.dataset.m5Confirmation=r.confirmation?.phase??"waiting";
-   phase.textContent=r.confirmation?.phase==="confirmed"?"Einstiegssignal "+(r.side==="short"?"Short":"Long")+" · M5 bestätigt · neuer Orderblock mit FVG":
-    r.confirmation?.phase==="past"?"M5-Bestätigung schon erfolgt":"Warten auf neuen M5-Orderblock mit FVG";
+   const direction=r.side==="short"?"Short":"Long";
+   const past=r.confirmation?.phase==="past";
+   phase.textContent=r.confirmation?.phase==="confirmed"?"Einstiegssignal "+direction+" · M5 bestätigt · neuer Orderblock mit FVG":
+    past?direction+" um ":"Warten auf neuen M5-Orderblock mit FVG";
    if(r.confirmation){
     const t=document.createElement("time");
     t.dateTime=new Date(r.confirmation.start).toISOString();
     t.textContent=when(r.confirmation.start)+" Uhr";
-    phase.append(" · ",t);
+    if(past)phase.append(t," bestätigt · nicht mehr frisch");
+    else phase.append(" · ",t);
    }
    box.append(phase);
   }
@@ -649,7 +654,7 @@ function mountAutoTriggerZones(section,host){
    left.textContent=when(src.slice(-30)[0].time);
    right.textContent=when(src.at(-1).time+min*60000);
    mark.hidden=!(m5&&r.confirmation);
-   mark.textContent=r.confirmation?"┄ Neues M5-FVG":zoneStructureShown(r)?"┄ M5-Strukturbruch":"┄ M5-Kursmarke";
+   mark.textContent=r.confirmation?.phase==="past"?"┄ M5-FVG der früheren Bestätigung":r.confirmation?"┄ Neues M5-FVG":zoneStructureShown(r)?"┄ M5-Strukturbruch":"┄ M5-Kursmarke";
   }
   switcher.addEventListener("click",()=>show(box.dataset.view!=="m5"));
   header.append(origin,switcher);box.append(header,chart,axis,mark);
