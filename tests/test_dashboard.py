@@ -407,10 +407,12 @@ class Dashboard(unittest.TestCase):
         self.page.route("**/live-market?m5=NCCO1OILBRENT2USD-USDT&*",lambda route:route.fulfill(json=fixture))
         self.page.reload()
         brent=self.page.locator('.scanCard[data-symbol="NCCO1OILBRENT2USD-USDT"]')
-        expect(brent.get_by_text("Warten auf FVG-Rücklauf",exact=True)).to_be_visible()
-        # The old bullish block had a real M5 reaction, but no matching H1 FVG.
-        expect(brent.get_by_text("Long-Orderblock",exact=False)).to_have_count(0)
-        expect(brent.locator('.zoneOrigin time[datetime="2026-12-06T23:00:00.000Z"]')).to_have_count(0)
+        # The extended rule can identify the H1 impulse's own FVG, but the
+        # subsequent bare M5 structure break is not an entry signal.
+        expect(brent.locator('.zoneOrigin time[datetime="2026-12-06T23:00:00.000Z"]')).to_have_count(1)
+        expect(brent.locator('.zonePreview [data-band="fvg"]')).to_have_count(1)
+        expect(brent.locator('[data-m5-confirmation="confirmed"]')).to_have_count(0)
+        expect(brent.get_by_text("Einstiegssignal",exact=False)).to_have_count(0)
         expect(brent.locator('.zonePreview circle')).to_have_count(0)
         expect(brent.get_by_text("Details zum Orderblock",exact=True)).to_have_count(0)
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"))

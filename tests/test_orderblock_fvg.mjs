@@ -126,3 +126,23 @@ test('the historical BTC entry is not minted without a new closed FVG or after H
  const result=api.autoOrderBlock(bars,{h4:invalid});
  assert.ok(result.origin!==dec4||result.confirmation?.phase!=='confirmed');
 });
+
+test('after contact the M5 block may form entirely above a Long zone or below a Short zone',()=>{
+ const end=Date.parse('2026-12-07T11:50:00Z');
+ const mk=(time,open,high,low,close)=>({time,open,high,low,close});
+ const h=Array.from({length:60},(_,i)=>mk(end-end%H-(60-i)*H,100.3,100.8,100.1,100.4));
+ const bars=Array.from({length:72},(_,i)=>mk(end-(72-i)*M,100.3,100.8,100.16,100.4));
+ h.at(-5).high=100.9;bars.at(-7).low=100.025;bars.at(-5).high=100.9;
+ const shape=[[100.05,100.05,99.7,100],[100.4,101.4,100.25,101.15],[101.15,101.25,100.12,100.2]];
+ for(let i=0;i<3;i++){h[h.length-3+i]=mk(h.at(-3+i).time,...shape[i]);bars[bars.length-3+i]=mk(bars.at(-3+i).time,...shape[i]);}
+ for(const b of bars.slice(-6))for(const k of ['open','high','low','close'])b[k]+=5;
+ const long=api.autoOrderBlock(bars,{h1:h});
+ assert.equal(long.confirmation?.phase,'confirmed');
+ assert.ok(long.confirmation.low>long.high);
+ const flip=xs=>xs.map(b=>mk(b.time,205-b.open,205-b.low,205-b.high,205-b.close));
+ const short=api.autoOrderBlock(flip(bars),{h1:flip(h)});
+ assert.equal(short.confirmation?.phase,'confirmed');
+ assert.ok(short.confirmation.high<short.low);
+ const noTouch=bars.map((b,i)=>i===bars.length-7?{...b,low:100.10}:b);
+ assert.notEqual(api.autoOrderBlock(noTouch,{h1:h}).confirmation?.phase,'confirmed');
+});
