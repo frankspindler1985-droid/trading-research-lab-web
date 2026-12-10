@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../performance-home.js',import.meta.url),'utf8');
 const core=src.slice(src.indexOf('const m5Step=300000;'),src.indexOf('const zoneHasTrigger='));
-const api=await import('data:text/javascript;base64,'+Buffer.from(core+'\nexport {impulseFvg,retestStage,evaluateM5Structure,confirmNewM5};').toString('base64'));
+const api=await import('data:text/javascript;base64,'+Buffer.from(core+'\nexport {impulseFvg,retestStage,evaluateM5Structure,confirmNewM5,autoOrderBlock,shapedBlock,directionalBars};').toString('base64'));
 const H=3600000, M=300000, t=Date.parse('2026-12-07T12:00:00Z');
 const bar=(time,low,high,close)=>({time,open:close,close,low,high});
 test('FVG needs both verified wicks and the middle candle must belong to that same impulse',()=>{
@@ -94,4 +94,55 @@ test('a coarse overlap in uncovered history cannot masquerade as a precisely tim
  assert.equal(found.phase,'historyPartial');
  assert.equal(found.firstBlock,null);
  assert.equal(found.eligible,false);
+});
+
+test('BTC after the 4 Dec H4 block: no lookahead, then one short entry on the 20:10 confirmed FVG',()=>{
+ const fixture=JSON.parse(readFileSync(new URL('./fixtures/btc_h1_h4_dec09.json',import.meta.url),'utf8'));
+ const dec4=Date.parse('2026-12-04T13:00:00+01:00');
+ const end=Date.parse('2026-12-09T20:10:00+01:00');
+ const frame=(rows,size,at)=>rows.filter(x=>x.time+size<=at);
+ const scan=(at,frames={})=>api.autoOrderBlock(frame(fixture.m5,M,at),{h1:frame(fixture.h1,H,at),h4:frame(fixture.h4,4*H,at),...frames});
+ const h1=fixture.h1,i=h1.findIndex(x=>x.time===dec4);
+ assert.equal(api.shapedBlock(api.directionalBars(h1,false),i,H,false)?.origin,dec4);
+ assert.notEqual(scan(end-M).confirmation?.phase,'confirmed');
+ const r=scan(end);
+ assert.equal(r.min,240);assert.equal(r.origin,dec4);
+ assert.equal(r.side,'short');assert.equal(r.confirmation?.phase,'confirmed');
+ assert.equal(r.confirmation?.origin,Date.parse('2026-12-09T19:50:00+01:00'));
+ assert.equal(r.confirmation?.start,end);
+ assert.ok(r.retest.recentBlock<=r.confirmation.origin);
+ assert.notEqual(scan(end+20*60000).confirmation?.phase,'confirmed');
+});
+
+test('the historical BTC entry is not minted without a new closed FVG or after HTF close invalidation',()=>{
+ const f=JSON.parse(readFileSync(new URL('./fixtures/btc_h1_h4_dec09.json',import.meta.url),'utf8'));
+ const dec4=Date.parse('2026-12-04T13:00:00+01:00');
+ const end=Date.parse('2026-12-09T20:10:00+01:00');
+ const frame=(rows,size)=>rows.filter(x=>x.time+size<=end);
+ const h4=frame(f.h4,4*H),bars=frame(f.m5,M);
+ const noGap=bars.map(x=>x.time===end-M?{...x,high:50810}:x);
+ assert.notEqual(api.autoOrderBlock(noGap,{h4}).confirmation?.phase,'confirmed');
+ const invalid=h4.map((x,i)=>i===h4.length-2?{...x,high:53000,close:52900}:x);
+ const result=api.autoOrderBlock(bars,{h4:invalid});
+ assert.ok(result.origin!==dec4||result.confirmation?.phase!=='confirmed');
+});
+
+test('after contact the M5 block may form entirely above a Long zone or below a Short zone',()=>{
+ const end=Date.parse('2026-12-07T11:50:00Z');
+ const mk=(time,open,high,low,close)=>({time,open,high,low,close});
+ const h=Array.from({length:60},(_,i)=>mk(end-end%H-(60-i)*H,100.3,100.8,100.1,100.4));
+ const bars=Array.from({length:72},(_,i)=>mk(end-(72-i)*M,100.3,100.8,100.16,100.4));
+ h.at(-5).high=100.9;bars.at(-7).low=100.025;bars.at(-5).high=100.9;
+ const shape=[[100.05,100.05,99.7,100],[100.4,101.4,100.25,101.15],[101.15,101.25,100.12,100.2]];
+ for(let i=0;i<3;i++){h[h.length-3+i]=mk(h.at(-3+i).time,...shape[i]);bars[bars.length-3+i]=mk(bars.at(-3+i).time,...shape[i]);}
+ for(const b of bars.slice(-6))for(const k of ['open','high','low','close'])b[k]+=5;
+ const long=api.autoOrderBlock(bars,{h1:h});
+ assert.equal(long.confirmation?.phase,'confirmed');
+ assert.ok(long.confirmation.low>long.high);
+ const flip=xs=>xs.map(b=>mk(b.time,205-b.open,205-b.low,205-b.high,205-b.close));
+ const short=api.autoOrderBlock(flip(bars),{h1:flip(h)});
+ assert.equal(short.confirmation?.phase,'confirmed');
+ assert.ok(short.confirmation.high<short.low);
+ const noTouch=bars.map((b,i)=>i===bars.length-7?{...b,low:100.10}:b);
+ assert.notEqual(api.autoOrderBlock(noTouch,{h1:h}).confirmation?.phase,'confirmed');
 });

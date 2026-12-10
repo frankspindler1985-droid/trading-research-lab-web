@@ -335,7 +335,7 @@ function validatedM5(data,symbol,now=Date.now()){
 const zoneFrames=[[240,"h4"],[60,"h1"]];
 function validatedZoneBars(bars,min,now=Date.now()){
  const step=min*60000,end=Math.floor((now-10000)/step)*step;
- if(!Array.isArray(bars)||bars.length<55||bars.length>105||
+ if(!Array.isArray(bars)||bars.length<55||bars.length>(min===60?190:105)||
    bars.some((b,i)=>b?.time!==end-(bars.length-i)*step||
     ![b.open,b.high,b.low,b.close].every(v=>Number.isFinite(v)&&v>0)||
     b.low>Math.min(b.open,b.close)||b.high<Math.max(b.open,b.close)))return null;
@@ -365,20 +365,22 @@ function shapedBlock(seq,i,size,long){
  const p=seq[i],left=seq.slice(i-4,i),width=p.h-p.l;
  if(!(p.c<p.o&&width>0))return null;
  const typical=left.reduce((n,x)=>n+x.h-x.l,0)/left.length;
- if(!(typical>0&&width<=2*typical))return null;
+ if(!(typical>0&&width<=3*typical))return null;
  let swing=null;
  for(let j=i-1;j>=Math.max(1,i-12);j--){
   if(seq[j].h>seq[j-1].h&&seq[j].h>seq[j+1].h){swing=seq[j].h;break;}
  }
  if(swing===null)return null;
  const level=Math.max(swing,p.h);
- for(let j=i+1;j<=Math.min(i+3,seq.length-1);j++){
+ const reach=size===3600000?6:3;
+ for(let j=i+1;j<=Math.min(i+reach,seq.length-1);j++){
   const x=seq[j];
-  if(x.c<=x.o||x.l<p.l)break;
-  if(x.c<=level)continue;
-  if(!(x.c-p.c>=typical&&x.c-x.o>=.6*typical))break;
+  // A wick through the anchor is not invalidation before the block forms.
+  // A close through it, or a new opposite candle, ends this attempt.
+  if(x.c<p.l||x.c<=x.o)break;
+  if(x.c<=level||x.c-x.o<.4*typical)continue;
   const fvg=impulseFvg(seq,i,j,size,long);
-  if(!fvg)return null;
+  if(!fvg)continue;
   return {low:long?p.l:-p.h,high:long?p.h:-p.l,origin:p.time,
    start:Math.max(x.time+size,fvg.confirmedAt),fvg,impulseIndex:j};
  }
@@ -458,11 +460,22 @@ function retestStage(grouped,bars,zone,fvg,start,size,long,near,end){
  }
  return {phase:watchGap?"watchFvg":"watchBlock",firstGap,firstBlock,eligible};
 }
+// Only a directly observed new return in closed, continuous M5 data can arm an entry.
+function observedReturns(bars,zone,activeAt,long,end){
+ const returns=[];
+ for(let i=1;i<bars.length;i++){
+  const prev=bars[i-1], x=bars[i], close=x.time+m5Step;
+  if(x.time<activeAt||close>end||end-close>60*60000||x.time-prev.time!==m5Step)continue;
+  const outside=long?prev.close>zone.high:prev.close<zone.low;
+  if(outside&&returnRangeTouches(x,zone,long,false))returns.push(close);
+ }
+ return returns.reverse();
+}
 function chooseOrderBlock(checks,near){
  const priority={confirmed:0,structure:1,waiting:2,inside:3,near:4,structurePast:5,touched:6,away:7,historical:8};
  const retests={bothReached:0,blockReached:0,fvgReached:1,blockApproach:2,fvgApproach:2,watchFvg:3,watchBlock:3,unknown:4,historyPartial:4,used:5};
  const rank=x=>x.confirmation?.phase==="confirmed"?-2:
-  x.min===60&&Number.isSafeInteger(x.at)&&x.retest?.firstBlock===x.at?-1:(retests[x.retest?.phase]??retests.unknown);
+  Number.isSafeInteger(x.retest?.recentBlock)&&x.at-x.retest.recentBlock<=15*60000?-1:(retests[x.retest?.phase]??retests.unknown);
  checks.sort((a,b)=>rank(a)-rank(b)||priority[a.state]-priority[b.state]||a.distance-b.distance||b.min-a.min||b.start-a.start);
  const first=checks[0];
  if(!first||!Number.isFinite(first.rvol)||!(near>0))return first;
@@ -491,7 +504,7 @@ function autoOrderBlock(bars,frames={}){
     const candidate=shapedBlock(seq,i,size,long);
     if(!candidate)continue;
     const {low,high,start,fvg,origin,impulseIndex}=candidate;
-    if(start>end||end-start>30*size)continue;
+    if(start>end)continue;
     const losesZone=x=>long?x.close<low:x.close>high;
     if(grouped.some(x=>x.time>=start&&losesZone(x)))continue;
     const subsequent=bars.filter(x=>x.time>=start);
@@ -501,7 +514,6 @@ function autoOrderBlock(bars,frames={}){
     // M5 is used only for the recent reaction, never to construct the H1/H4 band.
     const m5Start=Math.max(start,end-60*60000,bars[5]?.time??0);
     const m5=hasM5?evaluateM5(bars,{low,high,start:m5Start,side}):{};
-    if(min!==60&&(m5.state==="invalid"||m5.state==="missing"))continue;
     const distance=Math.max(low-price,price-high,0);
     const inside=price>=low&&price<=high;
     const structure=hasM5?evaluateM5Structure(bars,{low,high,start,side}):null;
@@ -509,7 +521,13 @@ function autoOrderBlock(bars,frames={}){
      structure&&end-structure.at<=15*60000?"structure":
      m5.state==="waiting"?"waiting":inside?"inside":structure?"structurePast":latestTouch&&latestTouch.time>=m5Start?"touched":near>0&&distance<=near?"near":"away";
     const retest=retestStage(grouped,bars,{low,high},fvg,start,size,long,near,end);
-    const confirmation=min===60&&hasM5?confirmNewM5(bars,side,retest.firstBlock,end):null;
+    const contacts=hasM5?observedReturns(bars,{low,high},start,long,end):[];
+    retest.recentBlock=contacts[0]??null;
+    let confirmation=null;
+    for(const contact of contacts){
+     const reaction=confirmNewM5(bars,side,contact,end);
+     if(reaction&&(!confirmation||reaction.start>confirmation.start))confirmation={...reaction,contact};
+    }
     checks.push({state,side,low,high,min,start,origin,distance,price,at:end,trigger:m5.trigger,stop:m5.stop,confirmedAt:m5.at,structure,missing,fvg,retest,confirmation,rvol:impulseVolume(grouped,impulseIndex)});
    }
   }
@@ -521,7 +539,7 @@ const zoneStructureShown=r=>r.state==="structure"||r.state==="structurePast";
 function zonePreview(bars,r,min){
  const structural=zoneStructureShown(r);
  const newM5=min===5&&r.confirmation;
- const showTrigger=min===5&&(newM5||r.min!==60&&r.retest.eligible&&(zoneHasTrigger(r)||structural));
+ const showTrigger=Boolean(newM5);
  const line=newM5?(r.side==="long"?newM5.fvg.high:newM5.fvg.low):structural?r.structure.trigger:r.trigger;
  const markAt=newM5?newM5.start:structural?r.structure.at:r.confirmedAt;
  const el=document.createElementNS("http://www.w3.org/2000/svg","svg");
@@ -592,10 +610,10 @@ function mountAutoTriggerZones(section,host){
   status.textContent=retestLabels[r.retest?.phase]??labels[r.state];
   box.replaceChildren(status);
   if(!r.low)return;
-  if(r.min===60&&r.retest.eligible){
+  if(Number.isSafeInteger(r.retest.recentBlock)){
    const phase=document.createElement("small");phase.className="zoneTriggerMark";
    phase.dataset.m5Confirmation=r.confirmation?.phase??"waiting";
-   phase.textContent=r.confirmation?.phase==="confirmed"?"M5 bestätigt · neuer Orderblock mit FVG":
+   phase.textContent=r.confirmation?.phase==="confirmed"?"Einstiegssignal "+(r.side==="short"?"Short":"Long")+" · M5 bestätigt · neuer Orderblock mit FVG":
     r.confirmation?.phase==="past"?"M5-Bestätigung schon erfolgt":"Warten auf neuen M5-Orderblock mit FVG";
    if(r.confirmation){
     const t=document.createElement("time");
@@ -630,7 +648,7 @@ function mountAutoTriggerZones(section,host){
    chart.replaceChildren(zonePreview(src,r,min));
    left.textContent=when(src.slice(-30)[0].time);
    right.textContent=when(src.at(-1).time+min*60000);
-   mark.hidden=!(m5&&(r.confirmation||r.min!==60&&r.retest.eligible&&(zoneHasTrigger(r)||zoneStructureShown(r))));
+   mark.hidden=!(m5&&r.confirmation);
    mark.textContent=r.confirmation?"┄ Neues M5-FVG":zoneStructureShown(r)?"┄ M5-Strukturbruch":"┄ M5-Kursmarke";
   }
   switcher.addEventListener("click",()=>show(box.dataset.view!=="m5"));
@@ -653,7 +671,7 @@ function mountAutoTriggerZones(section,host){
   const pulls=new Map();
   async function load(symbol){
    try{
-    const p=await json(liveUrl+"?m5="+encodeURIComponent(symbol)+"&htf=1",11000);
+    const p=await json(liveUrl+"?m5="+encodeURIComponent(symbol)+"&htf=1&history=extended",11000);
     if(p?.status==="ok"&&p.symbol===symbol&&p.analysis_mode==="closed_candles_only"&&
      p.timeframe==="5m"&&isFresh(p.generated_at,60000))return p;
    }catch{}
