@@ -1,25 +1,22 @@
 {
   "date": "2026-12-10",
-  "updated_at": "2026-12-10T10:58:17.001Z",
+  "updated_at": "2026-12-10T14:57:23.272Z",
   "items": [
     {
-      "label": "Tagesbild: Die Inflation ist der nächste Test",
+      "label": "Tagesbild: US-Preise geben nach, Wohnen wird teurer",
       "category": "market",
-      "stance": "termine",
-      "text": "Die US-Statistikbehörde veröffentlicht heute um 14:30 Uhr deutscher Zeit die Verbraucherpreise für November. Nach der gestrigen Zinserhöhung starten Bitcoin und die beiden US-Indexkontrakte auf BingX unter ihrem Berliner Mitternachtsstand in den Morgen.",
-      "impact": "Entscheidend ist nicht nur, ob die Inflation nachlässt, sondern ob sie stärker oder schwächer ausfällt als erwartet. Für eine belastbare Einordnung zählt auch die Reaktion der US-Anleiherenditen.",
-      "watch": "Ein milder Bericht und fallende Renditen könnten Tech und Krypto stützen. Überrascht der Preisdruck nach oben und steigen die Renditen, bleibt die Erholung anfällig. Ein kurzer Kurssprung allein bestätigt keine Richtung.",
-      "source_name": "BLS · Veröffentlichungstermin",
-      "source_url": "https://www.bls.gov/schedule/news_release/cpi.htm",
-      "related_sources": [
-        {
-          "source_name": "BingX · Bitcoin",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1"
-        },
-        {
-          "source_name": "BingX · Nasdaq 100",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1"
-        }
+      "stance": "offen",
+      "text": "Die US-Verbraucherpreise sind im November gegenüber Oktober leicht gesunken, vor allem wegen günstigerem Benzin. Ohne Energie und Lebensmittel stiegen die Preise weiter, aber langsamer als im Oktober. Die Wohnkosten legten dagegen stärker zu.",
+      "impact": "Der Bericht nimmt nach der gestrigen Fed-Zinserhöhung etwas Druck aus der Inflationsdebatte. Weil ein großer Teil der Entlastung vom Benzin kommt, ist das noch keine Entwarnung für den Zinspfad.",
+      "watch": "Sinken die US-Anleiherenditen und ziehen Tech-Aktien und Krypto gemeinsam an, spricht das für eine breitere Erholung. Bleiben die Renditen hoch und werden erste Kursgewinne abverkauft, wäre der Bericht allein kein Zeichen für einen Richtungswechsel.",
+      "source_name": "BLS · US-Verbraucherpreise im November",
+      "source_url": "https://www.bls.gov/news.release/archives/cpi_12102026.pdf#page=1",
+      "kind": "news",
+      "published_at": "2026-12-10T14:30:00+01:00",
+      "markets": [
+        "SP500",
+        "NASDAQ100",
+        "BTC"
       ]
     },
     {
