@@ -1,14 +1,14 @@
 {
   "date": "2026-12-10",
-  "updated_at": "2026-12-10T14:57:23.272Z",
+  "updated_at": "2026-12-10T19:06:27Z",
   "items": [
     {
-      "label": "Tagesbild: US-Preise geben nach, Wohnen wird teurer",
+      "label": "Tagesbild: Mildere US-Inflation, trotzdem Druck am Aktienmarkt",
       "category": "market",
       "stance": "offen",
       "text": "Die US-Verbraucherpreise sind im November gegenüber Oktober leicht gesunken, vor allem wegen günstigerem Benzin. Ohne Energie und Lebensmittel stiegen die Preise weiter, aber langsamer als im Oktober. Die Wohnkosten legten dagegen stärker zu.",
-      "impact": "Der Bericht nimmt nach der gestrigen Fed-Zinserhöhung etwas Druck aus der Inflationsdebatte. Weil ein großer Teil der Entlastung vom Benzin kommt, ist das noch keine Entwarnung für den Zinspfad.",
-      "watch": "Sinken die US-Anleiherenditen und ziehen Tech-Aktien und Krypto gemeinsam an, spricht das für eine breitere Erholung. Bleiben die Renditen hoch und werden erste Kursgewinne abverkauft, wäre der Bericht allein kein Zeichen für einen Richtungswechsel.",
+      "impact": "Der Bericht nimmt nach der gestrigen Fed-Zinserhöhung etwas Druck aus der Inflationsdebatte. Eine breite Erholung ist aber bislang nicht zu sehen: Die US-Indexkontrakte auf BingX haben seit der US-Eröffnung deutlich nachgegeben.",
+      "watch": "Ein Anstieg bei beiden US-Indexkontrakten zurück in ihre Nachtrange und höhere Stundenschlüsse bei Krypto würden für eine breitere Stabilisierung sprechen. Neue Tiefs in beiden Gruppen wären das Gegensignal.",
       "source_name": "BLS · US-Verbraucherpreise im November",
       "source_url": "https://www.bls.gov/news.release/archives/cpi_12102026.pdf#page=1",
       "kind": "news",
@@ -20,12 +20,12 @@
       ]
     },
     {
-      "label": "Krypto: Bitcoin, Ether und Solana fallen unter die Nachttiefs",
+      "label": "Krypto: Rückläufe nach der US-Eröffnung verpuffen",
       "category": "crypto",
       "stance": "fragil",
-      "text": "Bis 11:00 Uhr deutscher Zeit haben Bitcoin, Ether und Solana auf BingX ihre jeweiligen Nachttiefs unterschritten. In der letzten abgeschlossenen Stunde erholten sich Bitcoin und Ether etwas, schlossen aber ebenso wie Solana noch unter ihren Nachttiefs.",
-      "impact": "Anders als am frühen Morgen ist der Rückgang jetzt bei allen drei Märkten sichtbar. Die kurze Gegenbewegung hat das noch nicht geändert. Aus den Kursen allein lässt sich kein Auslöser ableiten.",
-      "watch": "Stundenschlüsse zurück über den jeweiligen Nachttiefs bei mehreren der drei Märkte würden für eine breitere Erholung sprechen. Bleiben die Rückläufe darunter oder machen die Märkte neue Vormittagstiefs, bleibt die Bewegung abwärtsgerichtet.",
+      "text": "Bitcoin, Ether und Solana haben auf BingX nach US-Börsenstart ihre vor der Eröffnung markierten Tagestiefs unterschritten. Zum Stundenschluss um 20:00 Uhr deutscher Zeit lagen alle drei weiter unter ihren jeweiligen Nachttiefs.",
+      "impact": "Der Druck betrifft mehrere Märkte, nicht nur Bitcoin. Die zwischenzeitlichen Erholungen bei Bitcoin und Ether haben die früheren Handelsspannen nicht dauerhaft zurückgewonnen.",
+      "watch": "Stundenschlüsse zurück über den jeweiligen Nachttiefs bei mehreren der drei Märkte wären ein erstes Zeichen für eine breitere Erholung. Neue Tiefs unter den bisherigen US-Sitzungstiefs würden den Abwärtsdruck bestätigen.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
       "related_sources": [
@@ -40,12 +40,12 @@
       ]
     },
     {
-      "label": "US-Indizes: Die nächtliche Erholung hält nicht",
+      "label": "US-Indizes: Schwäche vertieft sich nach Börsenstart",
       "category": "equities",
       "stance": "fragil",
-      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 erholten sich nach der ersten Bewegung am Fed-Abend, gaben den Anstieg aber über Nacht wieder ab. Bis 07:00 Uhr deutscher Zeit hatten sich beide vom Nachttief gelöst, lagen aber unter ihrem Stand um Mitternacht.",
-      "impact": "Das ist eine Momentaufnahme der BingX-Kontrakte, keine Aussage über den heutigen Kassamarkt oder die CME-Futures. Wie breit US-Aktien mitziehen, zeigt sich erst nach der US-Eröffnung.",
-      "watch": "Halten sich beide Kontrakte nach den Inflationsdaten wieder über ihren Nachthochs, wäre die Erholung breiter abgestützt. Brechen beide unter ihre heutigen Nachttiefs, spricht das gegen eine tragfähige Erholung.",
+      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 stiegen zunächst nach der US-Eröffnung. Danach drehten beide deutlich nach unten und schlossen um 20:00 Uhr deutscher Zeit unter ihren jeweiligen Nachttiefs.",
+      "impact": "Der frühe Anstieg hat nicht gehalten. Das ist eine Beobachtung zu den BingX-Kontrakten, keine Angabe zum Kassaschluss oder zu den CME-Futures.",
+      "watch": "Erst ein Rücklauf beider Kontrakte über ihre jeweiligen Nachttiefs auf Stundenbasis wäre ein erstes Stabilisierungssignal. Weitere gemeinsame Tiefs würden zeigen, dass der Verkaufsdruck anhält.",
       "source_name": "BingX · S&P-500-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1",
       "related_sources": [
@@ -56,12 +56,12 @@
       ]
     },
     {
-      "label": "Brent: Erholung vom Nachttief trotz Lageraufbau",
+      "label": "Brent: Hält sich über dem Nachttief",
       "category": "oil",
       "stance": "offen",
-      "text": "Der Brent-Kontrakt auf BingX fiel in der Nacht unter sein Tief vom gestrigen Abend und erholte sich danach. Der jüngste EIA-Wochenbericht zeigt höhere US-Lagerbestände bei Rohöl, Benzin und Destillaten. Auch die Rohölimporte stiegen.",
-      "impact": "Mehr Lagerbestand kann den Ölpreis belasten. Höhere Importe sind aber ein Grund, den Aufbau nicht einfach als Nachfrageschwäche zu lesen. Der Bericht belegt nicht, warum Brent nachts gefallen ist.",
-      "watch": "Ein Stundenschluss über dem Berliner Mitternachtshoch würde zeigen, dass Brent den Nachtrückgang weiter aufholt. Unter dem Nachttief wäre die Erholung dagegen hinfällig.",
+      "text": "Der Brent-Kontrakt auf BingX hielt sich bis 20:00 Uhr deutscher Zeit über seinem Nachttief, gab den ersten Anstieg nach der US-Eröffnung aber wieder ab. Der jüngste EIA-Wochenbericht weist höhere US-Bestände bei Rohöl, Benzin und Destillaten aus.",
+      "impact": "Brent hat das Nachttief bislang nicht gebrochen, anders als die BingX-US-Indexkontrakte. Die gestiegenen US-Rohölimporte sind ein Grund, den Lageraufbau nicht allein als Zeichen schwacher Nachfrage zu lesen.",
+      "watch": "Ein Stundenschluss über dem bisherigen Hoch der US-Sitzung würde die Erholung stützen. Ein Rückfall unter das Nachttief würde sie infrage stellen.",
       "source_name": "EIA · US-Wochenlagerbericht",
       "source_url": "https://www.eia.gov/petroleum/supply/weekly/",
       "related_sources": [
@@ -88,6 +88,16 @@
           "source_url": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm"
         }
       ]
+    },
+    {
+      "label": "Nvidia: Quartalsbericht legt US-Untersuchungen offen",
+      "category": "equities",
+      "stance": "vorsichtig",
+      "text": "Nvidia berichtet in seiner SEC-Einreichung vom Mittwoch über laufende Untersuchungen mehrerer US-Behörden, unter anderem zu Exportkontrollen und internen Abläufen. Ein Verstoß oder eine Sanktion ist damit nicht festgestellt.",
+      "impact": "Das ist ein zusätzliches unternehmensspezifisches Risiko. Es erklärt nicht automatisch die heutige Schwäche im gesamten Technologiesektor.",
+      "watch": "Wichtig sind neue offizielle Angaben zu möglichen Auflagen oder finanziellen Folgen. Die Kursreaktion lässt sich getrennt vom breiten Nasdaq-Rückgang beobachten.",
+      "source_name": "SEC · Nvidia-Quartalsbericht",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm"
     }
   ]
 }
