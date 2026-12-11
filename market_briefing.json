@@ -1,34 +1,34 @@
 {
   "date": "2026-12-11",
-  "updated_at": "2026-12-11T10:57:51.231Z",
+  "updated_at": "2026-12-11T15:06:04.121Z",
   "items": [
     {
-      "label": "Tagesbild: Krypto und US-Indizes fangen sich, Brent nicht",
+      "label": "Tagesbild: Krypto und Brent fallen, US-Indizes halten sich besser",
       "category": "market",
       "stance": "fragil",
-      "text": "Im europäischen Vormittag rutschten Bitcoin, Ether, Solana und beide US-Indexkontrakte auf BingX zunächst unter ihre Nachttiefs. Zum Stundenschluss um 11:00 Uhr deutscher Zeit lagen alle bis auf Solana wieder darüber. Brent blieb darunter.",
-      "impact": "Die Gegenbewegung erfasst mehrere Märkte, aber noch längst nicht alle. Die Nachthochs wurden nicht zurückerobert; damit ist die Schwäche vom Morgen nicht widerlegt.",
-      "watch": "Eine breitere Erholung würde sich zeigen, wenn auch Solana sein Nachttief zurückholt und mehrere Märkte über ihren Nachthochs schließen. Fallen Bitcoin und beide Indexkontrakte erneut gleichzeitig unter ihre Nachttiefs, gewinnt der Verkaufsdruck wieder an Gewicht.",
-      "source_name": "BLS · US-Verbraucherpreise vom Donnerstag",
-      "source_url": "https://www.bls.gov/news.release/archives/cpi_12102026.pdf#page=1",
+      "text": "Die Erholung vom Vormittag hielt bei Bitcoin, Ether und Solana nicht. Zum Stundenschluss um 16:00 Uhr deutscher Zeit lagen alle drei BingX-Kontrakte unter ihren Vormittagstiefs. Brent fiel ebenfalls weiter, während die beiden US-Indexkontrakte über ihren Vormittagstiefs blieben.",
+      "impact": "Die Märkte laufen nicht mehr im Gleichschritt. Dass sich die Indexkontrakte besser halten, reicht deshalb noch nicht als Hinweis auf eine Erholung bei Krypto.",
+      "watch": "Eine Erholung hätte mehr Gewicht, wenn mehrere Kryptomärkte per Stundenschluss wieder über ihren Vormittagstiefs liegen. Neue Tiefs bei Krypto und gleichzeitig nachgebende US-Indexkontrakte würden für breiteren Druck sprechen.",
+      "source_name": "BingX · Bitcoin-Perpetual",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
-        {
-          "source_name": "BingX · Bitcoin-Perpetual",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended"
-        },
         {
           "source_name": "BingX · Nasdaq-100-Kontrakt",
           "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended"
+        },
+        {
+          "source_name": "BingX · Brent-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended"
         }
       ]
     },
     {
-      "label": "Krypto: Bitcoin und Ether holen ihre Nachttiefs zurück",
+      "label": "Krypto: Bitcoin, Ether und Solana geben die Erholung ab",
       "category": "crypto",
       "stance": "fragil",
-      "text": "Bitcoin, Ether und Solana schlossen am Vormittag zwischenzeitlich unter ihren Nachttiefs. Bis 11:00 Uhr deutscher Zeit gewannen Bitcoin und Ether diese Marke auf BingX zurück. Solana erholte sich ebenfalls vom Vormittagstief, blieb aber unter dem Nachttief.",
-      "impact": "Solana bestätigt die Erholung bislang nicht. Ether hat sich vom Vormittagstief prozentual stärker erholt als Bitcoin, lag aber ebenfalls noch unter seinem Nachthoch.",
-      "watch": "Die jeweiligen Nachttiefs sind jetzt der einfachste Vergleich: Hält die Rückeroberung bei Bitcoin und Ether, und zieht Solana per Stundenschluss nach? Ein erneuter Schluss darunter würde die Gegenbewegung schwächen.",
+      "text": "Bei Bitcoin und Ether ging die Rückeroberung der Nachttiefs wieder verloren. Solana, das am Vormittag schon zurücklag, setzte mit beiden ein neues Tagestief. Der Rückgang ist in den abgeschlossenen BingX-Stundenkerzen bis 16:00 Uhr zu sehen.",
+      "impact": "Die Schwäche betrifft alle drei Kontrakte, nicht nur Bitcoin. Aus den Kerzen allein lässt sich nicht ableiten, ob und wie stark Zwangsschließungen den Rückgang verstärkt haben.",
+      "watch": "Erst beobachten, ob mehrere Coins ihre Vormittagstiefs per Stundenschluss zurückgewinnen. Kurze Sprünge darunter bleiben Teil der laufenden Abwärtsbewegung, solange die verlorenen Marken nicht zurückgeholt werden.",
       "source_name": "BingX · Solana-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=SOL-USDT&htf=1&history=extended",
       "related_sources": [
@@ -43,12 +43,12 @@
       ]
     },
     {
-      "label": "US-Indizes: Nasdaq holt am Vormittag stärker auf",
+      "label": "US-Indizes: Die Vormittagsgewinne schmelzen nach dem Start",
       "category": "equities",
       "stance": "fragil",
-      "text": "Der Nasdaq-100-Kontrakt auf BingX brach am Vormittag zunächst unter sein Nachttief, stieg bis 11:00 Uhr aber wieder darüber und über seinen Stand um 07:00 Uhr. Auch der S&P-500-Kontrakt holte das Nachttief zurück, lag jedoch noch knapp unter seinem Stand um 07:00 Uhr.",
-      "impact": "Das ist eine Gegenbewegung in den BingX-Derivaten und kein neuer Kassastand oder CME-Futures-Kurs. Der Nasdaq hat gegenüber dem frühen Morgen aufgeholt, ohne dass beide Kontrakte schon über ihren Nachthochs liegen.",
-      "watch": "Zum US-Börsenstart um 15:30 Uhr beobachten, ob beide Kontrakte die zurückgewonnenen Nachttiefs halten. Ein Anstieg nur im Nasdaq wäre weniger breit als ein gemeinsamer Ausbruch.",
+      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 schlossen mittags noch über ihren Nachthochs. Um 16:00 Uhr lagen beide wieder darunter, hielten sich aber über ihren Vormittagstiefs. Das sind BingX-Derivate, keine Kassastände oder CME-Futures.",
+      "impact": "Die Gewinne hielten zum US-Start nicht vollständig. Anders als bei Krypto gab es bis zum geprüften Stundenschluss aber keinen neuen Bruch der Vormittagstiefs.",
+      "watch": "Eine Rückeroberung der Nachthochs bei beiden wäre ein stärkeres Erholungssignal als ein Ausschlag in nur einem Kontrakt. Unterschreiten beide ihre Vormittagstiefs, verliert der bisherige Vergleichsvorteil an Gewicht.",
       "source_name": "BingX · Nasdaq-100-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended",
       "related_sources": [
@@ -59,42 +59,42 @@
       ]
     },
     {
-      "label": "Brent: Der Rückgang setzt sich am Vormittag fort",
+      "label": "Brent: IEA senkt den Angebotsausblick, Kurs fällt weiter",
       "category": "oil",
       "stance": "fragil",
-      "text": "Der Brent-Kontrakt auf BingX rutschte am Vormittag weiter unter sein Nachttief. Zum Stundenschluss um 11:00 Uhr lag er noch unter diesem Niveau, anders als Bitcoin und die beiden US-Indexkontrakte.",
-      "impact": "Brent zeigt damit bislang keine vergleichbare Erholung. Der US-Lageraufbau aus dem EIA-Bericht vom Mittwoch ist Hintergrund, kein Beleg dafür, was den Rückgang am Vormittag ausgelöst hat.",
-      "watch": "Ein Stundenschluss zurück über dem Nachttief wäre das erste Zeichen einer Stabilisierung. Neue Tiefs ohne Rückeroberung würden den Rückgang bestätigen.",
-      "source_name": "BingX · Brent-Kontrakt",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended",
+      "text": "Die IEA hat ihre Prognose für das weltweite Ölangebot 2027 gesenkt. Sie erwartet trotz schwacher Nachfrage und eines rechnerischen Überschusses weiterhin Angebotsrisiken. Separat davon fiel der Brent-Kontrakt auf BingX bis 16:00 Uhr unter sein Vormittagstief.",
+      "impact": "Ein niedrigerer Angebotsausblick kann mittelfristig stützen. Er erklärt aber weder den heutigen Rückgang noch schließt er ihn aus: Auch die Nachfrage bleibt laut IEA schwach.",
+      "watch": "Kurzfristig zählt, ob Brent sein Vormittagstief per Stundenschluss zurückholt. Für den Ausblick ist entscheidend, ob sich die Angebotsausfälle ausweiten oder die schwache Nachfrage weiter überwiegt.",
+      "source_name": "IEA · Ölmarktbericht Dezember",
+      "source_url": "https://www.iea.org/reports/oil-market-report-december-2026",
       "related_sources": [
         {
-          "source_name": "EIA · US-Wochenlagerbericht",
-          "source_url": "https://www.eia.gov/petroleum/supply/weekly/"
+          "source_name": "BingX · Brent-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended"
+        },
+        {
+          "source_name": "IEA · Veröffentlichungsplan",
+          "source_url": "https://www.iea.org/data-and-statistics/data-product/oil-market-report-omr"
         }
+      ],
+      "kind": "news",
+      "published_at": "2026-12-11T10:00:00+01:00",
+      "markets": [
+        "BRENT"
       ]
     }
   ],
   "extra_items": [
     {
-      "label": "US-Termine: Fed-Gespräch kurz nach Börsenstart",
+      "label": "US-Termine: Zwei Fed-Auftritte bleiben für den Abend",
       "category": "macro",
       "stance": "termine",
-      "text": "Chicago-Fed-Präsident Goolsbee spricht um 15:40 Uhr deutscher Zeit beim Wirtschaftsausblick. Um 16:00 Uhr folgen US-Gründungsdaten. Am Abend stehen Waller zum Zahlungsverkehr um 20:00 Uhr und Cook zur Finanzstabilität um 20:15 Uhr im Fed-Kalender.",
-      "impact": "Goolsbees Gespräch beginnt kurz nach dem US-Börsenstart. Nach der Zinsanhebung vom Mittwoch wäre vor allem eine neue Aussage zu Inflation oder zum Zinspfad relevant.",
+      "text": "Für den Abend stehen Fed-Gouverneur Waller um 20:00 Uhr zum Zahlungsverkehr und Fed-Gouverneurin Cook um 20:15 Uhr zur Finanzstabilität im offiziellen Kalender. Alle Zeiten sind deutsche Zeit.",
+      "impact": "Die angekündigten Themen sind keine Zinsentscheidungen. Relevant wäre eine neue Aussage dazu, wie die Fed die Inflation und den weiteren Zinspfad einschätzt.",
       "watch": "Bei einer auffälligen Marktreaktion zuerst prüfen, ob wirklich eine neue geldpolitische Aussage gefallen ist. Die Termine allein geben keine Handelsrichtung vor.",
-      "source_name": "Chicago Fed · Veranstaltungsprogramm",
-      "source_url": "https://www.chicagofed.org/events/2026/40th-annual-economic-outlook-symposium",
-      "related_sources": [
-        {
-          "source_name": "Federal Reserve · Dezemberkalender",
-          "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
-        },
-        {
-          "source_name": "US Census Bureau · Veröffentlichungskalender",
-          "source_url": "https://www.census.gov/economic-indicators/calendar-listview-2026.html"
-        }
-      ]
+      "source_name": "Federal Reserve · Dezemberkalender",
+      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm",
+      "related_sources": []
     }
   ]
 }
