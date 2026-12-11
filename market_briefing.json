@@ -1,103 +1,96 @@
 {
-  "date": "2026-12-10",
-  "updated_at": "2026-12-10T19:06:27Z",
+  "date": "2026-12-11",
+  "updated_at": "2026-12-11T06:56:44.115Z",
   "items": [
     {
-      "label": "Tagesbild: Mildere US-Inflation, trotzdem Druck am Aktienmarkt",
+      "label": "Tagesbild: Die Nacht hat den Verkaufsdruck nicht gebremst",
       "category": "market",
-      "stance": "offen",
-      "text": "Die US-Verbraucherpreise sind im November gegenüber Oktober leicht gesunken, vor allem wegen günstigerem Benzin. Ohne Energie und Lebensmittel stiegen die Preise weiter, aber langsamer als im Oktober. Die Wohnkosten legten dagegen stärker zu.",
-      "impact": "Der Bericht nimmt nach der gestrigen Fed-Zinserhöhung etwas Druck aus der Inflationsdebatte. Eine breite Erholung ist aber bislang nicht zu sehen: Die US-Indexkontrakte auf BingX haben seit der US-Eröffnung deutlich nachgegeben.",
-      "watch": "Ein Anstieg bei beiden US-Indexkontrakten zurück in ihre Nachtrange und höhere Stundenschlüsse bei Krypto würden für eine breitere Stabilisierung sprechen. Neue Tiefs in beiden Gruppen wären das Gegensignal.",
-      "source_name": "BLS · US-Verbraucherpreise im November",
-      "source_url": "https://www.bls.gov/news.release/archives/cpi_12102026.pdf#page=1",
-      "kind": "news",
-      "published_at": "2026-12-10T14:30:00+01:00",
-      "markets": [
-        "SP500",
-        "NASDAQ100",
-        "BTC"
-      ]
-    },
-    {
-      "label": "Krypto: Rückläufe nach der US-Eröffnung verpuffen",
-      "category": "crypto",
       "stance": "fragil",
-      "text": "Bitcoin, Ether und Solana haben auf BingX nach US-Börsenstart ihre vor der Eröffnung markierten Tagestiefs unterschritten. Zum Stundenschluss um 20:00 Uhr deutscher Zeit lagen alle drei weiter unter ihren jeweiligen Nachttiefs.",
-      "impact": "Der Druck betrifft mehrere Märkte, nicht nur Bitcoin. Die zwischenzeitlichen Erholungen bei Bitcoin und Ether haben die früheren Handelsspannen nicht dauerhaft zurückgewonnen.",
-      "watch": "Stundenschlüsse zurück über den jeweiligen Nachttiefs bei mehreren der drei Märkte wären ein erstes Zeichen für eine breitere Erholung. Neue Tiefs unter den bisherigen US-Sitzungstiefs würden den Abwärtsdruck bestätigen.",
-      "source_name": "BingX · Bitcoin-Perpetual",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1",
+      "text": "Die US-Inflation fiel gestern auf Monatssicht milder aus, vor allem wegen Benzin. Trotzdem unterschritten Bitcoin, Ether und Solana sowie die beiden US-Indexkontrakte auf BingX in der Nacht ihre Tiefs aus dem späten US-Handel. Brent gab ebenfalls nach.",
+      "impact": "Zum europäischen Morgen spricht die gleichzeitige Schwäche gegen die Annahme, dass nur ein einzelner Markt unter Druck steht. Der Inflationsbericht allein hat die Stimmung bislang nicht gedreht.",
+      "watch": "Eine Erholung wäre überzeugender, wenn Krypto und beide Indexkontrakte ihre jeweiligen Nachthochs per Stundenschluss zurückgewinnen. Fallen mehrere zugleich unter ihre Nachttiefs, spricht das eher für anhaltenden Verkaufsdruck.",
+      "source_name": "BLS · US-Verbraucherpreise vom Donnerstag",
+      "source_url": "https://www.bls.gov/news.release/archives/cpi_12102026.pdf#page=1",
       "related_sources": [
         {
-          "source_name": "BingX · Ether-Perpetual",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=ETH-USDT&htf=1"
+          "source_name": "BingX · Bitcoin-Perpetual",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended"
         },
         {
-          "source_name": "BingX · Solana-Perpetual",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=SOL-USDT&htf=1"
+          "source_name": "BingX · Nasdaq-100-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended"
         }
       ]
     },
     {
-      "label": "US-Indizes: Schwäche vertieft sich nach Börsenstart",
+      "label": "Krypto: Solana und Bitcoin bleiben nahe den Nachttiefs",
+      "category": "crypto",
+      "stance": "fragil",
+      "text": "Solana und Bitcoin lagen um 07:00 Uhr deutscher Zeit auf BingX weiter dicht an den Tiefs der Nacht. Ether lag etwas deutlicher über seinem Nachttief, aber ebenfalls unter dem Tief aus dem späten US-Handel.",
+      "impact": "Ether hält sich innerhalb der Nachtrange etwas besser. Das ist noch keine breite Erholung, solange Bitcoin und Solana nicht mitziehen.",
+      "watch": "Bei Solana und Bitcoin zuerst beobachten, ob ihre Nachttiefs halten. Stundenschlüsse zurück über den jeweiligen Tiefs vom späten US-Handel bei mehreren Coins wären ein erstes Zeichen, dass der nächtliche Rutsch aufgefangen wird.",
+      "source_name": "BingX · Solana-Perpetual",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=SOL-USDT&htf=1&history=extended",
+      "related_sources": [
+        {
+          "source_name": "BingX · Bitcoin-Perpetual",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended"
+        },
+        {
+          "source_name": "BingX · Ether-Perpetual",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=ETH-USDT&htf=1&history=extended"
+        }
+      ]
+    },
+    {
+      "label": "US-Indizes: Nasdaq bleibt der schwächere der beiden",
       "category": "equities",
       "stance": "fragil",
-      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 stiegen zunächst nach der US-Eröffnung. Danach drehten beide deutlich nach unten und schlossen um 20:00 Uhr deutscher Zeit unter ihren jeweiligen Nachttiefs.",
-      "impact": "Der frühe Anstieg hat nicht gehalten. Das ist eine Beobachtung zu den BingX-Kontrakten, keine Angabe zum Kassaschluss oder zu den CME-Futures.",
-      "watch": "Erst ein Rücklauf beider Kontrakte über ihre jeweiligen Nachttiefs auf Stundenbasis wäre ein erstes Stabilisierungssignal. Weitere gemeinsame Tiefs würden zeigen, dass der Verkaufsdruck anhält.",
-      "source_name": "BingX · S&P-500-Kontrakt",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1",
+      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 gaben nach dem kräftigen Rückgang im US-Handel auch über Nacht weiter nach. Seit der US-Eröffnung fiel der Rückgang beim Nasdaq-Kontrakt relativ stärker aus. Das sind Derivate, keine Angaben zum Kassaschluss oder zu CME-Futures.",
+      "impact": "Wenn der S&P-Kontrakt vor US-Börsenstart anzieht, der Nasdaq aber nicht mitgeht, bleibt die Erholung schmal. Besonders bei Tech lohnt der Vergleich beider Reihen.",
+      "watch": "Ab 15:30 Uhr deutscher Zeit darauf achten, ob beide Kontrakte gemeinsam über ihre jeweiligen Nachthochs schließen oder der Nasdaq bei einer Gegenbewegung hinterherhinkt.",
+      "source_name": "BingX · Nasdaq-100-Kontrakt",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended",
       "related_sources": [
         {
-          "source_name": "BingX · Nasdaq-100-Kontrakt",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1"
+          "source_name": "BingX · S&P-500-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended"
         }
       ]
     },
     {
-      "label": "Brent: Hält sich über dem Nachttief",
+      "label": "Brent: Der festere Eindruck vom Donnerstagabend ist weg",
       "category": "oil",
-      "stance": "offen",
-      "text": "Der Brent-Kontrakt auf BingX hielt sich bis 20:00 Uhr deutscher Zeit über seinem Nachttief, gab den ersten Anstieg nach der US-Eröffnung aber wieder ab. Der jüngste EIA-Wochenbericht weist höhere US-Bestände bei Rohöl, Benzin und Destillaten aus.",
-      "impact": "Brent hat das Nachttief bislang nicht gebrochen, anders als die BingX-US-Indexkontrakte. Die gestiegenen US-Rohölimporte sind ein Grund, den Lageraufbau nicht allein als Zeichen schwacher Nachfrage zu lesen.",
-      "watch": "Ein Stundenschluss über dem bisherigen Hoch der US-Sitzung würde die Erholung stützen. Ein Rückfall unter das Nachttief würde sie infrage stellen.",
-      "source_name": "EIA · US-Wochenlagerbericht",
-      "source_url": "https://www.eia.gov/petroleum/supply/weekly/",
+      "stance": "fragil",
+      "text": "Der Brent-Kontrakt auf BingX fiel über Nacht unter sein Tief aus dem späten US-Handel und lag zum Stundenschluss um 07:00 Uhr nahe am Nachttief. Der EIA-Bericht vom Mittwoch zeigte bereits höhere US-Bestände bei Rohöl und wichtigen Ölprodukten.",
+      "impact": "Der Kursrückgang ist beobachtet. Der Lageraufbau ist ein separater Hintergrundfaktor und wegen höherer Rohölimporte kein eindeutiger Beleg für schwache Nachfrage.",
+      "watch": "Ein Stundenschluss über dem Tief aus dem späten US-Handel wäre ein erster Gegenpunkt zum nächtlichen Rückgang. Neue Tiefs ohne rasche Rückeroberung würden zeigen, dass der Druck anhält.",
+      "source_name": "BingX · Brent-Kontrakt",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended",
       "related_sources": [
         {
-          "source_name": "BingX · Brent-Kontrakt",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1"
+          "source_name": "EIA · US-Wochenlagerbericht",
+          "source_url": "https://www.eia.gov/petroleum/supply/weekly/"
         }
       ]
     }
   ],
   "extra_items": [
     {
-      "label": "Fed: Nicht nur der heutige Zins zählt",
+      "label": "US-Termine: Neue Gründungsdaten und zwei Fed-Auftritte",
       "category": "macro",
-      "stance": "vorsichtig",
-      "text": "Die Fed hat den Leitzins gestern angehoben und auf weiterhin erhöhte Inflation verwiesen. In den neuen Projektionen liegt der mittlere Leitzins für Ende nächsten Jahres höher als im September. Das ist eine Einschätzung der Notenbanker, kein angekündigter Zinsbeschluss.",
-      "impact": "Die Kombination aus höherem Zins und höherem projiziertem Zinspfad erschwert eine schnelle Neubewertung hin zu billigem Geld. Für Krypto und wachstumsstarke US-Aktien ist das ein möglicher Gegenwind, keine feste Kursrichtung.",
-      "watch": "Bleiben die Renditen trotz milderer Inflationsdaten hoch, dürfte die Zinssorge weiter eine Rolle spielen. Fallen sie und steigen Tech und Krypto gemeinsam, wäre das ein sichtbares Gegensignal.",
-      "source_name": "Federal Reserve · Zinsbeschluss",
-      "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+      "stance": "termine",
+      "text": "Um 16:00 Uhr deutscher Zeit veröffentlicht das Census Bureau die November-Zahlen zu US-Unternehmensgründungsanträgen. Fed-Gouverneur Waller spricht um 20:00 Uhr über Zahlungsverkehr, Fed-Gouverneurin Cook um 20:15 Uhr über Finanzstabilität.",
+      "impact": "Die beiden Fed-Themen sind keine neuen Zinsentscheidungen. Nach der Anhebung vom Mittwoch könnten konkrete Aussagen zu Zinsen oder Inflation dennoch wichtiger sein als die angekündigten Themen.",
+      "watch": "Bei einer auffälligen Marktreaktion zuerst prüfen, ob wirklich eine neue geldpolitische Aussage gefallen ist. Die Termine allein geben keine Handelsrichtung vor.",
+      "source_name": "Federal Reserve · Dezemberkalender",
+      "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm",
       "related_sources": [
         {
-          "source_name": "Federal Reserve · Projektionen",
-          "source_url": "https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm"
+          "source_name": "US Census Bureau · Veröffentlichungskalender",
+          "source_url": "https://www.census.gov/economic-indicators/calendar-listview-2026.html"
         }
       ]
-    },
-    {
-      "label": "Nvidia: Quartalsbericht legt US-Untersuchungen offen",
-      "category": "equities",
-      "stance": "vorsichtig",
-      "text": "Nvidia berichtet in seiner SEC-Einreichung vom Mittwoch über laufende Untersuchungen mehrerer US-Behörden, unter anderem zu Exportkontrollen und internen Abläufen. Ein Verstoß oder eine Sanktion ist damit nicht festgestellt.",
-      "impact": "Das ist ein zusätzliches unternehmensspezifisches Risiko. Es erklärt nicht automatisch die heutige Schwäche im gesamten Technologiesektor.",
-      "watch": "Wichtig sind neue offizielle Angaben zu möglichen Auflagen oder finanziellen Folgen. Die Kursreaktion lässt sich getrennt vom breiten Nasdaq-Rückgang beobachten.",
-      "source_name": "SEC · Nvidia-Quartalsbericht",
-      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm"
     }
   ]
 }
