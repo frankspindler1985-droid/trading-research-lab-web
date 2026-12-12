@@ -1,6 +1,6 @@
 {
   "date": "2026-12-12",
-  "updated_at": "2026-12-12T11:00:21.426Z",
+  "updated_at": "2026-12-12T15:00:24.326Z",
   "items": [
     {
       "label": "Tagesbild: Krypto erholt sich, Brent bleibt schwach",
@@ -91,22 +91,18 @@
       "source_url": "https://hylo.so/leverage"
     },
     {
-      "label": "Fed: Zinsentscheidung bleibt der wichtigere Bezugspunkt",
+      "label": "Fed: New York Fed plant zusätzliche Käufe ab Montag",
       "category": "macro",
       "stance": "termine",
-      "text": "Die Fed hat diese Woche den Leitzins angehoben. Lisa Cook sprach am Freitag über Finanzstabilität und darüber, wie sich Risiken im Finanzsystem besser erfassen lassen. Der Fed-Kalender führt für Samstag keinen neuen Termin auf.",
-      "impact": "Cooks Auftritt ist keine neue Zinsentscheidung. Für die Zinsbewertung sind die veröffentlichte Fed-Entscheidung und die nächsten offiziellen Konjunktur- und Preisdaten aussagekräftiger.",
-      "watch": "Zum Wochenstart darauf achten, ob höhere Renditen und schwächere Technologieaktien gemeinsam auftreten. Ohne diese Bestätigung sollte die Zinsentscheidung nicht als Erklärung für jede Wochenendbewegung herhalten.",
-      "source_name": "Federal Reserve · Zinsentscheidung",
-      "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
+      "text": "Die New York Fed plant ab Montag neben den üblichen Wiederanlagen zusätzliche Käufe kurzlaufender US-Staatspapiere, um die Bankreserven zu steuern. Im vorherigen Monatsplan waren keine solchen Zusatzkäufe vorgesehen. Die Leitzinserhöhung dieser Woche bleibt davon unberührt.",
+      "impact": "Die Käufe können die Liquidität im US-Geldmarkt stützen. Sie sind keine Zinssenkung und für sich genommen kein Kaufsignal für Aktien oder Krypto.",
+      "watch": "Zum Wochenstart zeigt sich, ob der reguläre Handel die Erholung aufgreift. Fallen US-Renditen und ziehen Aktien breit mit, stützt das die Erholung. Steigen Renditen bei schwachen Aktien, spricht das gegen dieses Bild.",
+      "source_name": "New York Fed · Kaufplan für US-Staatspapiere",
+      "source_url": "https://www.newyorkfed.org/markets/domestic-market-operations/monetary-policy-implementation/treasury-securities/treasury-securities-operational-details",
       "related_sources": [
         {
-          "source_name": "Federal Reserve · Rede von Lisa Cook",
-          "source_url": "https://www.federalreserve.gov/newsevents/speech/cook20261211a.htm"
-        },
-        {
-          "source_name": "Federal Reserve · Dezemberkalender",
-          "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
+          "source_name": "Federal Reserve · Zinsentscheidung",
+          "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm"
         }
       ]
     }
