@@ -1,20 +1,20 @@
 {
-  "date": "2026-12-11",
-  "updated_at": "2026-12-11T18:57:44.906Z",
+  "date": "2026-12-12",
+  "updated_at": "2026-12-12T07:01:30.674Z",
   "items": [
     {
-      "label": "Tagesbild: US-Indizes führen die Erholung an",
+      "label": "Tagesbild: Krypto erholt sich, Brent bleibt schwach",
       "category": "market",
       "stance": "stabilisiert",
-      "text": "Nach dem Rücksetzer zum US-Start lagen die BingX-Kontrakte auf S&P 500 und Nasdaq 100 zum Stundenschluss um 19:00 Uhr über ihren Mittagshochs. Bitcoin und Ether holten ihre Nachttiefs zurück. Solana blieb dahinter, Brent deutlich unter seiner Nachtspanne.",
-      "impact": "Die Erholung trägt bei den Indexkontrakten am weitesten. Bei Krypto ist sie weniger einheitlich, und Öl bestätigt den Umschwung nicht.",
-      "watch": "Der Aufschwung würde breiter, wenn Solana sein Nachttief zurückholt und die US-Indexkontrakte ihre Mittagshochs halten. Fallen Bitcoin und Ether wieder unter ihre Nachttiefs, wäre die Krypto-Erholung erneut infrage gestellt.",
+      "text": "Bitcoin, Ether und Solana lagen um 08:00 Uhr über ihren letzten Freitagsschlusskursen auf BingX. Die Indexkontrakte bewegten sich dagegen nahe ihrem späten Freitagsstand. Brent blieb deutlich unter der Handelsspanne vom frühen Freitagmorgen.",
+      "impact": "Zum Wochenende ist vor allem die Krypto-Erholung sichtbar. Die geschlossenen US-Kassamärkte können sie heute nicht bestätigen.",
+      "watch": "Stundenschlüsse über den Samstagmorgen-Hochs bei mehreren Coins würden die Erholung stützen. Fallen mehrere unter ihre Samstagmorgen-Tiefs, wäre die Erholung wieder infrage gestellt.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
         {
-          "source_name": "BingX · Nasdaq-100-Kontrakt",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended"
+          "source_name": "BingX · S&P-500-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended"
         },
         {
           "source_name": "BingX · Brent-Kontrakt",
@@ -23,12 +23,12 @@
       ]
     },
     {
-      "label": "Krypto: Bitcoin und Ether holen den Einbruch teilweise auf",
+      "label": "Krypto: Solana zieht bei der Erholung mit",
       "category": "crypto",
-      "stance": "fragil",
-      "text": "Bitcoin, Ether und Solana setzten nach dem US-Start zunächst neue Tagestiefs. Bis zum Stundenschluss um 19:00 Uhr erholten sich alle drei BingX-Perpetuals. Bitcoin und Ether schlossen wieder über ihren Nachttiefs, Solana noch darunter.",
-      "impact": "Die Käufer haben den Rückgang aufgefangen, aber Solanas Rückstand zeigt, dass die Erholung nicht gleichmäßig über die Watchlist läuft.",
-      "watch": "Bei Solana zeigt ein Stundenschluss über dem Nachttief, ob der Nachzügler aufholt. Neue Tiefs bei mehreren Coins würden dagegen zeigen, dass der Rückprall nicht gehalten hat.",
+      "stance": "stabilisiert",
+      "text": "Im späten Freitagshandel lag Solana noch nahe seinem Tagestief. Bis Samstag um 08:00 Uhr schloss es, ebenso wie Bitcoin und Ether, über dem jeweiligen Hoch aus dem regulären US-Handelsfenster vom Freitag. Verglichen werden die BingX-Perpetuals, keine Spotkurse.",
+      "impact": "Die Erholung erfasst alle drei beobachteten Coins. Das spricht für mehr Breite als am Freitagabend, bestätigt aber noch keine Trendwende.",
+      "watch": "Ein Rücklauf, der per Stundenschluss oberhalb der Freitagshochs aus dem US-Handelsfenster bleibt, wäre ein Zeichen von Stärke. Ein Rückfall darunter bei mehreren Coins würde das Signal abschwächen.",
       "source_name": "BingX · Solana-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=SOL-USDT&htf=1&history=extended",
       "related_sources": [
@@ -43,58 +43,57 @@
       ]
     },
     {
-      "label": "US-Indizes: Beide Kontrakte stehen über den Mittagshochs",
+      "label": "US-Indizes: Wochenendkurse sind kein Kassahandel",
       "category": "equities",
-      "stance": "stabilisiert",
-      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 drehten nach dem Rücksetzer zum Handelsstart nach oben. Beide schlossen um 19:00 Uhr über den Hochs vom Mittag, aber unter ihren später erreichten Tagesspitzen. Die Beobachtung gilt für die BingX-Derivate.",
-      "impact": "Weil beide Kontrakte mitziehen, ist die Erholung breiter abgestützt als beim ersten Anlauf. Ob sie bis zum US-Schluss trägt, bleibt offen.",
-      "watch": "Halten beide ihre früheren Mittagshochs bei einem Rücksetzer, bleibt der Ausbruch intakt. Schließen beide wieder darunter, wäre die Erholung weniger belastbar.",
-      "source_name": "BingX · Nasdaq-100-Kontrakt",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended",
+      "stance": "offen",
+      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 lagen am Samstagmorgen nahe ihren späten Freitagsschlüssen. Beide blieben unter den Hochs, die sie am Freitag während der regulären US-Sitzung erreicht hatten.",
+      "impact": "Der kleine Anstieg gegenüber dem späten Freitag ist keine Bestätigung durch US-Aktien. BingX-Kontrakte, Kassaindizes und CME-Futures sind verschiedene Preisreihen.",
+      "watch": "Entscheidend ist, ob der reguläre Handel am Montag die Erholung aufgreift. Bis dahin Wochenendbewegungen nur mit den Hochs und Tiefs desselben BingX-Kontrakts vergleichen.",
+      "source_name": "BingX · S&P-500-Kontrakt",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended",
       "related_sources": [
         {
-          "source_name": "BingX · S&P-500-Kontrakt",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended"
+          "source_name": "BingX · Nasdaq-100-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended"
+        },
+        {
+          "source_name": "NYSE · Handelszeiten",
+          "source_url": "https://www.nyse.com/trade/hours-calendars"
         }
       ]
     },
     {
-      "label": "Brent: Erholt vom Tagestief, aber weiter unter der Nachtspanne",
+      "label": "Brent: Schwache Nachfrage trifft auf knapperes Angebot",
       "category": "oil",
-      "stance": "fragil",
-      "text": "Der Brent-Kontrakt auf BingX erholte sich nach einem neuen Tagestief, schloss um 19:00 Uhr aber unter der Spanne des frühen Morgens. Unabhängig davon senkte die IEA ihren Ausblick für das weltweite Angebot 2027 und erwartet weiterhin schwache Nachfrage.",
-      "impact": "Die IEA rechnet trotz Angebotsrisiken weiter mit einem Überschuss. Der Kursrückprall ändert daran nichts und belegt keinen Zusammenhang mit dem Bericht.",
-      "watch": "Ein Stundenschluss über dem Tief der Nachtspanne würde zeigen, dass mehr vom Rückgang aufgeholt ist. Ein erneuter Bruch des Nachmittagstiefs spräche gegen die Stabilisierung.",
-      "source_name": "IEA · Ölmarktbericht Dezember",
+      "stance": "vorsichtig",
+      "text": "Der Brent-Kontrakt lag am Samstagmorgen nahe seinem späten Freitagsstand und klar unter der Spanne vom frühen Freitagmorgen. Die IEA hat ihren Ausblick für das weltweite Angebot im kommenden Jahr gesenkt, rechnet bei schwacher Nachfrage aber weiterhin mit einem rechnerischen Überschuss.",
+      "impact": "Angebotsrisiken und Nachfrageschwäche wirken in unterschiedliche Richtungen. Der IEA-Bericht erklärt die Kursbewegung nicht für sich allein.",
+      "watch": "Ein Stundenschluss unter dem Freitagstief im BingX-Kontrakt würde auf erneuten Druck hindeuten. Eine Rückkehr in die Handelsspanne vom frühen Freitagmorgen wäre ein stärkeres Erholungssignal als ein kleiner Wochenendanstieg.",
+      "source_name": "IEA · Ölmarktbericht vom Freitag",
       "source_url": "https://www.iea.org/reports/oil-market-report-december-2026",
       "related_sources": [
         {
           "source_name": "BingX · Brent-Kontrakt",
           "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended"
-        },
-        {
-          "source_name": "IEA · Veröffentlichungsplan",
-          "source_url": "https://www.iea.org/data-and-statistics/data-product/oil-market-report-omr"
         }
-      ],
-      "kind": "news",
-      "published_at": "2026-12-11T10:00:00+01:00",
-      "markets": [
-        "BRENT"
       ]
     }
   ],
   "extra_items": [
     {
-      "label": "US-Makro: Mehr Anträge, weniger erwartete Gründungen",
+      "label": "Fed: Zinsentscheidung bleibt der wichtigere Bezugspunkt",
       "category": "macro",
       "stance": "termine",
-      "text": "Im November stiegen die US-Anträge für neue Unternehmens-Steuernummern. Das Census Bureau erwartet aus den Anträgen aber weniger tatsächliche Gründungen mit Beschäftigten als aus der Oktobergruppe. Im Fed-Kalender stehen für den Abend Waller um 20:00 Uhr und Cook um 20:15 Uhr, deutsche Zeit.",
-      "impact": "Mehr Anträge allein sind kein Beleg für einen stärkeren Arbeitsmarkt: Die Prognose für neue Arbeitgeber ging in die andere Richtung.",
-      "watch": "Wallers Thema ist Zahlungsverkehr, Cooks Thema Finanzstabilität. Für den Zinsausblick wäre eine konkrete neue Aussage wichtiger als der Termin selbst.",
-      "source_name": "U.S. Census Bureau · Gründungsstatistik November",
-      "source_url": "https://www.census.gov/econ/bfs/current/index.html",
+      "text": "Die Fed hat diese Woche den Leitzins angehoben. Lisa Cook sprach am Freitag über Finanzstabilität und darüber, wie sich Risiken im Finanzsystem besser erfassen lassen. Der Fed-Kalender führt für Samstag keinen neuen Termin auf.",
+      "impact": "Cooks Auftritt ist keine neue Zinsentscheidung. Für die Zinsbewertung sind die veröffentlichte Fed-Entscheidung und die nächsten offiziellen Konjunktur- und Preisdaten aussagekräftiger.",
+      "watch": "Zum Wochenstart darauf achten, ob höhere Renditen und schwächere Technologieaktien gemeinsam auftreten. Ohne diese Bestätigung sollte die Zinsentscheidung nicht als Erklärung für jede Wochenendbewegung herhalten.",
+      "source_name": "Federal Reserve · Zinsentscheidung",
+      "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261209a.htm",
       "related_sources": [
+        {
+          "source_name": "Federal Reserve · Rede von Lisa Cook",
+          "source_url": "https://www.federalreserve.gov/newsevents/speech/cook20261211a.htm"
+        },
         {
           "source_name": "Federal Reserve · Dezemberkalender",
           "source_url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
