@@ -1,6 +1,6 @@
 {
   "date": "2026-12-12",
-  "updated_at": "2026-12-12T07:01:30.674Z",
+  "updated_at": "2026-12-12T11:00:21.426Z",
   "items": [
     {
       "label": "Tagesbild: Krypto erholt sich, Brent bleibt schwach",
@@ -80,6 +80,16 @@
     }
   ],
   "extra_items": [
+    {
+      "label": "Solana-Umfeld: Hylo pausiert sein Protokoll",
+      "category": "crypto",
+      "stance": "vorsichtig",
+      "text": "Das auf Solana laufende Finanzprotokoll Hylo meldet auf seiner Website eine Pause, während das Team einen Vorfall untersucht. Die Meldung betrifft Hylo und ist keine Meldung über einen Ausfall des Solana-Netzwerks.",
+      "impact": "Der Vorfall ist vor allem für Nutzer von Hylo und damit verbundenen Diensten relevant. Ein Einfluss auf den SOL-Kurs lässt sich daraus nicht ableiten.",
+      "watch": "Entscheidend sind offizielle Angaben dazu, welche Dienste betroffen sind und wann sie wieder freigegeben werden. Hinweise aus inoffiziellen Kanälen nicht mit einer bestätigten Freigabe verwechseln.",
+      "source_name": "Hylo · Offizieller Protokollstatus",
+      "source_url": "https://hylo.so/leverage"
+    },
     {
       "label": "Fed: Zinsentscheidung bleibt der wichtigere Bezugspunkt",
       "category": "macro",
