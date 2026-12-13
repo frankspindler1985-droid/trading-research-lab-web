@@ -1,14 +1,14 @@
 {
   "date": "2026-12-13",
-  "updated_at": "2026-12-13T14:58:53.347Z",
+  "updated_at": "2026-12-13T19:05:04.477Z",
   "items": [
     {
-      "label": "Krypto: Bitcoin bleibt zurück, Ether fängt sich",
+      "label": "Krypto: Auch Ether fällt in die Samstagsspanne zurück",
       "category": "market",
       "stance": "fragil",
-      "text": "Bitcoin verlor auf BingX bis Mittag weiter an Boden und lag auch um 15 Uhr unter seinem Samstagshoch. Ether fiel zwischenzeitlich ebenfalls darunter, schloss um 15 Uhr aber wieder darüber. Solana blieb unter seinem Stand vom späten Vormittag.",
-      "impact": "Die Erholung erfasst bisher nicht den ganzen Markt. Ether hat die wichtige Marke zurückerobert, Bitcoin und Solana ziehen noch nicht mit.",
-      "watch": "Hält Ether über dem Samstagshoch und holt Bitcoin diese Marke ebenfalls per Stundenschluss zurück, wäre die Erholung breiter abgestützt. Fällt Ether erneut darunter, bleibt der Aufschwung anfällig.",
+      "text": "Ether gab am frühen Abend auf BingX seinen Vorsprung ab und schloss bis 20 Uhr mehrfach wieder unter dem Samstagshoch. Bitcoin erholte sich vom frühen Abendtief, blieb aber ebenfalls unter seinem Samstagshoch. Solana machte einen Teil des Nachmittagsrückgangs wett.",
+      "impact": "Das stärkste Zeichen vom Nachmittag ist damit vorerst weg. Die Gegenbewegung bei Bitcoin und Solana zeigt Kaufinteresse, bestätigt aber noch keine breite Erholung.",
+      "watch": "Schließen Bitcoin und Ether wieder über ihren Samstagshochs, wäre die Erholung breiter abgestützt. Gibt Bitcoin sein frühes Abendtief per Stundenschluss ab und zieht Ether mit nach unten, spricht das für neuen Druck.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
@@ -23,12 +23,12 @@
       ]
     },
     {
-      "label": "US-Indizes: Der Wochenendaufschlag bröckelt",
+      "label": "US-Indizes: Beide BingX-Kontrakte zurück in der Samstagsspanne",
       "category": "equities",
       "stance": "offen",
-      "text": "Beide BingX-Indexkontrakte fielen am Mittag wieder unter ihre Samstagshochs. Um 15 Uhr lag der Nasdaq-100-Kontrakt knapp wieder darüber, der S&P-500-Kontrakt noch darunter. Die US-Kassabörse ist geschlossen.",
-      "impact": "Die Gegenbewegung trägt bisher nicht beide Kontrakte. Aus den Wochenendpreisen lässt sich kein verlässlicher Start der US-Aktien ableiten.",
-      "watch": "Ein Stundenschluss beider BingX-Kontrakte über ihren Samstagshochs würde dem Aufschlag mehr Rückhalt geben. Beim regulären US-Handelsstart zählt, ob neben den großen Technologiewerten auch der breite Markt mitzieht.",
+      "text": "Auch der Nasdaq-100-Kontrakt fiel am späten Nachmittag auf BingX wieder unter sein Samstagshoch. Bis 20 Uhr blieben beide Indexkontrakte unter ihren jeweiligen Samstagshochs. Die US-Kassabörse ist geschlossen.",
+      "impact": "Der Wochenendaufschlag hielt bei keinem der beiden Kontrakte. Das ist ein Befund zu BingX, kein Vorgriff auf den US-Kassahandel.",
+      "watch": "Kehren beide BingX-Kontrakte per Stundenschluss über ihre Samstagshochs zurück, wäre das ein stabileres Bild. Beim regulären US-Handelsstart zählt, ob neben großen Technologiewerten auch der breite Markt mitzieht.",
       "source_name": "BingX · S&P-500-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended",
       "related_sources": [
