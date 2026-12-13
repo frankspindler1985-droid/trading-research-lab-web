@@ -1,14 +1,14 @@
 {
   "date": "2026-12-13",
-  "updated_at": "2026-12-13T07:04:58.315Z",
+  "updated_at": "2026-12-13T10:56:48.708Z",
   "items": [
     {
-      "label": "Sonntag: Bitcoin und Ether ziehen voran",
+      "label": "Krypto: Bitcoin gibt den Ausbruch ab, Ether hält",
       "category": "market",
-      "stance": "stabilisiert",
-      "text": "Bitcoin und Ether schlossen um 08:00 Uhr auf BingX über ihren jeweiligen Samstagshochs. Solana stieg ebenfalls vom Nachttief, blieb per Stundenschluss aber unter seinem Samstagshoch.",
-      "impact": "Die Erholung setzt sich fort, aber noch nicht gleichmäßig. Vor allem Solana zeigt, dass der Anstieg bisher nicht von allen drei Coins gleichermaßen getragen wird.",
-      "watch": "Halten Bitcoin und Ether ihre Samstagshochs bei einem Rücklauf und zieht Solana per Stundenschluss nach, gewinnt die Erholung an Breite. Fallen beide wieder in die Samstagsspanne zurück, wäre ein Fehlausbruch plausibler.",
+      "stance": "fragil",
+      "text": "Bitcoin schloss auf BingX um 10:00 und 11:00 Uhr wieder unter seinem Samstagshoch. Ether blieb zu beiden Stundenschlüssen darüber. Solana erholte sich vom Nachttief, bestätigte den Ausbruch über sein Samstagshoch aber weiterhin nicht per Stundenschluss.",
+      "impact": "Der morgendliche Ausbruch hat bei Bitcoin nicht gehalten. Dass Ether stärker bleibt, spricht gegen einen gleichmäßigen Rückzug, reicht aber nicht als Bestätigung einer breiten Erholung.",
+      "watch": "Ein Bitcoin-Stundenschluss zurück über dem Samstagshoch bei weiter stabilem Ether würde die Erholung stützen. Fällt auch Ether per Stundenschluss in die Samstagsspanne zurück, wäre die Erholung fragiler.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
