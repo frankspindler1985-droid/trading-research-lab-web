@@ -1,14 +1,14 @@
 {
   "date": "2026-12-14",
-  "updated_at": "2026-12-14T15:02:02.262Z",
+  "updated_at": "2026-12-14T19:04:44.609Z",
   "items": [
     {
-      "label": "Krypto: Bitcoin rutscht erneut unter das Sonntagstief",
+      "label": "Krypto: Bitcoin und Ether bleiben unter den Sonntagstiefs",
       "category": "market",
       "stance": "fragil",
-      "text": "Die Erholung vom frühen Morgen hielt nicht. Bitcoin schloss auf BingX bis 12 Uhr mehrere Stunden unter dem Sonntagstief. Ether gab seine Morgengewinne ab und näherte sich seinem Sonntagstief. Solana fiel ebenfalls, schloss aber noch über seinem Sonntagstief.",
-      "impact": "Der Druck betrifft jetzt mehr als Bitcoin. Dass Ether und Solana noch über ihren Sonntagstiefs schließen, spricht aber gegen einen gleich starken Ausverkauf in allen drei Märkten.",
-      "watch": "Ein Stundenschluss von Bitcoin zurück über dem Sonntagstief würde den Druck erst dann spürbar entschärfen, wenn auch Ether und Solana mitziehen. Schließen die beiden ebenfalls unter ihren Sonntagstiefs, wäre die Schwäche breiter abgestützt.",
+      "text": "Bitcoin und Ether schlossen auf BingX bis 20 Uhr mehrere Stunden unter ihren Sonntagstiefs. Solana fiel ebenfalls darunter, konnte die Marke zum jüngsten Stundenschluss aber zurückerobern.",
+      "impact": "Die Schwäche hat sich seit Mittag auf Ether ausgeweitet. Solanas Rückkehr über sein Sonntagstief spricht bislang gegen einen gleich starken Rückgang in allen drei Märkten.",
+      "watch": "Stundenschlüsse von Bitcoin und Ether zurück über ihren Sonntagstiefs würden die Lage entspannen. Fällt Solana erneut per Stundenschluss darunter, wäre die Schwäche wieder breiter.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
@@ -23,12 +23,12 @@
       ]
     },
     {
-      "label": "US-Indizes: Nasdaq-Kontrakt erholt sich stärker als der S&P 500",
+      "label": "US-Indizes: Die Nachmittagserholung hält nicht",
       "category": "equities",
-      "stance": "stabilisiert",
-      "text": "Bis 16 Uhr deutscher Zeit erholten sich beide BingX-Kontrakte vom Vormittagsrückgang. Der Nasdaq-100-Kontrakt schloss die Stunde über seinem Sonntagshoch. Der S&P-500-Kontrakt kehrte in seine Sonntagsspanne zurück. Das sind keine Kassakurse.",
-      "impact": "Die gleichzeitige Schwäche beider Kontrakte ist vorerst vorbei. Der stärkere Nasdaq zeigt aber noch keine gleich breite Erholung: Der S&P 500 blieb unter seinem Sonntagshoch.",
-      "watch": "Ein weiterer Stundenschluss des Nasdaq über dem Sonntagshoch und ein Ausbruch des S&P 500 über sein eigenes Hoch würden die Erholung stützen. Fällt der Nasdaq wieder in die Sonntagsspanne und der S&P 500 unter sein Sonntagstief, wäre das ein Zeichen für erneuten Druck.",
+      "stance": "fragil",
+      "text": "Der Nasdaq-100-Kontrakt auf BingX gab seinen Ausbruch über das Sonntagshoch wieder ab. Bis 20 Uhr hatten er und der S&P-500-Kontrakt mehrere Stunden unter ihren Sonntagstiefs geschlossen. Das sind keine Kassakurse.",
+      "impact": "Die Schwäche erfasst wieder beide Kontrakte. Der kurze Anstieg in der letzten abgeschlossenen Stunde hat daran noch nichts geändert.",
+      "watch": "Kehren beide per Stundenschluss in ihre Sonntagsspannen zurück, würde das die Schwäche relativieren. Scheitern Rückläufe an den Sonntagstiefs, bliebe der Abwärtsdruck bestehen.",
       "source_name": "BingX · S&P-500-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended",
       "related_sources": [
