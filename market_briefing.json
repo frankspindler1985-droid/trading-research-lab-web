@@ -1,6 +1,6 @@
 {
   "date": "2026-12-14",
-  "updated_at": "2026-12-14T11:07:08.968Z",
+  "updated_at": "2026-12-14T15:02:02.262Z",
   "items": [
     {
       "label": "Krypto: Bitcoin rutscht erneut unter das Sonntagstief",
@@ -23,12 +23,12 @@
       ]
     },
     {
-      "label": "US-Indizes: Beide BingX-Kontrakte unter dem Sonntagstief",
+      "label": "US-Indizes: Nasdaq-Kontrakt erholt sich stärker als der S&P 500",
       "category": "equities",
-      "stance": "vorsichtig",
-      "text": "Der S&P-500- und der Nasdaq-100-Kontrakt stiegen am Vormittag zwischenzeitlich über ihr jeweiliges Sonntagshoch. Bis 12 Uhr gaben beide diese Gewinne ab und schlossen unter ihrem Sonntagstief. Das sind BingX-Kontrakte, keine Kassakurse.",
-      "impact": "Dass beide Kontrakte umgedreht haben, macht die Schwäche breiter als am Morgen. Der reguläre US-Handel hat diese Bewegung aber noch nicht bestätigt.",
-      "watch": "Kehren beide Kontrakte per Stundenschluss in ihre Sonntagsspanne zurück, verliert der Rückgang an Aussagekraft. Bleiben sie darunter und bestätigt der Kassahandel ab 15:30 Uhr die Schwäche, spricht das für anhaltenden Druck.",
+      "stance": "stabilisiert",
+      "text": "Bis 16 Uhr deutscher Zeit erholten sich beide BingX-Kontrakte vom Vormittagsrückgang. Der Nasdaq-100-Kontrakt schloss die Stunde über seinem Sonntagshoch. Der S&P-500-Kontrakt kehrte in seine Sonntagsspanne zurück. Das sind keine Kassakurse.",
+      "impact": "Die gleichzeitige Schwäche beider Kontrakte ist vorerst vorbei. Der stärkere Nasdaq zeigt aber noch keine gleich breite Erholung: Der S&P 500 blieb unter seinem Sonntagshoch.",
+      "watch": "Ein weiterer Stundenschluss des Nasdaq über dem Sonntagshoch und ein Ausbruch des S&P 500 über sein eigenes Hoch würden die Erholung stützen. Fällt der Nasdaq wieder in die Sonntagsspanne und der S&P 500 unter sein Sonntagstief, wäre das ein Zeichen für erneuten Druck.",
       "source_name": "BingX · S&P-500-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended",
       "related_sources": [
