@@ -1,12 +1,12 @@
 {
   "date": "2026-12-15",
-  "updated_at": "2026-12-15T06:56:44.540Z",
+  "updated_at": "2026-12-15T10:56:38.408Z",
   "items": [
     {
       "label": "Heute im Fokus: US-Erzeugerpreise um 14:30 Uhr",
       "category": "macro",
       "stance": "termine",
-      "text": "Bitcoin startet schwächer als gestern, während S&P 500 und Nasdaq 100 in den BingX-Kontrakten einen Teil ihrer Verluste aufholen. Um 14:30 Uhr deutscher Zeit veröffentlicht das BLS die US-Erzeugerpreise für November.",
+      "text": "Vor den US-Erzeugerpreisen bleibt das Bild gemischt: Bitcoin hat sich vom Vormittagstief erholt, liegt aber weiter unter dem Montagstief. Bei Brent ist der frühe Anstieg fast vollständig verpufft. Das BLS veröffentlicht die Erzeugerpreise für November um 14:30 Uhr deutscher Zeit.",
       "impact": "Entscheidend ist die Abweichung von den Erwartungen. Stärkerer Preisdruck kann US-Renditen stützen und zinssensible Aktien belasten; eine mildere Zahl kann entlasten, beweist aber keine Trendwende.",
       "watch": "Nach der Veröffentlichung und zur US-Kassaeröffnung um 15:30 Uhr darauf achten, ob Renditen und Aktien die erste Reaktion bestätigen oder ob sie sich wieder umkehrt.",
       "source_name": "BLS · Veröffentlichungskalender",
@@ -19,12 +19,12 @@
       ]
     },
     {
-      "label": "Krypto: Bitcoin fällt unter das Montagstief",
+      "label": "Krypto: Ether holt das Montagstief zurück",
       "category": "crypto",
       "stance": "fragil",
-      "text": "Bis zum Stundenschluss um 7 Uhr hat Bitcoin auf BingX das Montagstief unterschritten und darunter geschlossen. Ether und Solana lagen zu diesem Zeitpunkt noch über ihren Montagstiefs.",
-      "impact": "Bitcoin ist im frühen Handel schwächer als die beiden anderen. Das ist noch keine breite Erholung, aber auch kein gleichzeitiger neuer Tiefpunkt der drei Märkte.",
-      "watch": "Ein Bitcoin-Stundenschluss zurück über dem Montagstief, während Ether und Solana ihre Tiefs halten, würde für Stabilisierung sprechen. Fallen auch Ether und Solana per Stundenschluss darunter, wäre der Druck breiter.",
+      "text": "Bitcoin und Ether sind am Vormittag im BingX-Handel unter ihre Montagstiefs gefallen. Bis zum Stundenschluss um 11 Uhr hatte Ether sein Montagstief wieder zurückerobert, Bitcoin nicht. Solana blieb bis dahin über seinem Montagstief.",
+      "impact": "Der Verkaufsdruck erfasste zwischenzeitlich auch Ether, hielt aber nicht in allen drei Märkten an. Bitcoin bleibt im direkten Vergleich der schwächere Markt.",
+      "watch": "Ein Bitcoin-Stundenschluss zurück über dem Montagstief bei weiter stabilen Tiefs in Ether und Solana würde die Erholung breiter machen. Ein erneuter Schluss von Ether unter seinem Montagstief spräche dagegen.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
@@ -59,18 +59,18 @@
       ]
     },
     {
-      "label": "Brent: Der frühe Rückgang dreht",
+      "label": "Brent: Der frühe Anstieg verpufft",
       "category": "oil",
       "stance": "offen",
-      "text": "Brent fiel im BingX-Kontrakt in der Nacht unter das Montagstief und lag um 7 Uhr wieder über dem Montagsschluss. Im Dezemberbericht erwartet die IEA für das kommende Jahr weiter mehr Ölangebot als Nachfrage.",
-      "impact": "Der Kurs hat sich erholt; ein neuer Angebotsausfall als Auslöser ist damit nicht belegt. Der IEA-Ausblick ist längerfristig und erklärt die Nachtbewegung nicht.",
-      "watch": "Stundenschlüsse über dem Hoch des frühen Handels würden die Erholung stützen. Ein neuer Schluss unter dem Nachttief würde sie infrage stellen.",
-      "source_name": "IEA · Ölmarktbericht",
-      "source_url": "https://www.iea.org/reports/oil-market-report-december-2026",
+      "text": "Der Brent-Kontrakt von BingX hat den frühen Anstieg fast vollständig abgegeben. Zum Stundenschluss um 11 Uhr lag er knapp über dem Montagstief und wieder unter dem Montagsschluss. Die IEA erwartet im Dezemberbericht für das kommende Jahr weiter mehr Angebot als Nachfrage.",
+      "impact": "Die Erholung vom Morgen hat nicht gehalten. Der längerfristige IEA-Ausblick ist kein Beleg dafür, was den Rückgang am Vormittag ausgelöst hat.",
+      "watch": "Ein Stundenschluss zurück über dem Montagsschluss würde den Rückgang relativieren. Ein Schluss unter dem Nachttief würde den Druck bestätigen.",
+      "source_name": "BingX · Brent-Kontrakt",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended",
       "related_sources": [
         {
-          "source_name": "BingX · Brent-Kontrakt",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended"
+          "source_name": "IEA · Ölmarktbericht",
+          "source_url": "https://www.iea.org/reports/oil-market-report-december-2026"
         }
       ]
     }
