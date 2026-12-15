@@ -1,21 +1,21 @@
 {
   "date": "2026-12-15",
-  "updated_at": "2026-12-15T10:56:38.408Z",
+  "updated_at": "2026-12-15T14:56:34.580Z",
   "items": [
     {
-      "label": "Heute im Fokus: US-Erzeugerpreise um 14:30 Uhr",
+      "label": "US-Erzeugerpreise fallen, Dienstleistungen werden teurer",
       "category": "macro",
-      "stance": "termine",
-      "text": "Vor den US-Erzeugerpreisen bleibt das Bild gemischt: Bitcoin hat sich vom Vormittagstief erholt, liegt aber weiter unter dem Montagstief. Bei Brent ist der frühe Anstieg fast vollständig verpufft. Das BLS veröffentlicht die Erzeugerpreise für November um 14:30 Uhr deutscher Zeit.",
-      "impact": "Entscheidend ist die Abweichung von den Erwartungen. Stärkerer Preisdruck kann US-Renditen stützen und zinssensible Aktien belasten; eine mildere Zahl kann entlasten, beweist aber keine Trendwende.",
-      "watch": "Nach der Veröffentlichung und zur US-Kassaeröffnung um 15:30 Uhr darauf achten, ob Renditen und Aktien die erste Reaktion bestätigen oder ob sie sich wieder umkehrt.",
-      "source_name": "BLS · Veröffentlichungskalender",
-      "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm",
-      "related_sources": [
-        {
-          "source_name": "NYSE · Handelszeiten",
-          "source_url": "https://www.nyse.com/trade/hours-calendars"
-        }
+      "stance": "offen",
+      "text": "Die US-Erzeugerpreise sind im November gegenüber Oktober leicht gefallen. Günstigere Energie, vor allem Benzin, drückte den Gesamtindex. Dienstleistungen wurden teurer; ohne Lebensmittel, Energie und Handelsmargen stiegen die Preise genauso stark wie im Oktober.",
+      "impact": "Die Gesamtzahl zeigt kurzfristig weniger Preisdruck. Dass der breitere Maßstab außerhalb der schwankenden Posten weiter steigt, spricht aber gegen eine allgemeine Entwarnung.",
+      "watch": "Sinkende US-Renditen zusammen mit einem breiten Anstieg der Aktien würden auf Entlastung hindeuten. Steigen die Renditen oder geben die Aktien nach, wäre diese Lesart nicht bestätigt.",
+      "source_name": "BLS · Erzeugerpreisbericht November",
+      "source_url": "https://www.bls.gov/news.release/ppi.htm",
+      "kind": "news",
+      "published_at": "2026-12-15T14:30:00+01:00",
+      "markets": [
+        "SP500",
+        "NASDAQ100"
       ]
     },
     {
