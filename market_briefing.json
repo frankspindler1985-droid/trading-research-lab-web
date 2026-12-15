@@ -1,6 +1,6 @@
 {
   "date": "2026-12-15",
-  "updated_at": "2026-12-15T14:56:34.580Z",
+  "updated_at": "2026-12-15T18:56:36.911+00:00",
   "items": [
     {
       "label": "US-Erzeugerpreise fallen, Dienstleistungen werden teurer",
@@ -19,12 +19,12 @@
       ]
     },
     {
-      "label": "Krypto: Ether holt das Montagstief zurück",
+      "label": "Krypto: Bitcoin ringt weiter mit dem Montagstief",
       "category": "crypto",
       "stance": "fragil",
-      "text": "Bitcoin und Ether sind am Vormittag im BingX-Handel unter ihre Montagstiefs gefallen. Bis zum Stundenschluss um 11 Uhr hatte Ether sein Montagstief wieder zurückerobert, Bitcoin nicht. Solana blieb bis dahin über seinem Montagstief.",
-      "impact": "Der Verkaufsdruck erfasste zwischenzeitlich auch Ether, hielt aber nicht in allen drei Märkten an. Bitcoin bleibt im direkten Vergleich der schwächere Markt.",
-      "watch": "Ein Bitcoin-Stundenschluss zurück über dem Montagstief bei weiter stabilen Tiefs in Ether und Solana würde die Erholung breiter machen. Ein erneuter Schluss von Ether unter seinem Montagstief spräche dagegen.",
+      "text": "Bitcoin schloss um 19 Uhr im BingX-Handel knapp unter seinem Montagstief. Ether hielt sich zu diesem Zeitpunkt darüber, nachdem es am Vormittag darunter gefallen war. Solana hatte sein Montagstief bis dahin nicht unterschritten.",
+      "impact": "Die Erholung erfasst bisher nicht alle drei Märkte. Bei Bitcoin ist offen, ob die Rückkehr über das Montagstief hält.",
+      "watch": "Ein Bitcoin-Stundenschluss über dem Montagstief bei stabilen Tiefs in Ether und Solana würde die Erholung stützen. Fällt auch Ether wieder darunter, wäre das ein Zeichen für breiteren Druck.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
@@ -39,12 +39,12 @@
       ]
     },
     {
-      "label": "US-Indizes: Erholung vor der Kassaeröffnung",
+      "label": "US-Indexkontrakte geben ihre frühe Erholung ab",
       "category": "equities",
       "stance": "fragil",
-      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 lagen um 7 Uhr über ihrem Montagsschluss, aber noch unter den Sonntagstiefs. Die Bewegung findet vor der regulären US-Börseneröffnung statt und zeigt keine Kassakurse.",
-      "impact": "Beide Kontrakte erholen sich, ohne bisher die am Montag verlorenen Bereiche zurückzuerobern.",
-      "watch": "Wenn beide nach der Kassaeröffnung ihre Sonntagstiefs per Stundenschluss zurückerobern, wäre das ein stärkeres Erholungssignal. Geht die frühe Erholung verloren und brechen beide Montagstiefs, wäre sie widerlegt.",
+      "text": "Nach dem US-Börsenstart drehten die BingX-Kontrakte auf S&P 500 und Nasdaq 100 nach unten. Um 19 Uhr lagen beide unter ihrem Montagsschluss. Der S&P-Kontrakt schloss unter seinem Montagstief, der Nasdaq-Kontrakt blieb knapp darüber. Das sind keine Kassakurse.",
+      "impact": "Die morgendliche Erholung hat in beiden Kontrakten nicht gehalten. Der S&P-Kontrakt hat im Vergleich zu seiner eigenen Montagsspanne stärker nachgegeben.",
+      "watch": "Holt der S&P-Kontrakt sein Montagstief per Stundenschluss zurück und hält der Nasdaq seines, würde das den Rückgang relativieren. Schließt auch der Nasdaq darunter, wäre die Schwäche breiter.",
       "source_name": "BingX · S&P-500-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended",
       "related_sources": [
@@ -59,12 +59,12 @@
       ]
     },
     {
-      "label": "Brent: Der frühe Anstieg verpufft",
+      "label": "Brent fällt unter sein Montagstief",
       "category": "oil",
       "stance": "offen",
-      "text": "Der Brent-Kontrakt von BingX hat den frühen Anstieg fast vollständig abgegeben. Zum Stundenschluss um 11 Uhr lag er knapp über dem Montagstief und wieder unter dem Montagsschluss. Die IEA erwartet im Dezemberbericht für das kommende Jahr weiter mehr Angebot als Nachfrage.",
-      "impact": "Die Erholung vom Morgen hat nicht gehalten. Der längerfristige IEA-Ausblick ist kein Beleg dafür, was den Rückgang am Vormittag ausgelöst hat.",
-      "watch": "Ein Stundenschluss zurück über dem Montagsschluss würde den Rückgang relativieren. Ein Schluss unter dem Nachttief würde den Druck bestätigen.",
+      "text": "Der Brent-Kontrakt von BingX hat den frühen Anstieg komplett abgegeben und schloss um 19 Uhr unter seinem Montagstief. Die IEA erwartet für das kommende Jahr weiterhin mehr Angebot als Nachfrage.",
+      "impact": "Der Kursrückgang hat sich seit dem Vormittag ausgeweitet. Der IEA-Ausblick liefert längerfristigen Kontext, belegt aber nicht die Ursache des heutigen Rückgangs.",
+      "watch": "Ein Stundenschluss zurück über dem Montagstief würde den Bruch relativieren. Ein Schluss unter dem bisherigen Dienstagstief würde den Abwärtsdruck bestätigen.",
       "source_name": "BingX · Brent-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended",
       "related_sources": [
