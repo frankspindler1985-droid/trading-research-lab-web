@@ -1,30 +1,34 @@
 {
-  "date": "2026-12-15",
-  "updated_at": "2026-12-15T18:56:36.911+00:00",
+  "date": "2026-12-16",
+  "updated_at": "2026-12-16T08:00:46.484+01:00",
   "items": [
     {
-      "label": "US-Erzeugerpreise fallen, Dienstleistungen werden teurer",
+      "label": "Tagesbild: US-Konsum trifft auf eine wacklige Erholung",
       "category": "macro",
-      "stance": "offen",
-      "text": "Die US-Erzeugerpreise sind im November gegenüber Oktober leicht gefallen. Günstigere Energie, vor allem Benzin, drückte den Gesamtindex. Dienstleistungen wurden teurer; ohne Lebensmittel, Energie und Handelsmargen stiegen die Preise genauso stark wie im Oktober.",
-      "impact": "Die Gesamtzahl zeigt kurzfristig weniger Preisdruck. Dass der breitere Maßstab außerhalb der schwankenden Posten weiter steigt, spricht aber gegen eine allgemeine Entwarnung.",
-      "watch": "Sinkende US-Renditen zusammen mit einem breiten Anstieg der Aktien würden auf Entlastung hindeuten. Steigen die Renditen oder geben die Aktien nach, wäre diese Lesart nicht bestätigt.",
-      "source_name": "BLS · Erzeugerpreisbericht November",
-      "source_url": "https://www.bls.gov/news.release/ppi.htm",
-      "kind": "news",
-      "published_at": "2026-12-15T14:30:00+01:00",
-      "markets": [
-        "SP500",
-        "NASDAQ100"
+      "stance": "termine",
+      "text": "Die US-Indexkontrakte erholen sich heute Morgen von neuen Tiefs, während Bitcoin unter dem Montagstief bleibt. Um 14:30 Uhr kommen die US-Einzelhandelsumsätze für November, um 15:15 Uhr folgt die Industrieproduktion der Fed (beides MEZ).",
+      "impact": "Starke Umsätze können für robusten Konsum sprechen. Steigen gleichzeitig die US-Renditen, kann das die Erholung bei zinssensiblen Techwerten trotzdem bremsen.",
+      "watch": "Tragen S&P- und Nasdaq-Kontrakt die Erholung über die US-Kassaeröffnung um 15:30 Uhr hinaus, gewinnt sie an Gewicht. Geben beide die Morgengewinne ab, war der Anstieg vorerst nur ein Rücklauf.",
+      "source_name": "US Census Bureau · Einzelhandelskalender",
+      "source_url": "https://www.census.gov/retail/release_schedule.html",
+      "related_sources": [
+        {
+          "source_name": "Federal Reserve · Veröffentlichungskalender",
+          "source_url": "https://www.federalreserve.gov/data/releaseschedule.htm"
+        },
+        {
+          "source_name": "NYSE · Handelszeiten",
+          "source_url": "https://www.nyse.com/trade/hours-calendars"
+        }
       ]
     },
     {
-      "label": "Krypto: Bitcoin ringt weiter mit dem Montagstief",
+      "label": "Bitcoin bleibt zurück, Ether und Solana halten mehr Boden",
       "category": "crypto",
       "stance": "fragil",
-      "text": "Bitcoin schloss um 19 Uhr im BingX-Handel knapp unter seinem Montagstief. Ether hielt sich zu diesem Zeitpunkt darüber, nachdem es am Vormittag darunter gefallen war. Solana hatte sein Montagstief bis dahin nicht unterschritten.",
-      "impact": "Die Erholung erfasst bisher nicht alle drei Märkte. Bei Bitcoin ist offen, ob die Rückkehr über das Montagstief hält.",
-      "watch": "Ein Bitcoin-Stundenschluss über dem Montagstief bei stabilen Tiefs in Ether und Solana würde die Erholung stützen. Fällt auch Ether wieder darunter, wäre das ein Zeichen für breiteren Druck.",
+      "text": "Zum Stundenschluss um 08:00 Uhr lag der Bitcoin-Perpetual unter seinem Montagstief, aber über dem tieferen Dienstagstief. Ether hatte sein Montagstief zurückerobert. Solana hat sein Montagstief weder gestern noch bis heute Morgen unterschritten.",
+      "impact": "Die drei großen Kryptowerte bewegen sich nicht im Gleichschritt. Dass Ether und Solana besser halten, reicht noch nicht als Bestätigung für eine breite Erholung.",
+      "watch": "Ein Bitcoin-Stundenschluss über dem Montagstief, während Ether und Solana ihre Morgentiefs halten, würde für mehr Stabilität sprechen. Bricht Bitcoin unter das Dienstagstief und geben die anderen ebenfalls nach, wäre der Druck breiter.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
@@ -39,38 +43,34 @@
       ]
     },
     {
-      "label": "US-Indexkontrakte geben ihre frühe Erholung ab",
+      "label": "Nasdaq-Kontrakt holt mehr vom Rückgang auf",
       "category": "equities",
-      "stance": "fragil",
-      "text": "Nach dem US-Börsenstart drehten die BingX-Kontrakte auf S&P 500 und Nasdaq 100 nach unten. Um 19 Uhr lagen beide unter ihrem Montagsschluss. Der S&P-Kontrakt schloss unter seinem Montagstief, der Nasdaq-Kontrakt blieb knapp darüber. Das sind keine Kassakurse.",
-      "impact": "Die morgendliche Erholung hat in beiden Kontrakten nicht gehalten. Der S&P-Kontrakt hat im Vergleich zu seiner eigenen Montagsspanne stärker nachgegeben.",
-      "watch": "Holt der S&P-Kontrakt sein Montagstief per Stundenschluss zurück und hält der Nasdaq seines, würde das den Rückgang relativieren. Schließt auch der Nasdaq darunter, wäre die Schwäche breiter.",
-      "source_name": "BingX · S&P-500-Kontrakt",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended",
+      "stance": "offen",
+      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 fielen heute früh erst unter ihre Dienstagstiefs, erholten sich dann aber. Um 08:00 Uhr lag der Nasdaq-Kontrakt wieder über seinem Montagstief, der S&P-Kontrakt noch darunter. Das sind keine Kassakurse.",
+      "impact": "Technologiewerte zeigen im Kontrakt relativ mehr Stärke. Solange der breitere S&P-Kontrakt nicht nachzieht, ist die Erholung nicht breit bestätigt.",
+      "watch": "Ein Stundenschluss beider Kontrakte über ihren Montagstiefs würde die Erholung stützen. Ein Rückfall beider unter die heutigen Morgentiefs würde sie entkräften.",
+      "source_name": "BingX · Nasdaq-100-Kontrakt",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended",
       "related_sources": [
         {
-          "source_name": "BingX · Nasdaq-100-Kontrakt",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended"
-        },
-        {
-          "source_name": "NYSE · Handelszeiten",
-          "source_url": "https://www.nyse.com/trade/hours-calendars"
+          "source_name": "BingX · S&P-500-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended"
         }
       ]
     },
     {
-      "label": "Brent fällt unter sein Montagstief",
+      "label": "Brent über dem Dienstagstief, US-Lagerbericht um 16:30 Uhr",
       "category": "oil",
-      "stance": "offen",
-      "text": "Der Brent-Kontrakt von BingX hat den frühen Anstieg komplett abgegeben und schloss um 19 Uhr unter seinem Montagstief. Die IEA erwartet für das kommende Jahr weiterhin mehr Angebot als Nachfrage.",
-      "impact": "Der Kursrückgang hat sich seit dem Vormittag ausgeweitet. Der IEA-Ausblick liefert längerfristigen Kontext, belegt aber nicht die Ursache des heutigen Rückgangs.",
-      "watch": "Ein Stundenschluss zurück über dem Montagstief würde den Bruch relativieren. Ein Schluss unter dem bisherigen Dienstagstief würde den Abwärtsdruck bestätigen.",
+      "stance": "termine",
+      "text": "Der Brent-Kontrakt auf BingX lag um 08:00 Uhr über dem Dienstagstief, aber noch unter dem Montagstief. Die US-Energiebehörde EIA veröffentlicht ihren Wochenbericht zu den Ölvorräten um 16:30 Uhr MEZ.",
+      "impact": "Ein Rückgang der Rohölvorräte wäre für Brent eher stützend, wenn auch Benzin- und Destillatbestände sinken. Ein Rückgang beim Rohöl allein kann auch auf höhere Exporte oder mehr Verarbeitung zurückgehen.",
+      "watch": "Ein Stundenschluss zurück über dem Montagstief würde die Erholung stützen. Bei einem Schluss unter dem Dienstagstief wäre sie vorerst gescheitert.",
       "source_name": "BingX · Brent-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended",
       "related_sources": [
         {
-          "source_name": "IEA · Ölmarktbericht",
-          "source_url": "https://www.iea.org/reports/oil-market-report-december-2026"
+          "source_name": "EIA · Veröffentlichungsplan für den Ölbericht",
+          "source_url": "https://www.eia.gov/petroleum/supply/weekly/schedule.php"
         }
       ]
     }
