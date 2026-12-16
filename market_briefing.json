@@ -1,6 +1,6 @@
 {
   "date": "2026-12-16",
-  "updated_at": "2026-12-16T16:04:32+01:00",
+  "updated_at": "2026-12-16T20:04:30+01:00",
   "items": [
     {
       "label": "US-Konjunktur: Umsätze stagnieren, Industrie gibt weiter nach",
@@ -61,19 +61,24 @@
       ]
     },
     {
-      "label": "Brent über dem Dienstagstief, US-Lagerbericht um 16:30 Uhr",
+      "label": "US-Ölbericht: Weniger Rohöl, mehr Benzin und Destillate",
       "category": "oil",
-      "stance": "termine",
-      "text": "Der Brent-Kontrakt auf BingX lag um 08:00 Uhr über dem Dienstagstief, aber noch unter dem Montagstief. Die US-Energiebehörde EIA veröffentlicht ihren Wochenbericht zu den Ölvorräten um 16:30 Uhr MEZ.",
-      "impact": "Ein Rückgang der Rohölvorräte wäre für Brent eher stützend, wenn auch Benzin- und Destillatbestände sinken. Ein Rückgang beim Rohöl allein kann auch auf höhere Exporte oder mehr Verarbeitung zurückgehen.",
-      "watch": "Ein Stundenschluss zurück über dem Montagstief würde die Erholung stützen. Bei einem Schluss unter dem Dienstagstief wäre sie vorerst gescheitert.",
-      "source_name": "BingX · Brent-Kontrakt",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended",
+      "stance": "offen",
+      "text": "Die EIA meldet für die Woche bis zum 11. Dezember gesunkene kommerzielle US-Rohölvorräte. Die Bestände an Benzin und Destillaten wie Diesel stiegen dagegen. Die USA importierten weniger Rohöl und exportierten mehr als in der Vorwoche.",
+      "impact": "Für Brent ist das ein gemischtes Signal: Weniger Rohöl im Lager kann den Preis stützen, belegt bei zugleich steigenden Produktvorräten aber keine stärkere Endnachfrage.",
+      "watch": "Ein Stundenschluss des BingX-Brent-Kontrakts über dem Montagstief würde die Erholung stützen. Ein Schluss unter dem Dienstagstief spräche eher für weiteren Druck.",
+      "source_name": "EIA · US-Wochenbericht zu Ölvorräten",
+      "source_url": "https://ir.eia.gov/wpsr/overview.pdf",
       "related_sources": [
         {
-          "source_name": "EIA · Veröffentlichungsplan für den Ölbericht",
-          "source_url": "https://www.eia.gov/petroleum/supply/weekly/schedule.php"
+          "source_name": "BingX · Brent-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended"
         }
+      ],
+      "kind": "news",
+      "published_at": "2026-12-16T16:30:00+01:00",
+      "markets": [
+        "BRENT"
       ]
     }
   ]
