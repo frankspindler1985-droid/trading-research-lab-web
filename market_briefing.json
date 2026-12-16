@@ -1,12 +1,12 @@
 {
   "date": "2026-12-16",
-  "updated_at": "2026-12-16T08:00:46.484+01:00",
+  "updated_at": "2026-12-16T11:57:30+01:00",
   "items": [
     {
-      "label": "Tagesbild: US-Konsum trifft auf eine wacklige Erholung",
+      "label": "Tagesbild: Bitcoin gibt nach, US-Daten stehen noch aus",
       "category": "macro",
       "stance": "termine",
-      "text": "Die US-Indexkontrakte erholen sich heute Morgen von neuen Tiefs, während Bitcoin unter dem Montagstief bleibt. Um 14:30 Uhr kommen die US-Einzelhandelsumsätze für November, um 15:15 Uhr folgt die Industrieproduktion der Fed (beides MEZ).",
+      "text": "Bitcoin hat am Vormittag kurz das Dienstagstief unterschritten. Die BingX-Indexkontrakte hielten bis 11:00 Uhr ihre Erholung von den frühen Tiefs. Um 14:30 Uhr kommen die US-Einzelhandelsumsätze für November, um 15:15 Uhr folgt die Industrieproduktion der Fed (MEZ).",
       "impact": "Starke Umsätze können für robusten Konsum sprechen. Steigen gleichzeitig die US-Renditen, kann das die Erholung bei zinssensiblen Techwerten trotzdem bremsen.",
       "watch": "Tragen S&P- und Nasdaq-Kontrakt die Erholung über die US-Kassaeröffnung um 15:30 Uhr hinaus, gewinnt sie an Gewicht. Geben beide die Morgengewinne ab, war der Anstieg vorerst nur ein Rücklauf.",
       "source_name": "US Census Bureau · Einzelhandelskalender",
@@ -23,12 +23,12 @@
       ]
     },
     {
-      "label": "Bitcoin bleibt zurück, Ether und Solana halten mehr Boden",
+      "label": "Bitcoin unterbietet das Dienstagstief, Solana hält sich besser",
       "category": "crypto",
       "stance": "fragil",
-      "text": "Zum Stundenschluss um 08:00 Uhr lag der Bitcoin-Perpetual unter seinem Montagstief, aber über dem tieferen Dienstagstief. Ether hatte sein Montagstief zurückerobert. Solana hat sein Montagstief weder gestern noch bis heute Morgen unterschritten.",
-      "impact": "Die drei großen Kryptowerte bewegen sich nicht im Gleichschritt. Dass Ether und Solana besser halten, reicht noch nicht als Bestätigung für eine breite Erholung.",
-      "watch": "Ein Bitcoin-Stundenschluss über dem Montagstief, während Ether und Solana ihre Morgentiefs halten, würde für mehr Stabilität sprechen. Bricht Bitcoin unter das Dienstagstief und geben die anderen ebenfalls nach, wäre der Druck breiter.",
+      "text": "Der Bitcoin-Perpetual auf BingX fiel erstmals heute unter das Dienstagstief, schloss die Stunde um 11:00 Uhr aber wieder darüber. Ether gab den Großteil seiner frühen Erholung ab, blieb knapp über dem Dienstagstief. Solana hielt bis dahin sowohl sein Montagstief als auch das Dienstagstief.",
+      "impact": "Dass Bitcoin die Marke zurückholt, ist noch kein Zeichen einer breiten Erholung: Ether steht dicht am Vortagstief, während Solana im Vergleich mehr Boden hält.",
+      "watch": "Hält Bitcoin das Dienstagstief auch im nächsten Rücklauf und dreht Ether mit nach oben, spricht das für Stabilisierung. Schließen Bitcoin und Ether unter ihren Dienstagstiefs, wäre der Druck breiter.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
