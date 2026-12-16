@@ -1,25 +1,27 @@
 {
   "date": "2026-12-16",
-  "updated_at": "2026-12-16T11:57:30+01:00",
+  "updated_at": "2026-12-16T16:04:32+01:00",
   "items": [
     {
-      "label": "Tagesbild: Bitcoin gibt nach, US-Daten stehen noch aus",
+      "label": "US-Konjunktur: Umsätze stagnieren, Industrie gibt weiter nach",
       "category": "macro",
-      "stance": "termine",
-      "text": "Bitcoin hat am Vormittag kurz das Dienstagstief unterschritten. Die BingX-Indexkontrakte hielten bis 11:00 Uhr ihre Erholung von den frühen Tiefs. Um 14:30 Uhr kommen die US-Einzelhandelsumsätze für November, um 15:15 Uhr folgt die Industrieproduktion der Fed (MEZ).",
-      "impact": "Starke Umsätze können für robusten Konsum sprechen. Steigen gleichzeitig die US-Renditen, kann das die Erholung bei zinssensiblen Techwerten trotzdem bremsen.",
-      "watch": "Tragen S&P- und Nasdaq-Kontrakt die Erholung über die US-Kassaeröffnung um 15:30 Uhr hinaus, gewinnt sie an Gewicht. Geben beide die Morgengewinne ab, war der Anstieg vorerst nur ein Rücklauf.",
-      "source_name": "US Census Bureau · Einzelhandelskalender",
-      "source_url": "https://www.census.gov/retail/release_schedule.html",
+      "stance": "offen",
+      "text": "Die US-Einzelhandels- und Gastronomieumsätze haben sich im November gegenüber Oktober kaum verändert. Ohne Auto- und Tankstellenumsätze legten sie zu. Laut Fed sank die Industrieproduktion erneut, aber weniger stark als im Oktober.",
+      "impact": "Das Bild ist gemischt: Die Gesamtsumme sieht schwächer aus als die Umsätze ohne Autos und Tankstellen. Da die Umsätze nicht preisbereinigt sind, belegen sie allein keine Veränderung des realen Konsums.",
+      "watch": "Sinkende US-Renditen bei gleichzeitig festem S&P- und Nasdaq-Kontrakt würden eine Erholung stützen. Gehen beide Kontrakte unter ihre heutigen Morgentiefs, spricht das gegen eine tragfähige Erholung.",
+      "source_name": "US Census Bureau · Einzelhandel November",
+      "source_url": "https://www.census.gov/retail/marts/www/marts_current.pdf",
       "related_sources": [
         {
-          "source_name": "Federal Reserve · Veröffentlichungskalender",
-          "source_url": "https://www.federalreserve.gov/data/releaseschedule.htm"
-        },
-        {
-          "source_name": "NYSE · Handelszeiten",
-          "source_url": "https://www.nyse.com/trade/hours-calendars"
+          "source_name": "Federal Reserve · Industrieproduktion November",
+          "source_url": "https://www.federalreserve.gov/releases/G17/20261216/default.htm"
         }
+      ],
+      "kind": "news",
+      "published_at": "2026-12-16T15:15:00+01:00",
+      "markets": [
+        "SP500",
+        "NASDAQ100"
       ]
     },
     {
