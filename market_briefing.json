@@ -1,24 +1,20 @@
 {
   "date": "2026-12-17",
-  "updated_at": "2026-12-17T11:57:31+01:00",
+  "updated_at": "2026-12-17T16:04:35+01:00",
   "items": [
     {
-      "label": "Tagesbild: Erholung vor EZB und US-Daten",
+      "label": "Tagesbild: EZB hebt Zinsen an, US-Industrie sendet gemischte Signale",
       "category": "macro",
-      "stance": "termine",
-      "text": "Krypto und die US-Indexkontrakte erholen sich am Morgen. Der nächste Prüfstein liegt am Nachmittag: EZB-Beschluss um 14:15 Uhr, US-Import- und Exportpreise sowie der regionale Industrieindex der Philadelphia Fed um 14:30 Uhr, EZB-Pressekonferenz um 14:45 Uhr. Alle Zeiten sind MEZ.",
-      "impact": "Die Termine liegen eng beieinander. Eine erste Reaktion auf Zinsen oder Dollar kann sich mit den nächsten Daten wieder drehen.",
-      "watch": "Halten beide US-Indexkontrakte ihr Mittwochshoch auch nach den Veröffentlichungen, stützt das die Erholung. Fallen beide darunter zurück, war der Vormittagsanstieg noch kein belastbarer Richtungswechsel.",
-      "source_name": "EZB · Wochenkalender",
-      "source_url": "https://www.ecb.europa.eu/press/calendars/weekly/html/index.de.html",
+      "stance": "offen",
+      "text": "Die EZB hebt ihre drei Leitzinsen an. Sie erwartet wegen anhaltend hoher Energiekosten mehr Preisdruck als im September. In der Umfrage der Philadelphia Fed wuchs die regionale Industrie schwächer als im Vormonat, obwohl die Neuaufträge deutlich anzogen.",
+      "impact": "Teurere Kredite können zinsempfindliche Aktien belasten. Die US-Umfrage zeigt zugleich, warum ein schwächerer Gesamtindex allein noch keine Aussage über die Nachfrage in den ganzen USA erlaubt.",
+      "watch": "Halten die BingX-Kontrakte auf S&P 500 und Nasdaq 100 ihre Mittwochshochs auch nach dem US-Börsenstart, spricht das für eine robustere Erholung. Fallen beide darunter zurück, wäre das ein Zeichen, dass der Vormittagsanstieg nicht hält.",
+      "source_name": "EZB · Zinsbeschluss und Erklärung",
+      "source_url": "https://www.ecb.europa.eu/press/press_conference/monetary-policy-statement/shared/pdf/ecb.ds261217~7bd3260d91.en.pdf",
       "related_sources": [
         {
-          "source_name": "BLS · Dezember-Termine",
-          "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm"
-        },
-        {
-          "source_name": "Philadelphia Fed · Veröffentlichungskalender",
-          "source_url": "https://www.philadelphiafed.org/surveys-and-data/regional-economic-analysis/manufacturing-business-outlook-survey"
+          "source_name": "Philadelphia Fed · Dezemberbericht",
+          "source_url": "https://www.philadelphiafed.org/surveys-and-data/regional-economic-analysis/mbos-2026-12"
         }
       ]
     },
