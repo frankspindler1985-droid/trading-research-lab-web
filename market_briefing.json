@@ -1,6 +1,6 @@
 {
   "date": "2026-12-17",
-  "updated_at": "2026-12-17T07:56:38+01:00",
+  "updated_at": "2026-12-17T11:57:31+01:00",
   "items": [
     {
       "label": "Tagesbild: Erholung vor EZB und US-Daten",
@@ -59,17 +59,21 @@
       ]
     },
     {
-      "label": "Brent über Mittwochshoch, Lagerbild bleibt gemischt",
+      "label": "Brent: Tankervorfall rückt Lieferwege in den Fokus",
       "category": "oil",
       "stance": "offen",
-      "text": "Der BingX-Brent-Kontrakt schloss die Stunde um 07:00 Uhr über dem Mittwochshoch. Separat dazu meldete die EIA gestern niedrigere kommerzielle US-Rohölvorräte, aber höhere Bestände an Benzin und Destillaten.",
-      "impact": "Die Preisbewegung zeigt Stärke, der Lagerbericht liefert aber keinen Beleg dafür, dass die Endnachfrage angezogen oder die Bewegung ausgelöst hat.",
-      "watch": "Hält der Kontrakt das Mittwochshoch bei einem Rücklauf auf Stundenbasis, bleibt die Erholung intakt. Ein Schluss darunter würde den Ausbruch infrage stellen.",
-      "source_name": "BingX · Brent-Kontrakt",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended",
+      "text": "Die britische Seemeldestelle UKMTO meldet nachträglich einen Tankervorfall nahe Basra. Einen Ausfall von Öllieferungen bestätigt die Meldung nicht. Der BingX-Brent-Kontrakt lag zum Stundenschluss um 11:00 Uhr MEZ weiter über dem Mittwochshoch, gab aber einen Teil des Morgengewinns ab.",
+      "impact": "Risiken für die Schifffahrt können Brent stützen. Ob tatsächlich weniger Öl auf den Markt kommt, ist eine andere Frage; der jüngste US-Lagerbericht zeigte zudem weniger Rohöl, aber mehr Benzin und Destillate.",
+      "watch": "Bestätigte Lieferverzögerungen und Stundenschlüsse über dem Mittwochshoch würden den Aufschlag eher stützen. Fällt der Kontrakt darunter, ohne dass Lieferausfälle bestätigt sind, verliert der Anstieg an Rückhalt.",
+      "source_name": "UKMTO · Meldung 251-26",
+      "source_url": "https://www.ukmto.org/-/media/ukmto/products/20261216-ukmto_warning_251_26.pdf?rev=e5a9b18270ea4b66b804ab70a46872b5",
       "related_sources": [
         {
-          "source_name": "EIA · US-Wochenbericht zu Ölvorräten",
+          "source_name": "BingX · Brent-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended"
+        },
+        {
+          "source_name": "EIA · US-Wochenlagerbericht",
           "source_url": "https://ir.eia.gov/wpsr/overview.pdf"
         }
       ]
