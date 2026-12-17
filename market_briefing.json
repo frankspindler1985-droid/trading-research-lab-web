@@ -1,36 +1,34 @@
 {
-  "date": "2026-12-16",
-  "updated_at": "2026-12-16T20:04:30+01:00",
+  "date": "2026-12-17",
+  "updated_at": "2026-12-17T07:56:38+01:00",
   "items": [
     {
-      "label": "US-Konjunktur: Umsätze stagnieren, Industrie gibt weiter nach",
+      "label": "Tagesbild: Erholung vor EZB und US-Daten",
       "category": "macro",
-      "stance": "offen",
-      "text": "Die US-Einzelhandels- und Gastronomieumsätze haben sich im November gegenüber Oktober kaum verändert. Ohne Auto- und Tankstellenumsätze legten sie zu. Laut Fed sank die Industrieproduktion erneut, aber weniger stark als im Oktober.",
-      "impact": "Das Bild ist gemischt: Die Gesamtsumme sieht schwächer aus als die Umsätze ohne Autos und Tankstellen. Da die Umsätze nicht preisbereinigt sind, belegen sie allein keine Veränderung des realen Konsums.",
-      "watch": "Sinkende US-Renditen bei gleichzeitig festem S&P- und Nasdaq-Kontrakt würden eine Erholung stützen. Gehen beide Kontrakte unter ihre heutigen Morgentiefs, spricht das gegen eine tragfähige Erholung.",
-      "source_name": "US Census Bureau · Einzelhandel November",
-      "source_url": "https://www.census.gov/retail/marts/www/marts_current.pdf",
+      "stance": "termine",
+      "text": "Krypto und die US-Indexkontrakte erholen sich am Morgen. Der nächste Prüfstein liegt am Nachmittag: EZB-Beschluss um 14:15 Uhr, US-Import- und Exportpreise sowie der regionale Industrieindex der Philadelphia Fed um 14:30 Uhr, EZB-Pressekonferenz um 14:45 Uhr. Alle Zeiten sind MEZ.",
+      "impact": "Die Termine liegen eng beieinander. Eine erste Reaktion auf Zinsen oder Dollar kann sich mit den nächsten Daten wieder drehen.",
+      "watch": "Halten beide US-Indexkontrakte ihr Mittwochshoch auch nach den Veröffentlichungen, stützt das die Erholung. Fallen beide darunter zurück, war der Vormittagsanstieg noch kein belastbarer Richtungswechsel.",
+      "source_name": "EZB · Wochenkalender",
+      "source_url": "https://www.ecb.europa.eu/press/calendars/weekly/html/index.de.html",
       "related_sources": [
         {
-          "source_name": "Federal Reserve · Industrieproduktion November",
-          "source_url": "https://www.federalreserve.gov/releases/G17/20261216/default.htm"
+          "source_name": "BLS · Dezember-Termine",
+          "source_url": "https://www.bls.gov/schedule/2026/12_sched_list.htm"
+        },
+        {
+          "source_name": "Philadelphia Fed · Veröffentlichungskalender",
+          "source_url": "https://www.philadelphiafed.org/surveys-and-data/regional-economic-analysis/manufacturing-business-outlook-survey"
         }
-      ],
-      "kind": "news",
-      "published_at": "2026-12-16T15:15:00+01:00",
-      "markets": [
-        "SP500",
-        "NASDAQ100"
       ]
     },
     {
-      "label": "Bitcoin unterbietet das Dienstagstief, Solana hält sich besser",
+      "label": "Krypto: Bitcoin testet das Mittwochshoch",
       "category": "crypto",
       "stance": "fragil",
-      "text": "Der Bitcoin-Perpetual auf BingX fiel erstmals heute unter das Dienstagstief, schloss die Stunde um 11:00 Uhr aber wieder darüber. Ether gab den Großteil seiner frühen Erholung ab, blieb knapp über dem Dienstagstief. Solana hielt bis dahin sowohl sein Montagstief als auch das Dienstagstief.",
-      "impact": "Dass Bitcoin die Marke zurückholt, ist noch kein Zeichen einer breiten Erholung: Ether steht dicht am Vortagstief, während Solana im Vergleich mehr Boden hält.",
-      "watch": "Hält Bitcoin das Dienstagstief auch im nächsten Rücklauf und dreht Ether mit nach oben, spricht das für Stabilisierung. Schließen Bitcoin und Ether unter ihren Dienstagstiefs, wäre der Druck breiter.",
+      "text": "Der Bitcoin-Perpetual auf BingX stieg am Morgen kurz über sein Mittwochshoch, lag zum Stundenschluss um 07:00 Uhr aber wieder darunter. Auch Ether und Solana legten seit Tagesbeginn zu, ohne ihre jeweiligen Mittwochshochs zu erreichen.",
+      "impact": "Die Erholung erfasst mehrere Coins, aber noch keiner der drei hat sein Vortagshoch per Stundenschluss bestätigt.",
+      "watch": "Ein Stundenschluss von Bitcoin über dem Mittwochshoch, dem Ether oder Solana folgt, würde die Erholung stützen. Stundenschlüsse von Bitcoin und Ether unter den heutigen Morgentiefs wären ein Zeichen für erneuten breiten Druck.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
@@ -45,40 +43,35 @@
       ]
     },
     {
-      "label": "Nasdaq-Kontrakt holt mehr vom Rückgang auf",
+      "label": "US-Indizes: Beide Kontrakte über ihren Vortagshochs",
       "category": "equities",
-      "stance": "offen",
-      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 fielen heute früh erst unter ihre Dienstagstiefs, erholten sich dann aber. Um 08:00 Uhr lag der Nasdaq-Kontrakt wieder über seinem Montagstief, der S&P-Kontrakt noch darunter. Das sind keine Kassakurse.",
-      "impact": "Technologiewerte zeigen im Kontrakt relativ mehr Stärke. Solange der breitere S&P-Kontrakt nicht nachzieht, ist die Erholung nicht breit bestätigt.",
-      "watch": "Ein Stundenschluss beider Kontrakte über ihren Montagstiefs würde die Erholung stützen. Ein Rückfall beider unter die heutigen Morgentiefs würde sie entkräften.",
-      "source_name": "BingX · Nasdaq-100-Kontrakt",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended",
+      "stance": "stabilisiert",
+      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 schlossen die Stunde um 07:00 Uhr jeweils oberhalb ihres Mittwochshochs. Das sind fortlaufend gehandelte BingX-Kontrakte, keine Kurse der US-Kassaindizes.",
+      "impact": "Anders als bei einer Erholung allein im Nasdaq zieht der breitere S&P-Kontrakt mit. Ob der US-Kassahandel das bestätigt, ist noch offen.",
+      "watch": "Bleiben beide nach der US-Eröffnung über den Mittwochshochs, wäre die Bewegung besser bestätigt. Fällt nur einer darunter, fehlt zunächst die gemeinsame Richtung.",
+      "source_name": "BingX · S&P-500-Kontrakt",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended",
       "related_sources": [
         {
-          "source_name": "BingX · S&P-500-Kontrakt",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended"
+          "source_name": "BingX · Nasdaq-100-Kontrakt",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended"
         }
       ]
     },
     {
-      "label": "US-Ölbericht: Weniger Rohöl, mehr Benzin und Destillate",
+      "label": "Brent über Mittwochshoch, Lagerbild bleibt gemischt",
       "category": "oil",
       "stance": "offen",
-      "text": "Die EIA meldet für die Woche bis zum 11. Dezember gesunkene kommerzielle US-Rohölvorräte. Die Bestände an Benzin und Destillaten wie Diesel stiegen dagegen. Die USA importierten weniger Rohöl und exportierten mehr als in der Vorwoche.",
-      "impact": "Für Brent ist das ein gemischtes Signal: Weniger Rohöl im Lager kann den Preis stützen, belegt bei zugleich steigenden Produktvorräten aber keine stärkere Endnachfrage.",
-      "watch": "Ein Stundenschluss des BingX-Brent-Kontrakts über dem Montagstief würde die Erholung stützen. Ein Schluss unter dem Dienstagstief spräche eher für weiteren Druck.",
-      "source_name": "EIA · US-Wochenbericht zu Ölvorräten",
-      "source_url": "https://ir.eia.gov/wpsr/overview.pdf",
+      "text": "Der BingX-Brent-Kontrakt schloss die Stunde um 07:00 Uhr über dem Mittwochshoch. Separat dazu meldete die EIA gestern niedrigere kommerzielle US-Rohölvorräte, aber höhere Bestände an Benzin und Destillaten.",
+      "impact": "Die Preisbewegung zeigt Stärke, der Lagerbericht liefert aber keinen Beleg dafür, dass die Endnachfrage angezogen oder die Bewegung ausgelöst hat.",
+      "watch": "Hält der Kontrakt das Mittwochshoch bei einem Rücklauf auf Stundenbasis, bleibt die Erholung intakt. Ein Schluss darunter würde den Ausbruch infrage stellen.",
+      "source_name": "BingX · Brent-Kontrakt",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended",
       "related_sources": [
         {
-          "source_name": "BingX · Brent-Kontrakt",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended"
+          "source_name": "EIA · US-Wochenbericht zu Ölvorräten",
+          "source_url": "https://ir.eia.gov/wpsr/overview.pdf"
         }
-      ],
-      "kind": "news",
-      "published_at": "2026-12-16T16:30:00+01:00",
-      "markets": [
-        "BRENT"
       ]
     }
   ]
