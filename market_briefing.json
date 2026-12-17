@@ -1,17 +1,21 @@
 {
   "date": "2026-12-17",
-  "updated_at": "2026-12-17T16:04:35+01:00",
+  "updated_at": "2026-12-17T20:06:05+01:00",
   "items": [
     {
-      "label": "Tagesbild: EZB hebt Zinsen an, US-Industrie sendet gemischte Signale",
+      "label": "Tagesbild: US-Einfuhrpreise steigen weiter, EZB hebt Zinsen an",
       "category": "macro",
       "stance": "offen",
-      "text": "Die EZB hebt ihre drei Leitzinsen an. Sie erwartet wegen anhaltend hoher Energiekosten mehr Preisdruck als im September. In der Umfrage der Philadelphia Fed wuchs die regionale Industrie schwächer als im Vormonat, obwohl die Neuaufträge deutlich anzogen.",
-      "impact": "Teurere Kredite können zinsempfindliche Aktien belasten. Die US-Umfrage zeigt zugleich, warum ein schwächerer Gesamtindex allein noch keine Aussage über die Nachfrage in den ganzen USA erlaubt.",
-      "watch": "Halten die BingX-Kontrakte auf S&P 500 und Nasdaq 100 ihre Mittwochshochs auch nach dem US-Börsenstart, spricht das für eine robustere Erholung. Fallen beide darunter zurück, wäre das ein Zeichen, dass der Vormittagsanstieg nicht hält.",
-      "source_name": "EZB · Zinsbeschluss und Erklärung",
-      "source_url": "https://www.ecb.europa.eu/press/press_conference/monetary-policy-statement/shared/pdf/ecb.ds261217~7bd3260d91.en.pdf",
+      "text": "Die US-Einfuhrpreise stiegen im November weiter, obwohl eingeführte Brennstoffe günstiger wurden. Die Exportpreise gingen zurück. Die EZB hob ihre Leitzinsen an; bei der Philadelphia Fed wuchsen die Neuaufträge, obwohl sich das regionale Industriewachstum abschwächte.",
+      "impact": "Der Anstieg bei den US-Importen ging über Energie hinaus. Das ist ein Hinweis auf Preisdruck bei importierten Gütern, aber kein neuer Verbraucherpreisbericht.",
+      "watch": "Für die Einordnung der US-Zinsen zählt, ob sich teurere Importe später in den Verbraucherpreisen zeigen oder ob Unternehmen die Mehrkosten selbst tragen.",
+      "source_name": "US Bureau of Labor Statistics · Novemberbericht",
+      "source_url": "https://www.bls.gov/news.release/ximpim.nr0.htm",
       "related_sources": [
+        {
+          "source_name": "EZB · Zinsbeschluss und Erklärung",
+          "source_url": "https://www.ecb.europa.eu/press/press_conference/monetary-policy-statement/shared/pdf/ecb.ds261217~7bd3260d91.en.pdf"
+        },
         {
           "source_name": "Philadelphia Fed · Dezemberbericht",
           "source_url": "https://www.philadelphiafed.org/surveys-and-data/regional-economic-analysis/mbos-2026-12"
@@ -19,38 +23,38 @@
       ]
     },
     {
-      "label": "Krypto: Bitcoin testet das Mittwochshoch",
+      "label": "Krypto: Bitcoin und Ether bestätigen die Erholung",
       "category": "crypto",
-      "stance": "fragil",
-      "text": "Der Bitcoin-Perpetual auf BingX stieg am Morgen kurz über sein Mittwochshoch, lag zum Stundenschluss um 07:00 Uhr aber wieder darunter. Auch Ether und Solana legten seit Tagesbeginn zu, ohne ihre jeweiligen Mittwochshochs zu erreichen.",
-      "impact": "Die Erholung erfasst mehrere Coins, aber noch keiner der drei hat sein Vortagshoch per Stundenschluss bestätigt.",
-      "watch": "Ein Stundenschluss von Bitcoin über dem Mittwochshoch, dem Ether oder Solana folgt, würde die Erholung stützen. Stundenschlüsse von Bitcoin und Ether unter den heutigen Morgentiefs wären ein Zeichen für erneuten breiten Druck.",
+      "stance": "stabilisiert",
+      "text": "Die BingX-Perpetuals auf Bitcoin und Ether schlossen am Nachmittag mehrfach über ihren Mittwochshochs und lagen auch um 20:00 Uhr MEZ klar darüber. Das ist mehr als der kurze Ausbruch, den Bitcoin am Morgen wieder abgegeben hatte.",
+      "impact": "Dass Ether mitzieht, stützt die Erholung. Daraus lässt sich aber noch nicht ableiten, dass der gesamte Kryptomarkt dreht.",
+      "watch": "Halten beide ihre Mittwochshochs bei einem Rücksetzer, bleibt der Ausbruch intakt. Fallen beide per Stundenschluss zurück darunter, verliert er an Aussagekraft.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
         {
           "source_name": "BingX · Ether-Perpetual",
           "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=ETH-USDT&htf=1&history=extended"
-        },
-        {
-          "source_name": "BingX · Solana-Perpetual",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=SOL-USDT&htf=1&history=extended"
         }
       ]
     },
     {
-      "label": "US-Indizes: Beide Kontrakte über ihren Vortagshochs",
+      "label": "US-Indizes: Erholung hält nach der Börseneröffnung",
       "category": "equities",
       "stance": "stabilisiert",
-      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 schlossen die Stunde um 07:00 Uhr jeweils oberhalb ihres Mittwochshochs. Das sind fortlaufend gehandelte BingX-Kontrakte, keine Kurse der US-Kassaindizes.",
-      "impact": "Anders als bei einer Erholung allein im Nasdaq zieht der breitere S&P-Kontrakt mit. Ob der US-Kassahandel das bestätigt, ist noch offen.",
-      "watch": "Bleiben beide nach der US-Eröffnung über den Mittwochshochs, wäre die Bewegung besser bestätigt. Fällt nur einer darunter, fehlt zunächst die gemeinsame Richtung.",
+      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 blieben nach der US-Eröffnung über den Mittwochshochs und legten bis zum Stundenschluss um 20:00 Uhr MEZ weiter zu. Das sind BingX-Kontrakte, keine Kurse der Kassaindizes.",
+      "impact": "Die Bewegung hat Rückhalt in beiden Kontrakten. Der Nasdaq legte gegenüber seinem Vortagshoch stärker zu als der S&P.",
+      "watch": "Micron bespricht seine Quartalszahlen um 22:30 Uhr MEZ. Achte danach darauf, ob der Nasdaq seine Gewinne hält und der S&P mitzieht oder ob einer der Kontrakte unter das Mittwochshoch zurückfällt.",
       "source_name": "BingX · S&P-500-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended",
       "related_sources": [
         {
           "source_name": "BingX · Nasdaq-100-Kontrakt",
           "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended"
+        },
+        {
+          "source_name": "Micron · Quartalskonferenz",
+          "source_url": "https://investors.micron.com/events-and-presentations/event-details/2026/Microns-First-Quarter-2027-Financial-Call/default.aspx"
         }
       ]
     },
@@ -58,7 +62,7 @@
       "label": "Brent: Tankervorfall rückt Lieferwege in den Fokus",
       "category": "oil",
       "stance": "offen",
-      "text": "Die britische Seemeldestelle UKMTO meldet nachträglich einen Tankervorfall nahe Basra. Einen Ausfall von Öllieferungen bestätigt die Meldung nicht. Der BingX-Brent-Kontrakt lag zum Stundenschluss um 11:00 Uhr MEZ weiter über dem Mittwochshoch, gab aber einen Teil des Morgengewinns ab.",
+      "text": "Der BingX-Brent-Kontrakt legte seit dem Vormittag weiter zu und schloss um 20:00 Uhr MEZ klar über dem Mittwochshoch. Die Seemeldestelle UKMTO meldete einen Tankervorfall nahe Basra, bestätigte aber keinen Ausfall von Öllieferungen.",
       "impact": "Risiken für die Schifffahrt können Brent stützen. Ob tatsächlich weniger Öl auf den Markt kommt, ist eine andere Frage; der jüngste US-Lagerbericht zeigte zudem weniger Rohöl, aber mehr Benzin und Destillate.",
       "watch": "Bestätigte Lieferverzögerungen und Stundenschlüsse über dem Mittwochshoch würden den Aufschlag eher stützen. Fällt der Kontrakt darunter, ohne dass Lieferausfälle bestätigt sind, verliert der Anstieg an Rückhalt.",
       "source_name": "UKMTO · Meldung 251-26",
