@@ -1,14 +1,14 @@
 {
   "date": "2026-12-18",
-  "updated_at": "2026-12-18T15:10:38.919Z",
+  "updated_at": "2026-12-18T19:05:46.616Z",
   "items": [
     {
-      "label": "Tagesbild: US-Indizes holen den Rücksetzer fast auf",
+      "label": "Tagesbild: US-Kontrakte drehen nach der Eröffnung nach oben",
       "category": "market",
-      "stance": "offen",
-      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 holten bis 11:00 Uhr MEZ ihren Donnerstagsschluss zurück. Um 12:00 Uhr lagen beide wieder knapp darunter. Das sind Derivate, nicht die US-Kassaindizes.",
-      "impact": "Die Erholung am Vormittag nahm den Druck aus dem frühen Rücksetzer. Dass beide Kontrakte wieder unter den Vortagsschluss rutschten, lässt die Richtung vor der US-Eröffnung offen.",
-      "watch": "Ab 15:30 Uhr MEZ: Halten beide Kontrakte per Stundenschluss über ihren Vormittagshochs, stützt das die Erholung. Neue Tagestiefs in beiden Reihen sprächen dagegen.",
+      "stance": "stabilisiert",
+      "text": "Nach dem US-Börsenstart zogen die BingX-Kontrakte auf S&P 500 und Nasdaq 100 deutlich an. Um 20:00 Uhr MEZ lagen beide über ihren Vormittagshochs und ihren Donnerstagsschlüssen. Das sind Derivate, nicht die US-Kassaindizes.",
+      "impact": "Der Anstieg erfasst beide Indizes, im Nasdaq-Kontrakt ist er ausgeprägter. Ob die Bewegung über den Verfallstag hinaus trägt, ist noch offen.",
+      "watch": "Neue gemeinsame Stundenschlüsse über den bisherigen Nachmittagshochs würden die Erholung stützen. Fallen beide wieder unter ihre Vormittagshochs, wäre der Ausbruch nicht gehalten.",
       "source_name": "BingX · S&P-500-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended",
       "related_sources": [
@@ -19,12 +19,12 @@
       ]
     },
     {
-      "label": "Krypto: Bitcoin, Ether und Solana geben Gewinne ab",
+      "label": "Krypto: Bitcoin, Ether und Solana holen die Verluste auf",
       "category": "crypto",
-      "stance": "fragil",
-      "text": "Bitcoin, Ether und Solana lagen in den BingX-Perpetuals um 07:00 Uhr MEZ unter ihren jeweiligen Donnerstagsschlüssen. Ether und Solana gaben relativ stärker nach als Bitcoin. Keiner der drei hatte sein Donnerstagstief unterschritten.",
-      "impact": "Dass gleich mehrere Coins zurückfallen, macht die Erholung anfälliger. Es ist aber noch kein Bruch der Vortagsspanne.",
-      "watch": "Holen Bitcoin und Ether gemeinsam ihren Donnerstagsschluss zurück und Solana zieht mit, gewinnt die Erholung an Rückhalt. Brechen mehrere per Stundenschluss unter ihre bisherigen Freitagstiefs, nimmt der Druck eher zu.",
+      "stance": "stabilisiert",
+      "text": "Nach den Verlusten am Vormittag erholten sich die BingX-Perpetuals auf Bitcoin, Ether und Solana. Um 20:00 Uhr MEZ lagen alle drei wieder über ihren Donnerstagsschlüssen. Ether lag am deutlichsten darüber.",
+      "impact": "Die Erholung erfasst mehrere Coins. Bitcoin liegt allerdings nur knapp über seinem Donnerstagsschluss und hat damit weniger Puffer als Ether.",
+      "watch": "Bleiben mehrere Kontrakte per Stundenschluss über dem Donnerstagsschluss, stützt das die Erholung. Fallen Bitcoin und die anderen zugleich wieder darunter, wäre die Rückeroberung nicht gehalten.",
       "source_name": "BingX · Bitcoin-Perpetual",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
@@ -43,7 +43,7 @@
       "category": "equities",
       "text": "Micron meldete am Donnerstag Rekorde bei Umsatz und Gewinn je Aktie, über der eigenen Prognose. Für das laufende Quartal erwartet der Speicherchiphersteller erneut Rekorde. Heute laufen an der CME die Dezember-Kontrakte auf US-Aktienindizes aus.",
       "impact": "Der Ausblick ist ein Hinweis auf starke Nachfrage im Speicherchipgeschäft, aber kein Ergebnis von Nvidia. Am Verfallstag kann ein Teil der Futures-Bewegung mit der Abwicklung von Positionen zusammenhängen.",
-      "watch": "Zur US-Eröffnung zählt, ob neben Micron auch andere Chipwerte und der breite Markt mitziehen. Beim Vergleich von ES oder MES auf denselben Kontraktmonat achten.",
+      "watch": "Beim Blick auf den US-Schluss zählt, ob neben den Halbleitern auch der breite Markt mitzieht. Beim Vergleich von ES oder MES auf denselben Kontraktmonat achten.",
       "source_name": "Micron · Quartalsbericht",
       "source_url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Results-for-the-First-Quarter-of-Fiscal-2027/default.aspx",
       "related_sources": [
@@ -54,12 +54,12 @@
       ]
     },
     {
-      "label": "Brent: Der Donnerstagsanstieg gibt nach",
+      "label": "Brent: Der Rücksetzer vom Vormittag ist aufgeholt",
       "category": "oil",
       "stance": "offen",
-      "text": "Der Brent-Kontrakt von BingX fiel im Vormittag unter seine frühe Freitagsspanne. Zum Stundenschluss um 12:00 Uhr MEZ lag er weiter unter dem Donnerstagsschluss, aber noch über dem Donnerstagstief.",
-      "impact": "Der Rücksetzer nimmt einen Teil des Donnerstagsanstiegs zurück. Er zeigt für sich genommen nicht, dass die Risiken für Öllieferungen gesunken sind.",
-      "watch": "Ein Stundenschluss zurück über dem Donnerstagsschluss würde den Rücksetzer relativieren. Neue Freitagstiefs nach einer schwachen Erholung sprächen für weiteren Druck.",
+      "text": "Der Brent-Kontrakt von BingX machte seinen Vormittagsrücksetzer wett. Um 20:00 Uhr MEZ lag er über dem Donnerstagsschluss, aber unter dem bisherigen Freitagshoch.",
+      "impact": "Öl hat sich aus der frühen Schwäche gelöst. Die Kursbewegung allein belegt keine Änderung bei Förderung oder Lieferungen.",
+      "watch": "Ein Stundenschluss über dem bisherigen Freitagshoch würde die Erholung bestätigen. Ein Rückfall unter den Donnerstagsschluss würde sie infrage stellen.",
       "source_name": "BingX · Brent-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended",
       "related_sources": [
