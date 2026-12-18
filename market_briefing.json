@@ -1,80 +1,89 @@
 {
-  "date": "2026-12-17",
-  "updated_at": "2026-12-17T20:06:05+01:00",
+  "date": "2026-12-18",
+  "updated_at": "2026-12-18T07:58:14+01:00",
   "items": [
     {
-      "label": "Tagesbild: US-Einfuhrpreise steigen weiter, EZB hebt Zinsen an",
-      "category": "macro",
+      "label": "Tagesbild: Die Erholung verliert über Nacht etwas Schwung",
+      "category": "market",
       "stance": "offen",
-      "text": "Die US-Einfuhrpreise stiegen im November weiter, obwohl eingeführte Brennstoffe günstiger wurden. Die Exportpreise gingen zurück. Die EZB hob ihre Leitzinsen an; bei der Philadelphia Fed wuchsen die Neuaufträge, obwohl sich das regionale Industriewachstum abschwächte.",
-      "impact": "Der Anstieg bei den US-Importen ging über Energie hinaus. Das ist ein Hinweis auf Preisdruck bei importierten Gütern, aber kein neuer Verbraucherpreisbericht.",
-      "watch": "Für die Einordnung der US-Zinsen zählt, ob sich teurere Importe später in den Verbraucherpreisen zeigen oder ob Unternehmen die Mehrkosten selbst tragen.",
-      "source_name": "US Bureau of Labor Statistics · Novemberbericht",
-      "source_url": "https://www.bls.gov/news.release/ximpim.nr0.htm",
-      "related_sources": [
-        {
-          "source_name": "EZB · Zinsbeschluss und Erklärung",
-          "source_url": "https://www.ecb.europa.eu/press/press_conference/monetary-policy-statement/shared/pdf/ecb.ds261217~7bd3260d91.en.pdf"
-        },
-        {
-          "source_name": "Philadelphia Fed · Dezemberbericht",
-          "source_url": "https://www.philadelphiafed.org/surveys-and-data/regional-economic-analysis/mbos-2026-12"
-        }
-      ]
-    },
-    {
-      "label": "Krypto: Bitcoin und Ether bestätigen die Erholung",
-      "category": "crypto",
-      "stance": "stabilisiert",
-      "text": "Die BingX-Perpetuals auf Bitcoin und Ether schlossen am Nachmittag mehrfach über ihren Mittwochshochs und lagen auch um 20:00 Uhr MEZ klar darüber. Das ist mehr als der kurze Ausbruch, den Bitcoin am Morgen wieder abgegeben hatte.",
-      "impact": "Dass Ether mitzieht, stützt die Erholung. Daraus lässt sich aber noch nicht ableiten, dass der gesamte Kryptomarkt dreht.",
-      "watch": "Halten beide ihre Mittwochshochs bei einem Rücksetzer, bleibt der Ausbruch intakt. Fallen beide per Stundenschluss zurück darunter, verliert er an Aussagekraft.",
-      "source_name": "BingX · Bitcoin-Perpetual",
-      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
-      "related_sources": [
-        {
-          "source_name": "BingX · Ether-Perpetual",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=ETH-USDT&htf=1&history=extended"
-        }
-      ]
-    },
-    {
-      "label": "US-Indizes: Erholung hält nach der Börseneröffnung",
-      "category": "equities",
-      "stance": "stabilisiert",
-      "text": "Die BingX-Kontrakte auf S&P 500 und Nasdaq 100 blieben nach der US-Eröffnung über den Mittwochshochs und legten bis zum Stundenschluss um 20:00 Uhr MEZ weiter zu. Das sind BingX-Kontrakte, keine Kurse der Kassaindizes.",
-      "impact": "Die Bewegung hat Rückhalt in beiden Kontrakten. Der Nasdaq legte gegenüber seinem Vortagshoch stärker zu als der S&P.",
-      "watch": "Micron bespricht seine Quartalszahlen um 22:30 Uhr MEZ. Achte danach darauf, ob der Nasdaq seine Gewinne hält und der S&P mitzieht oder ob einer der Kontrakte unter das Mittwochshoch zurückfällt.",
+      "text": "Bis zum Stundenschluss um 07:00 Uhr MEZ gaben die BingX-Kontrakte auf S&P 500 und Nasdaq 100 gegenüber dem Donnerstagsschluss etwas nach. Beide lagen noch deutlich über ihren Donnerstagstiefs; bei Krypto war der Rücksetzer breiter.",
+      "impact": "Der kleine Rücksetzer allein kippt die Donnerstagserholung nicht. Die US-Kassasitzung muss aber erst zeigen, ob die Nachfrage über den Tech-Sektor hinausreicht.",
+      "watch": "Ab 15:30 Uhr MEZ: Halten beide BingX-Kontrakte ihre Vormittagstiefs und holen den Donnerstagsschluss zurück, stützt das die Erholung. Neue Tagestiefs in beiden Reihen wären das Gegensignal.",
       "source_name": "BingX · S&P-500-Kontrakt",
       "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSISP5002USD-USDT&htf=1&history=extended",
       "related_sources": [
         {
           "source_name": "BingX · Nasdaq-100-Kontrakt",
           "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCSINASDAQ1002USD-USDT&htf=1&history=extended"
-        },
-        {
-          "source_name": "Micron · Quartalskonferenz",
-          "source_url": "https://investors.micron.com/events-and-presentations/event-details/2026/Microns-First-Quarter-2027-Financial-Call/default.aspx"
         }
       ]
     },
     {
-      "label": "Brent: Tankervorfall rückt Lieferwege in den Fokus",
-      "category": "oil",
-      "stance": "offen",
-      "text": "Der BingX-Brent-Kontrakt legte seit dem Vormittag weiter zu und schloss um 20:00 Uhr MEZ klar über dem Mittwochshoch. Die Seemeldestelle UKMTO meldete einen Tankervorfall nahe Basra, bestätigte aber keinen Ausfall von Öllieferungen.",
-      "impact": "Risiken für die Schifffahrt können Brent stützen. Ob tatsächlich weniger Öl auf den Markt kommt, ist eine andere Frage; der jüngste US-Lagerbericht zeigte zudem weniger Rohöl, aber mehr Benzin und Destillate.",
-      "watch": "Bestätigte Lieferverzögerungen und Stundenschlüsse über dem Mittwochshoch würden den Aufschlag eher stützen. Fällt der Kontrakt darunter, ohne dass Lieferausfälle bestätigt sind, verliert der Anstieg an Rückhalt.",
-      "source_name": "UKMTO · Meldung 251-26",
-      "source_url": "https://www.ukmto.org/-/media/ukmto/products/20261216-ukmto_warning_251_26.pdf?rev=e5a9b18270ea4b66b804ab70a46872b5",
+      "label": "Krypto: Bitcoin, Ether und Solana geben Gewinne ab",
+      "category": "crypto",
+      "stance": "fragil",
+      "text": "Bitcoin, Ether und Solana lagen in den BingX-Perpetuals um 07:00 Uhr MEZ unter ihren jeweiligen Donnerstagsschlüssen. Ether und Solana gaben relativ stärker nach als Bitcoin. Keiner der drei hatte sein Donnerstagstief unterschritten.",
+      "impact": "Dass gleich mehrere Coins zurückfallen, macht die Erholung anfälliger. Es ist aber noch kein Bruch der Vortagsspanne.",
+      "watch": "Holen Bitcoin und Ether gemeinsam ihren Donnerstagsschluss zurück und Solana zieht mit, gewinnt die Erholung an Rückhalt. Brechen mehrere per Stundenschluss unter ihre bisherigen Freitagstiefs, nimmt der Druck eher zu.",
+      "source_name": "BingX · Bitcoin-Perpetual",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=BTC-USDT&htf=1&history=extended",
       "related_sources": [
         {
-          "source_name": "BingX · Brent-Kontrakt",
-          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended"
+          "source_name": "BingX · Ether-Perpetual",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=ETH-USDT&htf=1&history=extended"
         },
+        {
+          "source_name": "BingX · Solana-Perpetual",
+          "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=SOL-USDT&htf=1&history=extended"
+        }
+      ]
+    },
+    {
+      "label": "US-Aktien: Micron meldet Rekorde, heute ist Futures-Verfall",
+      "category": "equities",
+      "text": "Micron meldete am Donnerstag Rekorde bei Umsatz und Gewinn je Aktie, über der eigenen Prognose. Für das laufende Quartal erwartet der Speicherchiphersteller erneut Rekorde. Heute laufen an der CME die Dezember-Kontrakte auf US-Aktienindizes aus.",
+      "impact": "Der Ausblick ist ein Hinweis auf starke Nachfrage im Speicherchipgeschäft, aber kein Ergebnis von Nvidia. Am Verfallstag kann ein Teil der Futures-Bewegung mit der Abwicklung von Positionen zusammenhängen.",
+      "watch": "Zur US-Eröffnung zählt, ob neben Micron auch andere Chipwerte und der breite Markt mitziehen. Beim Vergleich von ES oder MES auf denselben Kontraktmonat achten.",
+      "source_name": "Micron · Quartalsbericht",
+      "source_url": "https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Results-for-the-First-Quarter-of-Fiscal-2027/default.aspx",
+      "related_sources": [
+        {
+          "source_name": "CME · Verfalls- und Rollkalender",
+          "source_url": "https://www.cmegroup.com/trading/equity-index/rolldates.html"
+        }
+      ]
+    },
+    {
+      "label": "Brent: Der Donnerstagsanstieg hält sich",
+      "category": "oil",
+      "stance": "offen",
+      "text": "Der BingX-Brent-Kontrakt lag um 07:00 Uhr MEZ nahe am Donnerstagsschluss und damit weiter im oberen Teil der Vortagsspanne. Der jüngste US-Lagerbericht zeigte weniger Rohöl, aber mehr Benzin und Destillate.",
+      "impact": "Der Preis hält sich nach dem Anstieg. Die gegenläufigen Lagerdaten sind aber kein eindeutiges Signal für knapperes Angebot bei allen Ölprodukten.",
+      "watch": "Stundenschlüsse über dem Donnerstagshoch würden den Anstieg bestätigen. Fällt Brent unter sein bisheriges Freitagstief, gerät die Stabilisierung unter Druck.",
+      "source_name": "BingX · Brent-Kontrakt",
+      "source_url": "https://pgtolcxkbzbbhvhfzehb.supabase.co/functions/v1/live-market?m5=NCCO1OILBRENT2USD-USDT&htf=1&history=extended",
+      "related_sources": [
         {
           "source_name": "EIA · US-Wochenlagerbericht",
           "source_url": "https://ir.eia.gov/wpsr/overview.pdf"
+        }
+      ]
+    }
+  ],
+  "extra_items": [
+    {
+      "label": "US-Daten: Außenwirtschaft vor der Börseneröffnung",
+      "category": "macro",
+      "stance": "termine",
+      "text": "Um 14:30 Uhr MEZ veröffentlicht das BEA die US-Auslands­transaktionen und die internationale Vermögensposition. Am Nachmittag folgt die endgültige Dezember-Umfrage der Universität Michigan zur Verbraucherstimmung.",
+      "impact": "Für Zinsen und Dollar lohnt ein Blick auf die Inflationserwartungen in der Michigan-Umfrage, nicht nur auf den Stimmungswert.",
+      "watch": "Erst die veröffentlichten Werte mit der Vorabschätzung vergleichen. Wenn die Inflationserwartungen steigen und US-Renditen mitziehen, ist das eher Gegenwind für zinssensible Tech-Werte.",
+      "source_name": "BEA · Veröffentlichungsplan",
+      "source_url": "https://www.bea.gov/news/schedule",
+      "related_sources": [
+        {
+          "source_name": "University of Michigan · Veröffentlichungskalender",
+          "source_url": "https://data.sca.isr.umich.edu/fetchdoc.php?docid=79628"
         }
       ]
     }
