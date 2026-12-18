@@ -1,6 +1,6 @@
 {
   "date": "2026-12-18",
-  "updated_at": "2026-12-18T12:04:44+01:00",
+  "updated_at": "2026-12-18T15:10:38.919Z",
   "items": [
     {
       "label": "Tagesbild: US-Indizes holen den Rücksetzer fast auf",
@@ -72,20 +72,14 @@
   ],
   "extra_items": [
     {
-      "label": "US-Daten: Außenwirtschaft vor der Börseneröffnung",
+      "label": "US-Verbraucher: Stimmung erholt sich, Inflationserwartungen sinken",
       "category": "macro",
-      "stance": "termine",
-      "text": "Um 14:30 Uhr MEZ veröffentlicht das BEA die US-Auslands­transaktionen und die internationale Vermögensposition. Am Nachmittag folgt die endgültige Dezember-Umfrage der Universität Michigan zur Verbraucherstimmung.",
-      "impact": "Für Zinsen und Dollar lohnt ein Blick auf die Inflationserwartungen in der Michigan-Umfrage, nicht nur auf den Stimmungswert.",
-      "watch": "Erst die veröffentlichten Werte mit der Vorabschätzung vergleichen. Wenn die Inflationserwartungen steigen und US-Renditen mitziehen, ist das eher Gegenwind für zinssensible Tech-Werte.",
-      "source_name": "BEA · Veröffentlichungsplan",
-      "source_url": "https://www.bea.gov/news/schedule",
-      "related_sources": [
-        {
-          "source_name": "University of Michigan · Veröffentlichungskalender",
-          "source_url": "https://data.sca.isr.umich.edu/fetchdoc.php?docid=79628"
-        }
-      ]
+      "stance": "stabilisiert",
+      "text": "Die endgültige Dezember-Umfrage der Universität Michigan zeigt eine bessere US-Verbraucherstimmung als im November. Die Erwartungen an die Inflation für das kommende Jahr und auf längere Sicht sanken leicht. Die Stimmung bleibt laut Universität unter dem Stand vom Februar.",
+      "impact": "Das spricht für etwas weniger Preissorgen bei Haushalten, ist aber weder ein Rückgang der gemessenen Inflation noch ein Beleg dafür, dass die Fed die Zinsen senkt.",
+      "watch": "Fallen nach der Veröffentlichung auch US-Renditen und ziehen zinssensible Aktien mit, stützt das eine Erholung. Steigende Renditen oder schwache Marktbreite würden dagegen sprechen.",
+      "source_name": "University of Michigan · Dezember-Endergebnis",
+      "source_url": "https://www.sca.isr.umich.edu/"
     }
   ]
 }
